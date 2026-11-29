@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, eventDates, fromMinutes, isValidTime, layoutDay, monthGrid, toMinutes } from './calendar'
+import { addMonths, calendarItems, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutDay, monthGrid, toMinutes } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -83,5 +83,20 @@ describe('month', () => {
     expect(addMonths('2026-12-15', 1)).toBe('2027-01-15')
     expect(addMonths('2027-01-31', 1)).toBe('2027-02-28')
     expect(addMonths('2026-01-10', -1)).toBe('2025-12-10')
+  })
+})
+
+describe('events with the same title', () => {
+  it('groups them (case and spaces ignored), biggest group first, with their different times', () => {
+    const groups = groupEventsByTitle([
+      event({ id: 'a', title: 'Corporate Finance', date: '2026-11-12', start_time: '15:00', end_time: '16:30' }),
+      event({ id: 'b', title: 'corporate finance ', date: '2026-11-10' }),
+      event({ id: 'c', title: 'Corporate Finance', date: '2026-11-17' }),
+      event({ id: 'd', title: 'Dentist', start_time: null, end_time: null }),
+    ])
+    expect(groups.map((g) => [g.title, g.events.map((e) => e.id), g.times])).toEqual([
+      ['Corporate Finance', ['b', 'a', 'c'], ['09:00–10:30', '15:00–16:30']],
+      ['Dentist', ['d'], [null]],
+    ])
   })
 })

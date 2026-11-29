@@ -11,24 +11,26 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
 import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hooks'
-import type { CalendarEvent, Cycle, EventCategory, Goal, ISODate, Tactic, Task } from '../data/types'
+import { TASK_PRIORITIES, type CalendarEvent, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import NumberField from '../components/NumberField'
-import { minimumOf, tacticLabel } from '../components/TacticSelect'
+import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
+import TaskDetail from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { isBlock, tasksInBlock } from '../logic/taskActions'
+import { byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
 import SubjectSelect from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
-import { EVENT_COLOR, eventColorOf, goalColorOf, PICKER_COLORS } from '../components/colors'
+import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
 import { areaColors, groupOfItem, isPickableArea, type CalendarGroup } from '../logic/areas'
 import { useLive } from '../data/useLive'
+import { DEFAULT_CALENDAR_HOURS } from '../logic/calendar'
 import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
-import TextField from '../components/TextField'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
 import CalendarItemButton from '../components/CalendarItemButton'
+import AreasEditor from '../components/AreasEditor'
 import {
   addMonths,
   calendarItems,
@@ -45,19 +47,21 @@ import { DateInput, TimeInput } from '../components/DateTimeInput'
 
 /** Height of one hour in the week view, in pixels. */
 const HOUR_PX = 48
-/** Hours shown by default (widened automatically if something is earlier/later). */
-const DAY_START_HOUR = 7
-const DAY_END_HOUR = 23
 const OTHER_COLOR = '#94a3b8'
 
 type Dialog =
-  | { kind: 'new'; date: ISODate; time: string }
   | {
       kind: 'event'
       event: CalendarEvent | null
       date: ISODate
       time: string | null
+      /** Filled in for a copy ("Duplicar"). */
+      initial?: repo.NewEvent
+      /** Opened from an empty slot: can be switched to a task of the cycle. */
+      isNew?: boolean
+      title?: string
     }
+  | { kind: 'newTask'; date: ISODate; time: string; title?: string }
   | { kind: 'task'; task: Task; date: ISODate; time: string }
   | { kind: 'categories' }
 
@@ -181,7 +185,7 @@ export default function CalendarScreen() {
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
             insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
             onItem={openItem}
-            onSlot={(d, time) => setDialog({ kind: 'new', date: d, time })}
+            onSlot={(d, time) => setDialog({ kind: 'event', event: null, date: d, time, isNew: true })}
           />
           <p className="muted small-text">
             {c.clickSlot} <Link to="/data?action=ics">{c.importIcs}</Link>
@@ -234,52 +238,39 @@ export default function CalendarScreen() {
       )}
       {view === 'month' && <Legend goals={goals} categories={categories} events={events} onEdit={() => setDialog({ kind: 'categories' })} />}
 
-      {dialog?.kind === 'new' && (
-        <Modal title={c.newAt(`${fmtDate(dialog.date)} · ${dialog.time}`)} onClose={() => setDialog(null)}>
-          <button
-            className="btn primary"
-            onClick={() =>
-              setDialog({
-                kind: 'event',
-                event: null,
-                date: dialog.date,
-                time: dialog.time,
-              })
-            }
-          >
-            + {c.newEvent}
-          </button>
-          <h3>{c.placeTask}</h3>
-          {(() => {
-            const wk = cycle ? weekNumberOf(cycle, dialog.date) : 0
-            const options = shown.filter((x) => x.week_number === wk && !(x.planned_date && x.start_time))
-            return options.length === 0 ? (
-              <p className="muted">{c.noTasksToPlace}</p>
-            ) : (
-              <div className="row">
-                {options.map((task) => (
-                  <button
-                    key={task.id}
-                    className="chip"
-                    onClick={() =>
-                      setDialog({
-                        kind: 'task',
-                        task,
-                        date: dialog.date,
-                        time: dialog.time,
-                      })
-                    }
-                  >
-                    {task.title}
-                  </button>
-                ))}
-              </div>
-            )
-          })()}
-        </Modal>
-      )}
       {dialog?.kind === 'event' && (
-        <EventDialog event={dialog.event} date={dialog.date} time={dialog.time} categories={categories} onClose={() => setDialog(null)} />
+        <EventDialog
+          key={`${dialog.event?.id ?? 'new'}-${dialog.initial ? 'copy' : ''}-${dialog.date}`}
+          event={dialog.event}
+          date={dialog.date}
+          time={dialog.time}
+          initial={dialog.initial}
+          initialTitle={dialog.title}
+          categories={categories}
+          top={
+            dialog.isNew && (
+              <>
+                <CycleSwitch cycle={cycle} date={dialog.date} on={false} onChange={(title) => setDialog({ kind: 'newTask', date: dialog.date, time: dialog.time ?? '09:00', title })} />
+              </>
+            )
+          }
+          bottom={dialog.isNew && <PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time ?? '09:00' })} />}
+          onDuplicate={(copy) => setDialog({ kind: 'event', event: null, date: copy.date, time: copy.start_time, initial: copy })}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'newTask' && cycle && (
+        <CycleTaskDialog
+          cycle={cycle}
+          goals={goals}
+          tactics={tactics}
+          date={dialog.date}
+          time={dialog.time}
+          initialTitle={dialog.title}
+          top={(title: string) => <CycleSwitch cycle={cycle} date={dialog.date} on onChange={() => setDialog({ kind: 'event', event: null, date: dialog.date, time: dialog.time, isNew: true, title })} />}
+          bottom={<PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time })} />}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === 'categories' && <CategoriesDialog categories={categories} goals={goals} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'task' && cycle && (
@@ -292,10 +283,178 @@ export default function CalendarScreen() {
           tasks={tasks}
           date={dialog.date}
           time={dialog.time}
+          onDuplicate={(copy) => setDialog({ kind: 'task', task: copy, date: copy.planned_date ?? dialog.date, time: copy.start_time ?? dialog.time })}
           onClose={() => setDialog(null)}
         />
       )}
     </section>
+  )
+}
+
+// ---------- creating: event or task of the cycle ----------
+
+/**
+ * "Del ciclo" switch at the top of the create window. On = a task of the
+ * cycle (counts in %, shows in Tasks, Day, Home…); off = a calendar event.
+ * Only offered when the day is inside the active cycle.
+ */
+function CycleSwitch({ cycle, date, on, onChange }: { cycle: Cycle | null; date: ISODate; on: boolean; onChange: (title: string) => void }) {
+  const { t } = useI18n()
+  const c = t.calendar
+  if (!cycle) return null
+  const week = weekNumberOf(cycle, date)
+  if (week < 1 || week > cycle.length_weeks) return <p className="muted small-text">{c.cycleSwitchOutside}</p>
+  return (
+    <div className="cycle-switch">
+      <label className="row">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          onChange={(e) => {
+            const title = (e.currentTarget.closest('.modal')?.querySelector('input[data-title]') as HTMLInputElement | null)?.value ?? ''
+            onChange(title)
+          }}
+        />
+        <strong>{c.cycleSwitch}</strong>
+      </label>
+      <span className="muted small-text">{on ? c.cycleSwitchOn : c.cycleSwitchOff}</span>
+    </div>
+  )
+}
+
+/** "Or place a task of this week" (tasks without a time yet), at the bottom of the create window. */
+function PlaceTask({ cycle, tasks, date, onPick }: { cycle: Cycle | null; tasks: Task[]; date: ISODate; onPick: (task: Task) => void }) {
+  const { t } = useI18n()
+  const c = t.calendar
+  const week = cycle ? weekNumberOf(cycle, date) : 0
+  const options = byPriority(tasks.filter((x) => x.week_number === week && x.status === 'todo' && !(x.planned_date && x.start_time)))
+  if (options.length === 0) return null
+  return (
+    <details className="place-task">
+      <summary className="small-text">{c.placeTask} ({options.length})</summary>
+      <div className="row">
+        {options.map((task) => (
+          <button key={task.id} type="button" className="chip" onClick={() => onPick(task)}>
+            {task.title}
+          </button>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+/** A new task of the cycle, created from the calendar (with a day and a time). */
+function CycleTaskDialog({
+  cycle,
+  goals,
+  tactics,
+  date,
+  time,
+  initialTitle,
+  top,
+  bottom,
+  onClose,
+}: {
+  cycle: Cycle
+  goals: Goal[]
+  tactics: Tactic[]
+  date: ISODate
+  time: string
+  initialTitle?: string
+  top: (title: string) => React.ReactNode
+  bottom: React.ReactNode
+  onClose: () => void
+}) {
+  const { t, date: fmtDate } = useI18n()
+  const c = t.calendar
+  const e = t.tasks.edit
+  const [title, setTitle] = useState(initialTitle ?? '')
+  const [tacticId, setTacticId] = useState<string | null>(tactics.find((x) => x.active)?.id ?? null)
+  const [priority, setPriority] = useState<TaskPriority>('medium')
+  const [day, setDay] = useState(date)
+  const [start, setStart] = useState(time)
+  const [hours, setHours] = useState<number | null>(DEFAULT_BLOCK_MINUTES / 60)
+  const [subjectId, setSubjectId] = useState<string | null>(null)
+  const [notes, setNotes] = useState('')
+  const [error, setError] = useState('')
+  const first = weekStart(cycle, 1)
+  const last = addDays(weekStart(cycle, cycle.length_weeks), 6)
+
+  const save = async () => {
+    if (!title.trim()) return setError(c.needTitle)
+    const week = weekNumberOf(cycle, day)
+    if (week < 1 || week > cycle.length_weeks) return setError(c.cycleSwitchOutside)
+    if (!isValidTime(start)) return setError(c.endBeforeStart)
+    await repo.createTask({
+      cycle_id: cycle.id,
+      week_number: week,
+      title: title.trim(),
+      tactic_id: tacticId,
+      priority,
+      planned_date: day,
+      start_time: start,
+      planned_hours: hours,
+      subject_id: subjectId,
+      notes,
+    })
+    onClose()
+  }
+
+  return (
+    <Modal title={c.newAt(`${fmtDate(day)} · ${start}`)} onClose={onClose}>
+      {top(title)}
+      <label className="field">
+        <span>{c.titleField}</span>
+        <input autoFocus data-title value={title} placeholder={t.tasks.newPlaceholder.replace(/ \(.*\)$/, '')} onChange={(x) => setTitle(x.target.value)} />
+      </label>
+      <label className="field">
+        <span>{t.projects.goal}</span>
+        <TacticSelect goals={goals} tactics={tactics} value={tacticId} onChange={setTacticId} />
+      </label>
+      <div className="field">
+        <span>{e.priority}</span>
+        <div className="row">
+          {TASK_PRIORITIES.map((p) => (
+            <button key={p} type="button" aria-pressed={priority === p} className={`chip prio-chip${priority === p ? ' on' : ''}`} onClick={() => setPriority(p)}>
+              <span className={`prio-dot prio-${p}`} /> {e.priorities[p]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="row">
+        <label className="field">
+          <span>{c.date}</span>
+          <DateInput min={first} max={last} value={day} onChange={(v) => v && setDay(v)} />
+        </label>
+        <label className="field">
+          <span>{c.start}</span>
+          <TimeInput value={start} onChange={setStart} />
+        </label>
+        <label className="field">
+          <span>{c.duration}</span>
+          <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
+        </label>
+      </div>
+      <div className="field">
+        <span>{e.subject}</span>
+        <SubjectSelect value={subjectId} onChange={setSubjectId} />
+      </div>
+      <label className="field">
+        <span>{e.notes}</span>
+        <textarea className="textarea" rows={3} placeholder={e.notesPlaceholder} value={notes} onChange={(x) => setNotes(x.target.value)} />
+      </label>
+      {error && <p className="bad">{error}</p>}
+      <div className="row">
+        <button className="btn primary" onClick={save}>
+          {t.common.save}
+        </button>
+        <button className="btn" onClick={onClose}>
+          {t.common.cancel}
+        </button>
+      </div>
+      {bottom}
+    </Modal>
   )
 }
 
@@ -386,58 +545,13 @@ function Legend({ goals, categories, events, onEdit }: { goals: Goal[]; categori
 /** Create, rename, recolour and delete the event categories (e.g. Uni, Gym). */
 function CategoriesDialog({ categories, goals, onClose }: { categories: EventCategory[]; goals: Goal[]; onClose: () => void }) {
   const { t } = useI18n()
-  const c = t.calendar
-  const [name, setName] = useState('')
-  const add = async () => {
-    if (!name.trim()) return
-    // A new area gets a colour no area or goal uses yet.
-    const used = new Set([...categories.map((x) => x.color), ...goals.map((g, i) => goalColorOf(g, i))])
-    await repo.createCategory(name.trim(), PICKER_COLORS.find((col) => !used.has(col)) ?? PICKER_COLORS[0])
-    setName('')
-  }
-  const remove = async (cat: EventCategory) => {
-    if (confirm(c.confirmDeleteCategory(cat.name))) await repo.deleteCategory(cat.id)
-  }
   return (
-    <Modal title={c.categoriesTitle} onClose={onClose}>
-      <p className="muted small-text">{c.categoriesHint}</p>
-      {categories.map((cat, i) => (
-        <div key={cat.id} className="category-row stack-tight">
-          {!cat.fixed && categories[i - 1]?.fixed && <h3>{c.yourAreas}</h3>}
-          <div className="row spread">
-            <TextField className="grow" ariaLabel={c.categoryName} value={cat.name} required onSave={(n) => repo.updateCategory(cat.id, { name: n })} />
-            {cat.fixed ? (
-              <span className="muted small-text">🔒 {c.fixedTag}</span>
-            ) : (
-              <button className="link danger" onClick={() => remove(cat)}>
-                {t.common.delete}
-              </button>
-            )}
-          </div>
-          {cat.fixed && <p className="muted small-text">{c.areaHints[cat.fixed]}</p>}
-          <ColorPicker
-            value={cat.color}
-            auto={cat.color}
-            label={c.color}
-            autoLabel={c.color}
-            hideAuto
-            onChange={(color) => color && repo.updateCategory(cat.id, { color })}
-          />
-        </div>
-      ))}
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          add()
-        }}
-      >
-        <input className="grow" value={name} placeholder={c.categoryPlaceholder} aria-label={c.categoryName} onChange={(e) => setName(e.target.value)} />
-        <button className="btn primary" type="submit">
-          + {c.addCategory}
-        </button>
-      </form>
+    <Modal title={t.calendar.categoriesTitle} onClose={onClose}>
+      <AreasEditor categories={categories} goals={goals} />
       <div className="row">
+        <Link to="/options" className="small-text">
+          {t.options.moreInOptions}
+        </Link>
         <button className="btn" onClick={onClose}>
           {t.common.close}
         </button>
@@ -472,8 +586,10 @@ function WeekView({
     start: number
     end: number
   })[]
-  const startHour = Math.min(DAY_START_HOUR, ...timed.map((i) => Math.floor(i.start / 60)))
-  const endHour = Math.max(DAY_END_HOUR, ...timed.map((i) => Math.ceil(i.end / 60)))
+  // Hours chosen in Options, widened automatically if something is earlier/later.
+  const hoursSetting = useLive(async () => (await repo.getSetting('calendarHours')) ?? DEFAULT_CALENDAR_HOURS, [], DEFAULT_CALENDAR_HOURS)
+  const startHour = Math.min(hoursSetting.start, ...timed.map((i) => Math.floor(i.start / 60)))
+  const endHour = Math.max(hoursSetting.end, ...timed.map((i) => Math.ceil(i.end / 60)))
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
   const height = hours.length * HOUR_PX
   const now = new Date()
@@ -607,20 +723,32 @@ function EventDialog({
   date,
   time,
   categories,
+  initial,
+  initialTitle,
+  top,
+  bottom,
+  onDuplicate,
   onClose,
 }: {
   event: CalendarEvent | null
   date: ISODate
   time: string | null
   categories: EventCategory[]
+  /** A copy to start from ("Duplicar"). */
+  initial?: repo.NewEvent
+  initialTitle?: string
+  top?: React.ReactNode
+  bottom?: React.ReactNode
+  /** "Duplicar": opens a new event with the same details. */
+  onDuplicate?: (copy: repo.NewEvent) => void
   onClose: () => void
 }) {
   const { t } = useI18n()
   const c = t.calendar
   const start = time ?? '09:00'
   const [f, setF] = useState<repo.NewEvent>(
-    event ?? {
-      title: '',
+    event ?? initial ?? {
+      title: initialTitle ?? '',
       date,
       start_time: start,
       end_time: fromMinutes(toMinutes(start) + DEFAULT_BLOCK_MINUTES),
@@ -656,10 +784,12 @@ function EventDialog({
   }
 
   return (
-    <Modal title={event ? c.editEvent : c.newEvent} onClose={onClose}>
+    <Modal title={event ? c.editEvent : initial ? c.copyTitle : c.newEvent} onClose={onClose}>
+      {top}
+      {initial && <p className="note small-text">{c.copyHint}</p>}
       <label className="field">
         <span>{c.titleField}</span>
-        <input autoFocus value={f.title} placeholder={c.eventPlaceholder} onChange={(e) => set({ title: e.target.value })} />
+        <input autoFocus data-title value={f.title} placeholder={c.eventPlaceholder} onChange={(e) => set({ title: e.target.value })} />
       </label>
       <div className="row">
         <label className="field">
@@ -769,11 +899,26 @@ function EventDialog({
           </button>
         </div>
         {event && (
-          <button className="link danger" onClick={remove}>
-            {t.common.delete}
-          </button>
+          <div className="row">
+            {onDuplicate && (
+              <button
+                className="btn"
+                onClick={() => {
+                  // The form as it is now, without the event's own id (a copy is a new event).
+                  const { id: _id, created_at: _c, updated_at: _u, ...rest } = f as CalendarEvent
+                  onDuplicate({ ...rest, ics_uid: null })
+                }}
+              >
+                ⧉ {c.duplicate}
+              </button>
+            )}
+            <button className="link danger" onClick={remove}>
+              {t.common.delete}
+            </button>
+          </div>
         )}
       </div>
+      {bottom}
     </Modal>
   )
 }
@@ -788,6 +933,7 @@ function TaskDialog({
   tasks,
   date,
   time,
+  onDuplicate,
   onClose,
 }: {
   task: Task
@@ -797,10 +943,33 @@ function TaskDialog({
   tasks: Task[]
   date: ISODate
   time: string
+  /** Called with the new copy after "Duplicar". */
+  onDuplicate: (copy: Task) => void
   onClose: () => void
 }) {
   const { t, date: fmtDate } = useI18n()
   const c = t.calendar
+  const [details, setDetails] = useState(false)
+  const duplicate = async () => {
+    // A fresh copy: same week, details and time, not yet done; then it opens.
+    const copy = await repo.createTask({
+      cycle_id: task.cycle_id,
+      week_number: task.week_number,
+      title: task.title,
+      tactic_id: task.tactic_id,
+      planned_date: task.planned_date,
+      start_time: task.start_time ?? null,
+      planned_hours: task.planned_hours,
+      notes: task.notes,
+      subject_id: task.subject_id ?? null,
+      topic_id: task.topic_id ?? null,
+      exam_id: task.exam_id ?? null,
+      priority: task.priority ?? null,
+      project_id: task.project_id ?? null,
+      kind: 'todo',
+    })
+    onDuplicate(copy)
+  }
   // A task must stay inside its own cycle week.
   const weekDays = weekDates(weekStart(cycle, task.week_number))
   const [day, setDay] = useState(weekDays.includes(date) ? date : weekDays[0])
@@ -821,6 +990,8 @@ function TaskDialog({
     await repo.updateTask(task.id, { planned_date: null, start_time: null })
     onClose()
   }
+
+  if (details) return <TaskDetail task={task} onClose={onClose} />
 
   return (
     <Modal title={task.title} onClose={onClose}>
@@ -885,11 +1056,21 @@ function TaskDialog({
             {t.common.cancel}
           </button>
         </div>
-        {task.start_time && (
-          <button className="link" onClick={unschedule}>
-            {c.unschedule}
+        <div className="row">
+          {!isBlock(task, tactics) && (
+            <button className="btn" onClick={() => setDetails(true)}>
+              {c.moreDetails}
+            </button>
+          )}
+          <button className="btn" onClick={duplicate}>
+            ⧉ {c.duplicate}
           </button>
-        )}
+          {task.start_time && (
+            <button className="link" onClick={unschedule}>
+              {c.unschedule}
+            </button>
+          )}
+        </div>
       </div>
     </Modal>
   )

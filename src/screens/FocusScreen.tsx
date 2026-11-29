@@ -1,5 +1,8 @@
 // Focus: a pomodoro timer for one task.
-//   - choose a task of this week (or free focus); #/focus?task=<id> preselects it
+//   - choose a task of this week (all, only study tasks, or one goal's), one
+//     of today's calendar events, or free focus; #/focus?task=<id> preselects it
+//   - the chosen task's subject (and topic/exam) can be set here, so its
+//     pomodoros count as study hours
 //   - 25 min focus → 5 min break (15 every 4th); lengths can be changed
 //   - a finished round adds its minutes to the task's actual hours and asks
 //     whether the task is done; stopping early saves the minutes done so far
@@ -8,7 +11,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
-import { useActiveCycle, useWeekTasks } from '../data/hooks'
+import { useActiveCycle, useGoals, useTactics, useWeekTasks } from '../data/hooks'
 import { useLive } from '../data/useLive'
 import type { FocusSession } from '../data/types'
 import { useI18n } from '../i18n'
@@ -31,6 +34,9 @@ import {
   type FocusSettings,
 } from '../logic/focus'
 import { formatHours } from '../logic/metrics'
+import { byPriority, isBlock } from '../logic/taskActions'
+import { calendarItems, fromMinutes } from '../logic/calendar'
+import { useCalendarEvents } from '../components/useCalendarEvents'
 import { defaultWeek, mondayOf, todayISO } from '../logic/weeks'
 
 export default function FocusScreen() {
@@ -43,6 +49,11 @@ export default function FocusScreen() {
   const settings = useLive(repo.getFocusSettings, [], DEFAULT_FOCUS_SETTINGS)
   const cycle = useActiveCycle() ?? null
   const weekTasks = useWeekTasks(cycle?.id, cycle ? defaultWeek(cycle, today) : 0)
+  const goals = useGoals(cycle?.id)
+  const tactics = useTactics(cycle?.id)
+  const { events, subjectOfEvent } = useCalendarEvents()
+  // Which tasks to list: 'all', 'study' (with a subject) or 'goal:<id>'.
+  const [show, setShow] = useState('all')
   const sessions = useLive(() => repo.listFocusSessions(mondayOf(today)), [today], [] as FocusSession[])
   // undefined = nothing picked in the dropdown; null = free focus.
   const [chosen, setChosen] = useState<string | null | undefined>(params.get('task') ?? undefined)
@@ -53,9 +64,16 @@ export default function FocusScreen() {
   // During a round or break the timer decides the task; between rounds the
   // dropdown does (so you can switch task for the next pomodoro).
   const between = state === null || state.phase === 'ready'
-  const taskId = !between ? state.taskId : chosen !== undefined ? chosen : (state?.taskId ?? null)
+  // The dropdown holds a task id, or "ev:<id>" for one of today's calendar events.
+  const pickedEvent = between && chosen?.startsWith('ev:') ? chosen.slice(3) : null
+  const taskId = !between ? state.taskId : chosen !== undefined && !pickedEvent ? chosen : pickedEvent ? null : (state?.taskId ?? null)
   const task = weekTasks.find((x) => x.id === taskId)
-  const choices = weekTasks.filter((x) => x.status === 'todo' || x.id === taskId)
+  const goalOf = new Map(tactics.map((x) => [x.id, x.goal_id]))
+  const matches = (x: (typeof weekTasks)[number]) =>
+    show === 'all' || (show === 'study' ? Boolean(x.subject_id) : x.tactic_id !== null && `goal:${goalOf.get(x.tactic_id)}` === show)
+  const choices = byPriority(weekTasks.filter((x) => (x.status === 'todo' && matches(x)) || x.id === taskId))
+  const todayEvents = calendarItems(events, [], today, today).filter((i) => i.kind === 'event')
+  const eventChoice = pickedEvent ? todayEvents.find((i) => i.event!.id === pickedEvent)?.event : undefined
 
   const running = isRunning(state)
   const paused = isPaused(state)
@@ -70,6 +88,7 @@ export default function FocusScreen() {
     setMessage('')
     await repo.setFocusState({
       ...startFocus(state, taskId, settings, Date.now()),
+      label: taskId ? null : (eventChoice?.title ?? null),
       subjectId: taskId ? null : freeSubject,
       topicId: taskId ? null : freeTarget.topic_id,
       examId: taskId ? null : freeTarget.exam_id,
@@ -97,15 +116,68 @@ export default function FocusScreen() {
 
       <label className="field">
         <span>{f.task}</span>
-        <select value={taskId ?? ''} disabled={!between} onChange={(e) => setChosen(e.target.value || null)}>
+        <select
+          value={pickedEvent ? `ev:${pickedEvent}` : (taskId ?? '')}
+          disabled={!between}
+          onChange={(e) => {
+            const v = e.target.value || null
+            setChosen(v)
+            // An exam event of a subject: count the focus for that subject.
+            if (v?.startsWith('ev:')) {
+              setFreeSubject(subjectOfEvent(v.slice(3)))
+              setFreeTarget({ topic_id: null, exam_id: null })
+            }
+          }}
+        >
           <option value="">{f.freeFocus}</option>
-          {choices.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.title}
+          <optgroup label={f.tasksGroup}>
+            {choices.map((x) => (
+              <option key={x.id} value={x.id}>
+                {isBlock(x, tactics) ? '🗓 ' : ''}
+                {x.title}
+                {x.planned_date === today ? ` · ${t.day.today}` : ''}
+              </option>
+            ))}
+          </optgroup>
+          {todayEvents.length > 0 && (
+            <optgroup label={f.calendarGroup}>
+              {todayEvents.map((i) => (
+                <option key={i.key} value={`ev:${i.event!.id}`}>
+                  {i.start !== null ? `${fromMinutes(i.start)} · ` : ''}
+                  {i.event!.title}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </label>
+      <label className="row small-text">
+        <span className="muted">{f.showLabel}</span>
+        <select value={show} disabled={!between} onChange={(e) => setShow(e.target.value)}>
+          <option value="all">{f.showAll}</option>
+          <option value="study">{f.showStudy}</option>
+          {goals.map((g) => (
+            <option key={g.id} value={`goal:${g.id}`}>
+              🎯 {g.name}
             </option>
           ))}
         </select>
       </label>
+      {task && (
+        <div className="row">
+          <label className="field">
+            <span>{t.students.subject}</span>
+            <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, topic_id: null, exam_id: null })} />
+          </label>
+          {task.subject_id && (
+            <label className="field">
+              <span>{t.students.studyFor}</span>
+              <StudyTargetSelect subjectId={task.subject_id} value={{ topic_id: task.topic_id ?? null, exam_id: task.exam_id ?? null }} onChange={(target) => repo.updateTask(task.id, target)} />
+            </label>
+          )}
+          <span className="muted small-text">{f.taskSubjectHint}</span>
+        </div>
+      )}
       {taskId === null && (
         <label className="field">
           <span>{t.students.subject}</span>
@@ -228,7 +300,8 @@ export default function FocusScreen() {
   )
 }
 
-function FocusSettingsForm({ settings }: { settings: FocusSettings }) {
+/** Pomodoro lengths (also in Options). */
+export function FocusSettingsForm({ settings, open }: { settings: FocusSettings; open?: boolean }) {
   const { t } = useI18n()
   const f = t.focus
   const set = (patch: Partial<FocusSettings>) => {
@@ -249,7 +322,7 @@ function FocusSettingsForm({ settings }: { settings: FocusSettings }) {
     </label>
   )
   return (
-    <details className="card">
+    <details className="card" open={open}>
       <summary>{f.settings}</summary>
       <div className="row" style={{ marginTop: '0.6rem' }}>
         {field(f.focusLen, 'focus')}

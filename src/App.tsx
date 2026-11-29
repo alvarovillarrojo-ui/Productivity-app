@@ -14,6 +14,7 @@ import {
   HelpCircle,
   Home,
   MoreHorizontal,
+  Settings,
   Sun,
   Target,
   Timer,
@@ -29,6 +30,7 @@ import FocusRunner, { FocusBadge } from './components/FocusRunner'
 import GoalsScreen from './screens/GoalsScreen'
 import TrackingScreen from './screens/TrackingScreen'
 import DataScreen from './screens/DataScreen'
+import OptionsScreen from './screens/OptionsScreen'
 import AboutScreen from './screens/AboutScreen'
 import SetupScreen from './screens/SetupScreen'
 import HomeGate from './components/HomeGate'
@@ -65,6 +67,7 @@ export default function App() {
     { to: '/focus', label: t.nav.focus, icon: Timer },
     { to: '/goals', label: t.nav.goals, icon: Target },
     { to: '/tracking', label: t.nav.tracking, icon: BarChart3 },
+    { to: '/options', label: t.nav.options, icon: Settings },
     { to: '/data', label: t.nav.data, icon: Database },
     { to: '/about', label: t.nav.about, icon: HelpCircle },
   ]
@@ -112,6 +115,7 @@ export default function App() {
             <Route path="/projects/:id" element={<ProjectsScreen />} />
             <Route path="/goals" element={<GoalsScreen />} />
             <Route path="/tracking" element={<TrackingScreen />} />
+            <Route path="/options" element={<OptionsScreen />} />
             <Route path="/data" element={<DataScreen />} />
             <Route path="/about" element={<AboutScreen />} />
             <Route path="/setup" element={<SetupScreen />} />

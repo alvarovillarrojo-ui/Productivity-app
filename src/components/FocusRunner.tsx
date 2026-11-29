@@ -7,7 +7,7 @@ import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
 import { useI18n } from '../i18n'
 import { formatClock, remainingMs, type FocusState } from '../logic/focus'
-import { ding } from './sound'
+import { DEFAULT_FOCUS_SOUND, playSound, unlockSound } from './sound'
 
 /** Ticking clock for screens that show the timer. */
 export function useNow(intervalMs = 1000): number {
@@ -28,10 +28,22 @@ export default function FocusRunner() {
   const now = useNow()
   const state = useFocusState()
 
+  // Browsers allow sound only after a click: the first tap anywhere in the app
+  // enables it, so the end sound plays even after the page was reloaded.
+  useEffect(() => {
+    const enable = () => unlockSound()
+    window.addEventListener('pointerdown', enable)
+    window.addEventListener('keydown', enable)
+    return () => {
+      window.removeEventListener('pointerdown', enable)
+      window.removeEventListener('keydown', enable)
+    }
+  }, [])
+
   useEffect(() => {
     repo
       .focusTick(now)
-      .then((ended) => ended && ding())
+      .then(async (ended) => ended && playSound((await repo.getSetting('focusSound')) ?? DEFAULT_FOCUS_SOUND))
       .catch((e) => console.error('Focus timer:', e))
   }, [now])
 

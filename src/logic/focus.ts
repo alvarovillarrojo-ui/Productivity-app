@@ -31,6 +31,8 @@ export interface FocusState {
   startedAt: string | null
   /** Focus rounds completed in this run (for the long break). */
   round: number
+  /** For a free focus (no task): what it was for, e.g. a calendar event's title. */
+  label?: string | null
   /** For a free focus (no task): the subject studied, if chosen. */
   subjectId?: string | null
   /** …and the topic or exam/project within it. */

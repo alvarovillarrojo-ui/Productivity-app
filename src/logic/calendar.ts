@@ -121,3 +121,37 @@ export function addMonths(date: ISODate, n: number): ISODate {
   const lastDay = new Date(Date.UTC(ny, nm, 0)).getUTCDate()
   return `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(d, lastDay)).padStart(2, '0')}`
 }
+
+/** Hours shown in the calendar's week view unless changed in Options. */
+export const DEFAULT_CALENDAR_HOURS = { start: 7, end: 23 }
+
+/** Events with the same title (e.g. every "Corporate Finance" class), to change them all at once. */
+export interface EventGroup {
+  title: string
+  events: CalendarEvent[]
+  /** The different times they have, e.g. ["09:00–10:30", "15:00–16:30"] (null = all day). */
+  times: (string | null)[]
+}
+
+/**
+ * Groups events by title (ignoring case and spaces at the ends). Biggest
+ * groups first, then by title.
+ */
+export function groupEventsByTitle(events: CalendarEvent[]): EventGroup[] {
+  const groups = new Map<string, CalendarEvent[]>()
+  for (const e of events) {
+    const key = e.title.trim().toLowerCase()
+    groups.set(key, [...(groups.get(key) ?? []), e])
+  }
+  return [...groups.values()]
+    .map((list) => {
+      const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date))
+      const times = [...new Set(sorted.map((e) => (e.start_time ? `${e.start_time}–${e.end_time ?? ''}` : null)))]
+      // The spelling most of them use.
+      const counts = new Map<string, number>()
+      for (const e of sorted) counts.set(e.title.trim(), (counts.get(e.title.trim()) ?? 0) + 1)
+      const title = [...counts].sort((a, b) => b[1] - a[1])[0][0]
+      return { title, events: sorted, times }
+    })
+    .sort((a, b) => b.events.length - a.events.length || a.title.localeCompare(b.title))
+}

@@ -460,6 +460,19 @@ export async function deleteEvent(id: string): Promise<void> {
   await db.events.delete(id)
 }
 
+/** Changes many events at once (e.g. every "Corporate Finance" class). One transaction. */
+export async function updateEvents(ids: string[], changes: Partial<NewEvent>): Promise<void> {
+  const stamp = now()
+  await db.transaction('rw', db.events, async () => {
+    for (const id of ids) await db.events.update(id, { ...changes, updated_at: stamp })
+  })
+}
+
+/** Deletes many events at once. */
+export async function deleteEvents(ids: string[]): Promise<void> {
+  await db.events.bulkDelete(ids)
+}
+
 /**
  * Saves events read from an .ics file. An event already imported before (same
  * calendar id) is updated instead of added again. One transaction.
@@ -545,7 +558,7 @@ export async function listFocusSessions(from: ISODate): Promise<FocusSession[]> 
  * Call inside a transaction on settings, focus_sessions and tasks.
  */
 /** What a free pomodoro was for (subject → topic or exam/project). */
-type FocusFor = Pick<FocusState, 'subjectId' | 'topicId' | 'examId'>
+type FocusFor = Pick<FocusState, 'subjectId' | 'topicId' | 'examId' | 'label'>
 
 async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: string, completed: boolean, study: FocusFor = {}): Promise<void> {
   if (minutes < 1) return
@@ -553,7 +566,7 @@ async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: 
   await db.focus_sessions.add({
     id: newId(),
     task_id: task ? task.id : null,
-    task_title: task?.title ?? '',
+    task_title: task?.title ?? study.label ?? '',
     date: todayISO(new Date(startedAt)),
     started_at: startedAt,
     minutes,

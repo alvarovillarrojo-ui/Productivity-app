@@ -437,8 +437,22 @@ export interface SettingValues {
   /** How far ahead "Upcoming class works" looks, in days (null = all). */
   worksRange: number | null
   /** Filters of Home → "What's coming" (logic/upcoming.ts). */
+  /** The sound when a pomodoro or break ends. */
+  focusSound: FocusSound
+  /** Hours shown in the calendar's week view (widened if something is earlier/later). */
+  calendarHours: { start: number; end: number }
   upcomingFilter: { range: number | null; types: ('exam' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null }
 }
 export type SettingKey = keyof SettingValues
+
+/** The end-of-pomodoro sound (components/sound.ts). */
+export type SoundTone = 'chime' | 'bell' | 'soft' | 'digital' | 'off'
+export interface FocusSound {
+  tone: SoundTone
+  /** 0–100 */
+  volume: number
+  /** How many times it plays (1–5). */
+  repeat: number
+}
 
 export type PersistStatus = 'granted' | 'not-granted' | 'unsupported'
