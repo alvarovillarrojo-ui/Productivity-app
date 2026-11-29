@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FocusSession, Task } from '../data/types'
-import { defaultPlanTarget, leftOpen, moveToWeek, needsPlanning, planWeeks, reviewOf, weekFocus } from './weekPlan'
+import { busyOfDay, defaultPlanTarget, freeByDay, leftOpen, looseTasks, moveToWeek, needsPlanning, placedBlocks, planWeeks, reviewOf, suggestTime, unplacedBlocks, weekFocus } from './weekPlan'
 
 // 12 weeks from Monday 2026-09-07: week 12 is 23–29 Nov 2026.
 const cycle = { start_date: '2026-09-07', length_weeks: 12 }
@@ -8,6 +8,37 @@ const cycle = { start_date: '2026-09-07', length_weeks: 12 }
 const task = (over: Partial<Task>): Task => ({
   id: Math.random().toString(), cycle_id: 'c', week_number: 3, title: '', tactic_id: null, planned_date: null,
   planned_hours: null, actual_hours: null, status: 'todo', miss_reason: null, notes: '', created_at: '', updated_at: '', ...over,
+})
+
+describe('planning steps', () => {
+  it('splits the week: blocks to place, placed blocks, loose tasks', () => {
+    const a = task({ id: 'a', kind: 'block' }) // no day
+    const b = task({ id: 'b', kind: 'block', planned_date: '2026-10-07' }) // day, no time
+    const c = task({ id: 'c', kind: 'block', planned_date: '2026-10-06', start_time: '16:00' })
+    const d = task({ id: 'd', kind: 'block', planned_date: '2026-10-06', start_time: '09:00', status: 'done' })
+    const inC = task({ id: 'in', block_id: 'c' })
+    const loose = task({ id: 'loose' })
+    const done = task({ id: 'done', status: 'done' })
+    const week = [a, b, c, d, inC, loose, done]
+    expect(unplacedBlocks(week, []).map((x) => x.id)).toEqual(['a', 'b'])
+    expect(placedBlocks(week, []).map((x) => x.id)).toEqual(['d', 'c'])
+    expect(looseTasks(week, []).map((x) => x.id)).toEqual(['loose'])
+  })
+
+  it('free time per day and the time to suggest for a block', () => {
+    const H = 60
+    const window = { start: 8 * H, end: 22 * H }
+    const block = task({ id: 'blk', kind: 'block', planned_date: '2026-10-06', start_time: '09:00', planned_hours: 2 })
+    const inside = task({ id: 'in', block_id: 'blk', planned_date: '2026-10-06', start_time: '09:30', planned_hours: 1 })
+    const tasks = [block, inside]
+    expect(busyOfDay([], tasks, '2026-10-06')).toEqual([{ start: 9 * H, end: 11 * H }]) // the task inside isn't counted twice
+    expect(freeByDay([], tasks, ['2026-10-06', '2026-10-07'], window)).toEqual(new Map([['2026-10-06', 12 * H], ['2026-10-07', 14 * H]]))
+    // 08:00–09:00 is too short for 2 h, so 11:00
+    expect(suggestTime([{ start: 9 * H, end: 11 * H }], window, 2 * H)).toBe('11:00')
+    expect(suggestTime([], window, H)).toBe('08:00')
+    // nothing long enough: the longest gap
+    expect(suggestTime([{ start: 8.5 * H, end: 21 * H }], window, 3 * H)).toBe('21:00')
+  })
 })
 
 describe('weekly planner', () => {

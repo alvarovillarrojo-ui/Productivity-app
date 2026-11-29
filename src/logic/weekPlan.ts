@@ -6,7 +6,9 @@
 //     are marked in the closing) can be moved to next week: they lose their
 //     day, time and block, so you place them again.
 //   - The week's summary: execution, why tasks failed, study hours, focus.
-import type { Cycle, FocusSession, ISODate, Tactic, Task, WeekReview } from '../data/types'
+import type { CalendarEvent, Cycle, FocusSession, ISODate, Tactic, Task, WeekReview } from '../data/types'
+import { calendarItems, fromMinutes } from './calendar'
+import { busyOn, freeSlots, type Slot } from './day'
 import { isBlock } from './taskActions'
 import { defaultWeek, weekEnd, weekNumberOf, weekStart, weekday } from './weeks'
 
@@ -34,6 +36,50 @@ export function planWeeks(cycle: Pick<Cycle, 'start_date' | 'length_weeks'>, tod
   const current = defaultWeek(cycle, today)
   if (target === 'this') return { review: current > 1 ? current - 1 : null, plan: current }
   return { review: current, plan: current < cycle.length_weeks ? current + 1 : null }
+}
+
+// ---------- the three planning steps ----------
+
+/** Step 1: blocks of the week not placed yet (no day or no time), still to do. */
+export function unplacedBlocks(weekTasks: Task[], tactics: Tactic[]): Task[] {
+  return weekTasks.filter((t) => isBlock(t, tactics) && t.status === 'todo' && !(t.planned_date && t.start_time))
+}
+
+/** Step 2: blocks of the week with a day and time (to put tasks in), by day and time. */
+export function placedBlocks(weekTasks: Task[], tactics: Tactic[]): Task[] {
+  return weekTasks
+    .filter((t) => isBlock(t, tactics) && t.planned_date && t.start_time)
+    .sort((a, b) => a.planned_date!.localeCompare(b.planned_date!) || a.start_time!.localeCompare(b.start_time!))
+}
+
+/** Step 3: day-to-day tasks: open to-dos of the week that are not inside a block. */
+export function looseTasks(weekTasks: Task[], tactics: Tactic[]): Task[] {
+  const ids = new Set(weekTasks.map((t) => t.id))
+  return weekTasks.filter((t) => t.status === 'todo' && !isBlock(t, tactics) && !(t.block_id && ids.has(t.block_id)))
+}
+
+/** Busy time of one day: events and tasks with a time (tasks inside a block count once, as the block). */
+export function busyOfDay(events: CalendarEvent[], tasks: Task[], day: ISODate): Slot[] {
+  const ids = new Set(tasks.map((t) => t.id))
+  const shown = tasks.filter((t) => !(t.block_id && ids.has(t.block_id)))
+  return busyOn(calendarItems(events, shown, day, day), day)
+}
+
+/** Free minutes of each day of a week, inside your waking hours. */
+export function freeByDay(events: CalendarEvent[], tasks: Task[], days: ISODate[], window: Slot): Map<ISODate, number> {
+  return new Map(days.map((d) => [d, freeSlots(busyOfDay(events, tasks, d), window).minutes]))
+}
+
+/**
+ * The time to suggest for a block on a day: the start of the first free gap
+ * where it fits (or of the longest gap, if none is long enough); the start of
+ * the waking hours if the day is full.
+ */
+export function suggestTime(busy: Slot[], window: Slot, minutes: number): string {
+  const { slots } = freeSlots(busy, window)
+  const fits = slots.find((s) => s.end - s.start >= minutes)
+  const longest = [...slots].sort((a, b) => b.end - b.start - (a.end - a.start))[0]
+  return fromMinutes((fits ?? longest ?? window).start)
 }
 
 /** Tasks of the week still to do (the plan's blocks are not moved). */

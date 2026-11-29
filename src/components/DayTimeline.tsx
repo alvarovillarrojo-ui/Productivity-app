@@ -23,6 +23,8 @@ const OTHER_COLOR = '#94a3b8'
 interface Props {
   day: ISODate
   title: string
+  /** Under the title (default: the date). */
+  subtitle?: string
   isToday: boolean
   events: CalendarEvent[]
   /** All tasks of the cycle (the day's are picked here). */
@@ -35,7 +37,7 @@ interface Props {
   subjectOfEvent: (id: string) => string | null
 }
 
-export default function DayTimeline({ day, title, isToday, events, tasks, goals, tactics, onTask, subjectOfEvent }: Props) {
+export default function DayTimeline({ day, title, subtitle, isToday, events, tasks, goals, tactics, onTask, subjectOfEvent }: Props) {
   const { t, date } = useI18n()
   const navigate = useNavigate()
   const goalColor = new Map(goals.map((g, i) => [g.id, goalColorOf(g, i)]))
@@ -75,7 +77,7 @@ export default function DayTimeline({ day, title, isToday, events, tasks, goals,
     <div className="card day-timeline">
       <div className="row spread">
         <h2>{title}</h2>
-        <span className="muted small-text">{date(day)}</span>
+        <span className="muted small-text">{subtitle ?? date(day)}</span>
       </div>
       {allDayEvents.length > 0 && (
         <div className="tl-allday">

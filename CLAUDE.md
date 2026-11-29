@@ -149,14 +149,20 @@ font bundled, indigo accent, CSS variables at the top.
 - **Sunday planner** (Day → "Semana" tab, `WeekPlanner`, logic/weekPlan.ts):
   plan the week on Sunday, then adjust it day by day. A switch "Esta semana /
   Semana siguiente" (`PlanTarget`); it opens on next week on Sat/Sun and on
-  this week Mon–Fri (`defaultPlanTarget`), where the review (of last week) is
-  folded. Steps:
-  1. review of this week (execution by goal, fail causes + a tip, study
-     hours, pomodoros, a reflection);
-  2. what's coming (`UpcomingCard` + next week day by day);
-  3. share out next week's tasks (move open tasks with "→ Semana N": they
-     lose day/time/block; add tasks; fill next week's blocks).
-  The reflection and "Semana planificada" are saved in the cycle's
+  this week Mon–Fri (`defaultPlanTarget`). Order (decided with the owner):
+  - what's coming (`UpcomingCard`, with filters);
+  - the week as 7 `DayTimeline` columns (slide sideways on phones), each with
+    its free time (`freeByDay`, inside the day window); tap opens TaskDetail;
+  - ① place the cycle's blocks without day/time (`unplacedBlocks`): day chips,
+    a free time is suggested (`suggestTime`), then "Colocar";
+  - ② tasks inside the placed blocks (`placedBlocks` → `BlocksToFill`);
+  - ③ day-to-day tasks (`looseTasks`): move last week's open ones ("→ Semana
+    N": they lose day/time/block), add, give each a day with chips;
+  - "Semana planificada", then the previous week's review, folded (execution
+    by goal, fail causes + a tip, study hours, pomodoros, a reflection).
+- **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so
+  everywhere a task opens) and in the calendar's task window.
+- **Planner storage:** the reflection and "Semana planificada" are saved in the cycle's
   `week_reviews` ({"3": {note, planned_at}}). On Saturdays and Sundays Home
   shows a reminder until next week is planned (`needsPlanning`).
 - **Studies:** subjects with exams (weight %, grade → weighted average), topics

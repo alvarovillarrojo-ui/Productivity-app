@@ -139,6 +139,18 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
           <button className="btn" type="button" onClick={onClose}>
             {t.common.cancel}
           </button>
+          <button
+            className="link danger"
+            type="button"
+            style={{ marginLeft: 'auto' }}
+            onClick={async () => {
+              if (!confirm(t.tasks.confirmDelete(task.title))) return
+              await repo.deleteTask(task.id)
+              onClose()
+            }}
+          >
+            {t.common.delete}
+          </button>
         </div>
       </form>
     </Modal>

@@ -1190,6 +1190,16 @@ function TaskDialog({
               {c.unschedule}
             </button>
           )}
+          <button
+            className="link danger"
+            onClick={async () => {
+              if (!confirm(t.tasks.confirmDelete(task.title))) return
+              await repo.deleteTask(task.id)
+              onClose()
+            }}
+          >
+            {t.common.delete}
+          </button>
         </div>
       </div>
     </Modal>
