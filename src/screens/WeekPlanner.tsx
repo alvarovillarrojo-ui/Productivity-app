@@ -17,7 +17,7 @@ import { useLive } from '../data/useLive'
 import { MISS_CAUSES, type Cycle, type FocusSession, type Goal, type StudyLog, type Subject, type Tactic, type Task } from '../data/types'
 import { useI18n } from '../i18n'
 import TaskRow from '../components/TaskRow'
-import TaskDetail from '../components/TaskDetail'
+import TaskWindow from '../components/TaskWindow'
 import QuickAdd from '../components/QuickAdd'
 import TextField from '../components/TextField'
 import NumberField from '../components/NumberField'
@@ -107,7 +107,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
           {/* ---------- the week, day by day ---------- */}
           <h2 className="week-step">{w.weekTitle(plan)}</h2>
           <p className="muted small-text">{w.weekFree(formatMinutes(totalFree), dayWindow.start, dayWindow.end)}</p>
-          <div className="week-grid">
+          <div className="plan-week-grid">
             {days.map((d) => (
               <DayTimeline
                 key={d}
@@ -202,7 +202,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
 
       {review !== null && <WeekReviewCard cycle={cycle} week={review} today={today} tasks={tasks} goals={goals} tactics={tactics} />}
 
-      {openTask && <TaskDetail task={openTask} onClose={() => setOpenTaskId(null)} />}
+      {openTask && <TaskWindow task={openTask} tasks={tasks} tactics={tactics} onClose={() => setOpenTaskId(null)} />}
     </div>
   )
 }

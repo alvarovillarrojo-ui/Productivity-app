@@ -786,10 +786,13 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .week-review[open] > summary::after { content: ' ▾'; }
 
 /* Planner: the week as 7 day columns (slides sideways on phones) */
-.week-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; scroll-snap-type: x proximity; }
-.week-grid > * { scroll-snap-align: start; min-width: 0; }
+.plan-week-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem; scroll-snap-type: x proximity; }
+.plan-week-grid > * { scroll-snap-align: start; min-width: 0; }
 .place-blocks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .place-block { border-left: 4px solid var(--muted); }
 .place-block-time { align-items: flex-end; flex-wrap: wrap; }
 .day-chips { flex-wrap: wrap; gap: 0.3rem; }
 .day-chips .chip { padding: 0.15rem 0.5rem; text-transform: capitalize; }
+
+.block-subject { flex-wrap: wrap; gap: 0.35rem; }
+.block-subject select { max-width: 100%; }

@@ -7,6 +7,8 @@ import type { Tactic, Task } from '../data/types'
 import { useI18n } from '../i18n'
 import { attachableTasks, tasksInBlock } from '../logic/taskActions'
 import StatusButtons from './StatusButtons'
+import SubjectSelect from './SubjectSelect'
+import StudyTargetSelect from './StudyTargetSelect'
 import { minimumOf } from './TacticSelect'
 
 export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: Task; tasks: Task[]; tactics: Tactic[]; canAdd?: boolean }) {
@@ -29,6 +31,8 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
       tactic_id: block.tactic_id,
       planned_date: block.planned_date,
       subject_id: block.subject_id ?? null,
+      topic_id: block.topic_id ?? null,
+      exam_id: block.exam_id ?? null,
       block_id: block.id,
     })
   }
@@ -36,6 +40,19 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
   return (
     <div className="block-tasks">
       {canAdd && <h3>{b.insideTitle}</h3>}
+      {canAdd && (
+        <div className="row small-text block-subject">
+          <span className="muted">{b.subjectOfBlock}</span>
+          <SubjectSelect value={block.subject_id ?? null} onChange={(id) => repo.updateTask(block.id, { subject_id: id, topic_id: null, exam_id: null })} />
+          {block.subject_id && (
+            <StudyTargetSelect
+              subjectId={block.subject_id}
+              value={{ topic_id: block.topic_id ?? null, exam_id: block.exam_id ?? null }}
+              onChange={(target) => repo.updateTask(block.id, target)}
+            />
+          )}
+        </div>
+      )}
       {inside.length === 0 ? (
         <p className="muted small-text">{b.insideEmpty}</p>
       ) : (

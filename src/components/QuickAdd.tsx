@@ -8,6 +8,8 @@ import { TASK_PRIORITIES, type Cycle, type Goal, type Tactic, type TaskPriority 
 import { useI18n } from '../i18n'
 import NumberField from './NumberField'
 import TacticSelect from './TacticSelect'
+import SubjectSelect from './SubjectSelect'
+import StudyTargetSelect, { type StudyTarget } from './StudyTargetSelect'
 import { DateInput, TimeInput } from './DateTimeInput'
 
 interface Props {
@@ -31,6 +33,8 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
   const [time, setTime] = useState('')
   const [hours, setHours] = useState<number | null>(null)
   const [priority, setPriority] = useState<TaskPriority>('medium')
+  const [subjectId, setSubjectId] = useState<string | null>(null)
+  const [target, setTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
 
   const firstActive = tactics.find((x) => x.active)?.id ?? null
   const chosen = tacticId === undefined ? firstActive : tacticId
@@ -48,6 +52,9 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
       start_time: date && time ? time : null,
       planned_hours: hours,
       priority,
+      subject_id: subjectId,
+      topic_id: subjectId ? target.topic_id : null,
+      exam_id: subjectId ? target.exam_id : null,
     }
     // Clear the form BEFORE saving, so anything typed while saving isn't lost.
     setTitle('')
@@ -87,6 +94,14 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
         ))}
       </select>
       <NumberField className="num small" ariaLabel={t.tasks.hoursOptional} placeholder="h" value={hours} onChange={setHours} />
+      <SubjectSelect
+        value={subjectId}
+        onChange={(id) => {
+          setSubjectId(id)
+          setTarget({ topic_id: null, exam_id: null })
+        }}
+      />
+      {subjectId && <StudyTargetSelect subjectId={subjectId} value={target} onChange={setTarget} />}
       <button className="btn primary" type="submit" disabled={!title.trim() || !dateOk}>
         {t.common.add}
       </button>

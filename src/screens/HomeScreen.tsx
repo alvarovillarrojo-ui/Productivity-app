@@ -21,7 +21,7 @@ import { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { byPriority, isBlock } from '../logic/taskActions'
 import UpcomingCard from '../components/UpcomingCard'
 import DayTimeline from '../components/DayTimeline'
-import TaskDetail from '../components/TaskDetail'
+import TaskWindow from '../components/TaskWindow'
 import { InboxCapture } from '../components/Inbox'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { pctClass } from '../components/pctClass'
@@ -126,7 +126,7 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
             <DayTimeline day={today} title={t.home.today} isToday events={events} tasks={cycleTasks} goals={goals} tactics={tactics} onTask={setOpenTask} subjectOfEvent={subjectOfEvent} />
             <DayTimeline day={tomorrow} title={t.home.tomorrow} isToday={false} events={events} tasks={cycleTasks} goals={goals} tactics={tactics} onTask={setOpenTask} subjectOfEvent={subjectOfEvent} />
           </div>
-          {openTask && <TaskDetail task={openTask} onClose={() => setOpenTask(null)} />}
+          {openTask && <TaskWindow task={openTask} tasks={cycleTasks} tactics={tactics} onClose={() => setOpenTask(null)} />}
 
           <TodayHabits />
 

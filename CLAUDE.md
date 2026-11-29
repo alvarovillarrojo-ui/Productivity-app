@@ -69,7 +69,7 @@ src/logic/      metrics, weeks, taskActions (recurring blocks, isBlock), calenda
                 projects, upcoming (Home "what's coming"), areas (colours, calendar groups), weekPlan (Sunday planner)
 src/screens/    Home, Day (opening/closing/week → WeekPlanner), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Options, Data, About, setup/
 src/components/ TaskRow, TaskDetail (task panel), StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker,
-                DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
+                DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, TaskWindow (block → its tasks), CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
                 useCalendarEvents (events + exams), FocusRunner (+FocusBadge), AutoRecurring, SubjectSelect …
 ```
 
@@ -160,6 +160,12 @@ font bundled, indigo accent, CSS variables at the top.
     N": they lose day/time/block), add, give each a day with chips;
   - "Semana planificada", then the previous week's review, folded (execution
     by goal, fail causes + a tip, study hours, pomodoros, a reflection).
+- **Filling blocks (most important for the owner):** tapping a block in a
+  mini calendar (Home, planner) opens `TaskWindow` → "¿Qué harás en este
+  bloque?": the block's subject + topic/exam (new tasks inside inherit them),
+  pick week tasks or write new ones, tick them; "Más detalles…" opens the
+  task panel. A normal task opens `TaskDetail`. `QuickAdd` also has subject +
+  topic/exam (the subject stays for the next task).
 - **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so
   everywhere a task opens) and in the calendar's task window.
 - **Planner storage:** the reflection and "Semana planificada" are saved in the cycle's
