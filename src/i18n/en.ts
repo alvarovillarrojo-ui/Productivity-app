@@ -967,6 +967,10 @@ export const en = {
 
   weekPlan: {
     intro: 'Best on Sundays: look back at the week, see what is coming and share out next week’s tasks.',
+    whichWeek: 'Which week',
+    thisWeek: (w: number) => `This week (${w}): adjust it`,
+    nextWeek: (w: number) => `Next week (${w}): plan it`,
+    introThis: 'Day by day: change what you planned on Sunday. Move tasks to another day, add new ones and fill the blocks.',
     reviewTitle: (w: number) => `🔁 1. Review of week ${w}`,
     execution: 'Execution',
     points: (p: number, n: number) => `${p} of ${n}`,

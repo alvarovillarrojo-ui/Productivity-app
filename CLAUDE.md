@@ -147,6 +147,10 @@ font bundled, indigo accent, CSS variables at the top.
 - **Hours** are always shown as hours and minutes ("55 min", "1 h 30 min"):
   `formatHours` (logic/metrics) and `formatMinutes` (logic/day).
 - **Sunday planner** (Day → "Semana" tab, `WeekPlanner`, logic/weekPlan.ts):
+  plan the week on Sunday, then adjust it day by day. A switch "Esta semana /
+  Semana siguiente" (`PlanTarget`); it opens on next week on Sat/Sun and on
+  this week Mon–Fri (`defaultPlanTarget`), where the review (of last week) is
+  folded. Steps:
   1. review of this week (execution by goal, fail causes + a tip, study
      hours, pomodoros, a reflection);
   2. what's coming (`UpcomingCard` + next week day by day);

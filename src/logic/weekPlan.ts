@@ -11,21 +11,29 @@ import { isBlock } from './taskActions'
 import { defaultWeek, weekEnd, weekNumberOf, weekStart, weekday } from './weeks'
 
 export interface PlanWeeks {
-  /** The week to look back on. */
-  review: number
-  /** The week to prepare, or null after the cycle's last week. */
+  /** The week to look back on (null = none yet). */
+  review: number | null
+  /** The week to prepare or adjust, or null after the cycle's last week. */
   plan: number | null
 }
 
+/** Plan next week (on Sundays) or adjust this one (day by day). */
+export type PlanTarget = 'this' | 'next'
+
+/** Which week the planner opens on: next week at the weekend, this week on weekdays. */
+export const defaultPlanTarget = (today: ISODate): PlanTarget => (weekday(today) >= 6 ? 'next' : 'this')
+
 /**
- * The week to review and the week to plan. On any day it is "this week" and
- * "next week"; before the cycle starts there is nothing to review yet, so
- * week 1 is planned (and reviewed as empty).
+ * The week to review and the week to plan:
+ *   - next: review this week, plan next week (none after the last week);
+ *   - this: adjust this week, looking back on last week (none in week 1).
+ * Before the cycle starts there is nothing to review: week 1 is planned.
  */
-export function planWeeks(cycle: Pick<Cycle, 'start_date' | 'length_weeks'>, today: ISODate): PlanWeeks {
-  if (weekNumberOf(cycle, today) < 1) return { review: 1, plan: 1 }
-  const review = defaultWeek(cycle, today)
-  return { review, plan: review < cycle.length_weeks ? review + 1 : null }
+export function planWeeks(cycle: Pick<Cycle, 'start_date' | 'length_weeks'>, today: ISODate, target: PlanTarget = 'next'): PlanWeeks {
+  if (weekNumberOf(cycle, today) < 1) return { review: null, plan: 1 }
+  const current = defaultWeek(cycle, today)
+  if (target === 'this') return { review: current > 1 ? current - 1 : null, plan: current }
+  return { review: current, plan: current < cycle.length_weeks ? current + 1 : null }
 }
 
 /** Tasks of the week still to do (the plan's blocks are not moved). */

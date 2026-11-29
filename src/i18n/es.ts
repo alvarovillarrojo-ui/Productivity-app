@@ -960,6 +960,10 @@ export const es: Dict = {
 
   weekPlan: {
     intro: 'Mejor los domingos: repasa la semana, mira lo que viene y reparte las tareas de la semana siguiente.',
+    whichWeek: 'Qué semana',
+    thisWeek: (w: number) => `Esta semana (${w}): ajustarla`,
+    nextWeek: (w: number) => `Semana siguiente (${w}): planificarla`,
+    introThis: 'Día a día: cambia lo que planificaste el domingo. Mueve tareas de día, añade nuevas y rellena los bloques.',
     reviewTitle: (w: number) => `🔁 1. Repaso de la semana ${w}`,
     execution: 'Ejecución',
     points: (p: number, n: number) => `${p} de ${n}`,

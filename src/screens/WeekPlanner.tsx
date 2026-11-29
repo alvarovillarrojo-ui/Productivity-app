@@ -1,4 +1,6 @@
-// Day → Week: the Sunday planner, in three steps.
+// Day → Week: plan the week on Sunday, then adjust it day by day.
+// At the weekend it opens on NEXT week (plan it); Monday–Friday on THIS week
+// (adjust it); a switch at the top changes between them. Three steps:
 //   1. REVIEW the week that ends: execution by goal, why tasks failed, study
 //      hours, pomodoros, and a short reflection.
 //   2. WHAT'S COMING: exams, deliverables, projects and deadlines, and next
@@ -6,7 +8,7 @@
 //   3. SHARE OUT THE TASKS: move what was left open to next week, add tasks,
 //      give them a day/time/priority (tap the title), and put them in blocks.
 // "Week planned" removes the weekend reminder on Home.
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useCycleTasks, useGoals, useTactics } from '../data/hooks'
@@ -26,7 +28,7 @@ import { formatMinutes } from '../logic/day'
 import { executionPoints, formatHours, formatPct, missCauses, topCause, weekExecution } from '../logic/metrics'
 import { studyHours, studyRangeFor } from '../logic/study'
 import { byPriority, isBlock } from '../logic/taskActions'
-import { leftOpen, planWeeks, reviewOf, weekFocus } from '../logic/weekPlan'
+import { defaultPlanTarget, leftOpen, planWeeks, reviewOf, weekFocus, type PlanTarget } from '../logic/weekPlan'
 import { addDays, weekEnd, weekStart } from '../logic/weeks'
 
 export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: string }) {
@@ -41,8 +43,13 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const sessions = useLive(repo.listAllFocusSessions, [], [] as FocusSession[])
   const logs = useLive(() => repo.listStudyLogs(), [], [] as StudyLog[])
 
-  const { review, plan } = planWeeks(cycle, today)
-  const reviewTasks = tasks.filter((x) => x.week_number === review)
+  const [target, setTarget] = useState<PlanTarget>(() => defaultPlanTarget(today))
+  const { review: reviewOrNull, plan } = planWeeks(cycle, today, target)
+  // Week 0 = nothing to review (no tasks in it).
+  const review = reviewOrNull ?? 0
+  const reviewTasks = reviewOrNull === null ? [] : tasks.filter((x) => x.week_number === review)
+  const current = planWeeks(cycle, today, 'this').plan
+  const next = planWeeks(cycle, today, 'next').plan
   const label = (id: string | null) => tacticLabel(id, goals, tactics, t.common.other)
 
   // 1. review
@@ -51,14 +58,14 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const top = topCause(causes)
   const missedCount = reviewTasks.filter((x) => x.status === 'missed').length
   // Study hours of the week being reviewed (Monday–Sunday of that week).
-  const reviewDay = weekStart(cycle, review) > today ? weekStart(cycle, review) : weekEnd(cycle, review) < today ? weekEnd(cycle, review) : today
+  const reviewDay = reviewOrNull === null ? today : weekStart(cycle, review) > today ? weekStart(cycle, review) : weekEnd(cycle, review) < today ? weekEnd(cycle, review) : today
   const inWeek = studyRangeFor('week', reviewDay, cycle)
   const study = subjects.filter((x) => !x.archived).reduce((sum, x) => sum + studyHours(x.id, studyTasks, sessions, inWeek, logs), 0)
   const focus = weekFocus(sessions, cycle, review)
   const saved = reviewOf(cycle, review)
 
   // 3. next week
-  const open = plan !== null && plan !== review ? leftOpen(reviewTasks, tactics) : []
+  const open = plan !== null && reviewOrNull !== null && plan !== review ? leftOpen(reviewTasks, tactics) : []
   const planTasks = plan === null ? [] : tasks.filter((x) => x.week_number === plan)
   const planTodos = byPriority(planTasks.filter((x) => !isBlock(x, tactics) && x.status === 'todo'))
   const planBlocks = planTasks.filter((x) => isBlock(x, tactics))
@@ -69,11 +76,24 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
 
   return (
     <div className="stack week-plan">
-      <p className="muted small-text">{w.intro}</p>
+      {current !== next && next !== null && (
+        <div className="row small-text week-target" role="group" aria-label={w.whichWeek}>
+          <button className={target === 'this' ? 'chip on' : 'chip'} aria-pressed={target === 'this'} onClick={() => setTarget('this')}>
+            {w.thisWeek(current ?? 1)}
+          </button>
+          <button className={target === 'next' ? 'chip on' : 'chip'} aria-pressed={target === 'next'} onClick={() => setTarget('next')}>
+            {w.nextWeek(next)}
+          </button>
+        </div>
+      )}
+      <p className="muted small-text">{target === 'this' ? w.introThis : w.intro}</p>
 
       {/* ---------- 1. review ---------- */}
-      <div className="card stack">
-        <h2>{w.reviewTitle(review)}</h2>
+      {reviewOrNull !== null && (
+      <details className="card stack week-review" open={target === 'next'}>
+        <summary>
+          <h2>{w.reviewTitle(review)}</h2>
+        </summary>
         <p className="muted small-text">
           {date(weekStart(cycle, review))} – {date(weekEnd(cycle, review))}
         </p>
@@ -136,7 +156,8 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
           <span>{w.reflection}</span>
           <TextField multiline rows={3} className="textarea" placeholder={w.reflectionPlaceholder} value={saved.note} onSave={(note) => repo.saveWeekReview(cycle.id, review, { note })} />
         </label>
-      </div>
+      </details>
+      )}
 
       {/* ---------- 2. what's coming ---------- */}
       <h2 className="week-step">{w.comingTitle}</h2>
