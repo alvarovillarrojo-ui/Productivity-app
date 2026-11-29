@@ -41,14 +41,23 @@ describe('pomodoro timer', () => {
     for (let i = 0; i < 4; i++) {
       s = finishPhase(s, S, T0).state // focus → break
       phases.push(s.phase)
-      s = startFocus(finishPhase(s, S, T0).state, 't', S, T0) // break → ready → focus
+      s = finishPhase(s, S, T0).state // break → focus (starts by itself)
     }
     expect(phases).toEqual(['short', 'short', 'short', 'long'])
   })
 
-  it('after a break: waits for you (nothing recorded)', () => {
+  it('after a break: the next focus round starts by itself (nothing recorded yet)', () => {
     const afterFocus = finishPhase(startFocus(null, 't', S, T0), S, T0).state
     const { state, record } = finishPhase(afterFocus, S, T0 + 5 * MIN)
+    expect(record).toBeNull()
+    expect(state).toMatchObject({ phase: 'focus', round: 1, taskId: 't', startedAt: new Date(T0 + 5 * MIN).toISOString() })
+    expect(remainingMs(state, T0 + 5 * MIN)).toBe(25 * MIN)
+  })
+
+  it('after a break, with auto start off: waits for you', () => {
+    const off = { ...S, autoStart: false }
+    const afterFocus = finishPhase(startFocus(null, 't', off, T0), off, T0).state
+    const { state, record } = finishPhase(afterFocus, off, T0 + 5 * MIN)
     expect(record).toBeNull()
     expect(state).toMatchObject({ phase: 'ready', endsAt: null, round: 1 })
   })

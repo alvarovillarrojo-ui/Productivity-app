@@ -16,9 +16,9 @@ import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import NumberField from '../components/NumberField'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
-import TaskDetail from '../components/TaskDetail'
+import TaskDetail, { PriorityDot } from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
+import { attachableTasks, byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
 import SubjectSelect from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
@@ -267,6 +267,7 @@ export default function CalendarScreen() {
           date={dialog.date}
           time={dialog.time}
           initialTitle={dialog.title}
+          tasks={tasks}
           top={(title: string) => <CycleSwitch cycle={cycle} date={dialog.date} on onChange={() => setDialog({ kind: 'event', event: null, date: dialog.date, time: dialog.time, isNew: true, title })} />}
           bottom={<PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time })} />}
           onClose={() => setDialog(null)}
@@ -352,6 +353,7 @@ function CycleTaskDialog({
   date,
   time,
   initialTitle,
+  tasks,
   top,
   bottom,
   onClose,
@@ -359,6 +361,8 @@ function CycleTaskDialog({
   cycle: Cycle
   goals: Goal[]
   tactics: Tactic[]
+  /** All tasks of the cycle (to pick existing ones for a session). */
+  tasks: Task[]
   date: ISODate
   time: string
   initialTitle?: string
@@ -376,17 +380,33 @@ function CycleTaskDialog({
   const [start, setStart] = useState(time)
   const [hours, setHours] = useState<number | null>(DEFAULT_BLOCK_MINUTES / 60)
   const [subjectId, setSubjectId] = useState<string | null>(null)
+  const [target, setTarget] = useState<{ topic_id: string | null; exam_id: string | null }>({ topic_id: null, exam_id: null })
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
+  // A single task, or a session (block) with several tasks inside.
+  const [session, setSession] = useState(false)
+  const [newInside, setNewInside] = useState<string[]>([])
+  const [line, setLine] = useState('')
+  const [picked, setPicked] = useState<string[]>([])
   const first = weekStart(cycle, 1)
   const last = addDays(weekStart(cycle, cycle.length_weeks), 6)
+  const week = weekNumberOf(cycle, day)
+  // Open tasks of that week that aren't in a block yet (high priority first).
+  const pickable = attachableTasks({ id: '', cycle_id: cycle.id, week_number: week } as Task, tasks, tactics).filter((x) => !picked.includes(x.id))
+  const pickedTasks = picked.map((id) => tasks.find((x) => x.id === id)).filter((x): x is Task => Boolean(x) && x!.week_number === week)
+
+  const addLine = () => {
+    const text = line.trim()
+    if (!text) return
+    setNewInside([...newInside, text])
+    setLine('')
+  }
 
   const save = async () => {
     if (!title.trim()) return setError(c.needTitle)
-    const week = weekNumberOf(cycle, day)
     if (week < 1 || week > cycle.length_weeks) return setError(c.cycleSwitchOutside)
     if (!isValidTime(start)) return setError(c.endBeforeStart)
-    await repo.createTask({
+    const data = {
       cycle_id: cycle.id,
       week_number: week,
       title: title.trim(),
@@ -396,17 +416,41 @@ function CycleTaskDialog({
       start_time: start,
       planned_hours: hours,
       subject_id: subjectId,
+      topic_id: subjectId ? target.topic_id : null,
+      exam_id: subjectId ? target.exam_id : null,
       notes,
-    })
+    }
+    // A line still typed in the box counts too.
+    const titles = line.trim() ? [...newInside, line.trim()] : newInside
+    if (session) await repo.createSession(data, titles, pickedTasks.map((x) => x.id))
+    else await repo.createTask(data)
     onClose()
   }
 
   return (
     <Modal title={c.newAt(`${fmtDate(day)} · ${start}`)} onClose={onClose}>
       {top(title)}
+      <div className="field">
+        <span>{c.whatKind}</span>
+        <div className="seg">
+          <button type="button" className={!session ? 'on' : undefined} aria-pressed={!session} onClick={() => setSession(false)}>
+            {c.singleTask}
+          </button>
+          <button type="button" className={session ? 'on' : undefined} aria-pressed={session} onClick={() => setSession(true)}>
+            {c.sessionWithTasks}
+          </button>
+        </div>
+        <span className="muted small-text">{session ? c.sessionHint : c.singleTaskHint}</span>
+      </div>
       <label className="field">
-        <span>{c.titleField}</span>
-        <input autoFocus data-title value={title} placeholder={t.tasks.newPlaceholder.replace(/ \(.*\)$/, '')} onChange={(x) => setTitle(x.target.value)} />
+        <span>{session ? c.sessionName : c.titleField}</span>
+        <input
+          autoFocus
+          data-title
+          value={title}
+          placeholder={session ? c.sessionPlaceholder : t.tasks.newPlaceholder.replace(/ \(.*\)$/, '')}
+          onChange={(x) => setTitle(x.target.value)}
+        />
       </label>
       <label className="field">
         <span>{t.projects.goal}</span>
@@ -436,10 +480,86 @@ function CycleTaskDialog({
           <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
         </label>
       </div>
-      <div className="field">
-        <span>{e.subject}</span>
-        <SubjectSelect value={subjectId} onChange={setSubjectId} />
+      <div className="row">
+        <label className="field">
+          <span>{e.subject}</span>
+          <SubjectSelect
+            value={subjectId}
+            onChange={(id) => {
+              setSubjectId(id)
+              setTarget({ topic_id: null, exam_id: null })
+            }}
+          />
+        </label>
+        {subjectId && (
+          <label className="field">
+            <span>{t.students.studyFor}</span>
+            <StudyTargetSelect subjectId={subjectId} value={target} onChange={setTarget} />
+          </label>
+        )}
       </div>
+
+      {session && (
+        <div className="field session-tasks">
+          <span>{c.insideTitle}</span>
+          {newInside.length + pickedTasks.length === 0 ? (
+            <p className="muted small-text">{c.insideEmpty}</p>
+          ) : (
+            <ul className="block-task-list">
+              {newInside.map((x, i) => (
+                <li key={`n${i}`}>
+                  <span>☐</span>
+                  <span className="grow">{x}</span>
+                  <button type="button" className="link" aria-label={t.blocks.takeOut(x)} onClick={() => setNewInside(newInside.filter((_, j) => j !== i))}>
+                    ✕
+                  </button>
+                </li>
+              ))}
+              {pickedTasks.map((x) => (
+                <li key={x.id}>
+                  <span>☐</span>
+                  <PriorityDot priority={x.priority} />
+                  <span className="grow">{x.title}</span>
+                  <button type="button" className="link" aria-label={t.blocks.takeOut(x.title)} onClick={() => setPicked(picked.filter((id) => id !== x.id))}>
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="row">
+            <input
+              className="grow"
+              value={line}
+              placeholder={c.insideNew}
+              aria-label={c.insideNew}
+              onChange={(x) => setLine(x.target.value)}
+              onKeyDown={(x) => {
+                if (x.key === 'Enter') {
+                  x.preventDefault()
+                  addLine()
+                }
+              }}
+            />
+            <button type="button" className="btn" onClick={addLine}>
+              + {t.common.add}
+            </button>
+          </div>
+          {pickable.length > 0 && (
+            <select value="" aria-label={t.blocks.addExisting} onChange={(x) => x.target.value && setPicked([...picked, x.target.value])}>
+              <option value="">{t.blocks.addExisting}</option>
+              {pickable.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.priority === 'high' ? '🔴 ' : ''}
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          )}
+          <span className="muted small-text">{c.insideHint}</span>
+        </div>
+      )}
+
       <label className="field">
         <span>{e.notes}</span>
         <textarea className="textarea" rows={3} placeholder={e.notesPlaceholder} value={notes} onChange={(x) => setNotes(x.target.value)} />

@@ -54,7 +54,7 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
-- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~213).
+- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~215).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
   string replacement treats `$&` and `$'` as special. Prefer the Edit tool
@@ -125,12 +125,17 @@ font bundled, indigo accent, CSS variables at the top.
   **"Del ciclo"** switch (only inside the active cycle): on = a cycle task
   (goal/tactic, priority, day, time, hours, subject, notes); off = an event.
   Events and tasks have **Duplicar** (a copy opens to change date/time).
+  With Del ciclo on, "Una tarea" or "Sesión con varias tareas": a session is
+  a block (`kind: 'block'`, marked in Closing, counts in %) created with
+  tasks inside (new lines + existing week tasks) by `repo.createSession`;
+  the window also has topic/exam of the subject.
 - **Options** (`/options`): areas & goal colours (`AreasEditor`), classes =
   events grouped by same title (`groupEventsByTitle`; change time/type/area/
   name or delete all at once via `repo.updateEvents`/`deleteEvents`),
   pomodoro sound (`focusSound`: tone, volume, repeats; components/sound.ts)
   and lengths, calendar hours (`calendarHours`), day window, language.
-- **Focus:** pick a task (filter: all / study / one goal) and set its subject
+- **Focus:** the next pomodoro starts by itself after a break (`autoStart`
+  in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject
   there, or one of today's calendar events (saved as a free pomodoro with
   `label` = event title), or free focus.
 - **Calendar events** have a type (`class` / `deadline` / `other`).

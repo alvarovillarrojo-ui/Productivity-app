@@ -553,6 +553,17 @@ export const en = {
   },
 
   calendar: {
+    whatKind: 'What is it?',
+    singleTask: 'One task',
+    sessionWithTasks: 'Session with several tasks',
+    singleTaskHint: 'One thing to do at this time.',
+    sessionHint: 'A session of your plan (like the blocks): marked ✓ ½ ✗ in Day → Closing and counted in its goal’s %. Inside it, the tasks you will do.',
+    sessionName: 'Session name',
+    sessionPlaceholder: 'e.g. Study Corporate Finance',
+    insideTitle: 'Tasks in this session',
+    insideEmpty: 'None yet: write them below or pick tasks of this week.',
+    insideNew: 'New task inside… (Enter to add)',
+    insideHint: 'They get the session’s goal, subject and topic/exam; you tick them anywhere.',
     cycleSwitch: 'Of the cycle',
     cycleSwitchOn: 'A task of your 12-week plan: it counts in its goal’s %, shows in Tasks, Day and Home, and can go inside a block.',
     cycleSwitchOff: 'A calendar event (class, appointment…). Turn on to make it a task of your plan instead.',
@@ -636,6 +647,7 @@ export const en = {
   },
 
   focus: {
+    autoStart: 'Start the next pomodoro by itself when the break ends',
     tasksGroup: 'Tasks of this week',
     calendarGroup: 'Today in the calendar',
     showLabel: 'Show:',

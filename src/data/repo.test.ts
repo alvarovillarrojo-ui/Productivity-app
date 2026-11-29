@@ -296,6 +296,26 @@ describe('applyImport', () => {
   })
 })
 
+describe('sessions created in the calendar', () => {
+  it('a block with new tasks inside (same goal, subject, day) and existing ones moved in', async () => {
+    const { cycle, tactic } = await seed()
+    const s = await repo.createSubject('Corporate Finance')
+    const old = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'From inbox' })
+    const session = await repo.createSession(
+      { cycle_id: cycle.id, week_number: 1, title: 'Study CF', tactic_id: tactic.id, planned_date: '2026-01-07', start_time: '16:00', planned_hours: 2, subject_id: s.id },
+      ['Exercises ch. 4', '  ', 'Read ch. 3'],
+      [old.id],
+    )
+    expect(session.kind).toBe('block')
+    const inside = (await repo.listTasksForWeek(cycle.id, 1)).filter((x) => x.block_id === session.id)
+    expect(inside.map((x) => [x.title, x.tactic_id, x.subject_id, x.planned_date, x.kind]).sort()).toEqual([
+      ['Exercises ch. 4', tactic.id, s.id, '2026-01-07', 'todo'],
+      ['From inbox', null, undefined, null, 'todo'],
+      ['Read ch. 3', tactic.id, s.id, '2026-01-07', 'todo'],
+    ])
+  })
+})
+
 describe('projects', () => {
   it('steps are tasks with the project links, and progress follows them', async () => {
     const { cycle, tactic } = await seed() // cycle starts Monday 5 Jan 2026
@@ -444,8 +464,9 @@ describe('focus (pomodoro)', () => {
     expect(sessions[0]).toMatchObject({ task_id: task.id, task_title: 'Study', minutes: 25, completed: true })
     expect((await db.tasks.get(task.id))?.actual_hours).toBeCloseTo(0.92, 2) // 0.5 h + 25 min
     expect((await repo.getFocusState())?.phase).toBe('short')
-    expect(await repo.focusTick(T0 + 30 * MIN)).toBe('short') // break over
-    expect((await repo.getFocusState())?.phase).toBe('ready')
+    expect(await repo.focusTick(T0 + 30 * MIN)).toBe('short') // break over: the next round starts by itself
+    expect((await repo.getFocusState())?.phase).toBe('focus')
+    expect(await repo.listFocusSessions('2026-01-01')).toHaveLength(1) // nothing new recorded yet
   })
 
   it('stopping early saves the whole minutes done, or nothing when discarded', async () => {

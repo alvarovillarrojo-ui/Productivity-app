@@ -161,6 +161,29 @@ export const byPriority = <T extends Pick<Task, 'priority'>>(list: T[]): T[] => 
 /** The tasks placed inside a block (what you will do in that session), high priority first. */
 export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriority(tasks.filter((t) => t.block_id === blockId))
 
+/**
+ * The tasks written inside a new session (calendar → "Session with several
+ * tasks"): normal to-dos of the same week and day, with the session's goal,
+ * subject and topic/exam. Empty lines are skipped.
+ */
+export function insideTasks(session: Task, titles: string[]): NewTask[] {
+  return titles
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((title) => ({
+      cycle_id: session.cycle_id,
+      week_number: session.week_number,
+      title,
+      tactic_id: session.tactic_id,
+      planned_date: session.planned_date,
+      subject_id: session.subject_id ?? null,
+      topic_id: session.topic_id ?? null,
+      exam_id: session.exam_id ?? null,
+      block_id: session.id,
+      kind: 'todo' as const,
+    }))
+}
+
 /** The blocks a task can go in: blocks of its cycle week, by day and time. */
 export function blocksForTask(task: Task, tasks: Task[], tactics: Tactic[]): Task[] {
   return tasks

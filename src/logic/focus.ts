@@ -12,6 +12,8 @@ export interface FocusSettings {
   longBreak: number
   /** A long break after this many focus rounds. */
   longEvery: number
+  /** Start the next focus round by itself when a break ends (missing = yes). */
+  autoStart?: boolean
 }
 
 export const DEFAULT_FOCUS_SETTINGS: FocusSettings = { focus: 25, shortBreak: 5, longBreak: 15, longEvery: 4 }
@@ -112,6 +114,10 @@ export function finishPhase(s: FocusState, settings: FocusSettings, now: number)
       },
       record: settings.focus,
     }
+  }
+  // A break ended: the next focus round starts by itself, or waits for Start.
+  if (settings.autoStart !== false) {
+    return { state: { ...s, phase: 'focus', endsAt: now + settings.focus * MIN, remainingMs: null, startedAt: new Date(now).toISOString() }, record: null }
   }
   return { state: { ...s, phase: 'ready', endsAt: null, remainingMs: null, startedAt: null }, record: null }
 }

@@ -551,6 +551,17 @@ export const es: Dict = {
   },
 
   calendar: {
+    whatKind: '¿Qué es?',
+    singleTask: 'Una tarea',
+    sessionWithTasks: 'Sesión con varias tareas',
+    singleTaskHint: 'Una sola cosa que hacer a esta hora.',
+    sessionHint: 'Una sesión de tu plan (como los bloques): se marca ✓ ½ ✗ en Día → Cierre y cuenta en el % de su objetivo. Dentro, las tareas que harás.',
+    sessionName: 'Nombre de la sesión',
+    sessionPlaceholder: 'p. ej. Estudiar Corporate Finance',
+    insideTitle: 'Tareas de esta sesión',
+    insideEmpty: 'Ninguna todavía: escríbelas abajo o elige tareas de esta semana.',
+    insideNew: 'Nueva tarea dentro… (Enter para añadir)',
+    insideHint: 'Heredan el objetivo, la asignatura y el tema/examen de la sesión; las marcas en cualquier sitio.',
     cycleSwitch: 'Del ciclo',
     cycleSwitchOn: 'Una tarea de tu plan de 12 semanas: cuenta en el % de su objetivo, sale en Tareas, Día e Inicio y puede ir dentro de un bloque.',
     cycleSwitchOff: 'Un evento del calendario (clase, cita…). Actívalo para que sea una tarea de tu plan.',
@@ -633,6 +644,7 @@ export const es: Dict = {
   },
 
   focus: {
+    autoStart: 'Empezar el siguiente pomodoro solo al acabar el descanso',
     tasksGroup: 'Tareas de esta semana',
     calendarGroup: 'Hoy en el calendario',
     showLabel: 'Mostrar:',

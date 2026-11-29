@@ -313,9 +313,10 @@ export function FocusSettingsForm({ settings, open }: { settings: FocusSettings;
       shortBreak: clamp(next.shortBreak, 60),
       longBreak: clamp(next.longBreak, 60),
       longEvery: clamp(next.longEvery, 10),
+      autoStart: next.autoStart !== false,
     })
   }
-  const field = (label: string, key: keyof FocusSettings) => (
+  const field = (label: string, key: 'focus' | 'shortBreak' | 'longBreak' | 'longEvery') => (
     <label className="field">
       <span>{label}</span>
       <NumberField className="num small" min={1} step={1} value={settings[key]} onChange={(v) => v !== null && set({ [key]: v })} />
@@ -330,6 +331,10 @@ export function FocusSettingsForm({ settings, open }: { settings: FocusSettings;
         {field(f.longLen, 'longBreak')}
         {field(f.longEvery, 'longEvery')}
       </div>
+      <label className="row small-text" style={{ marginTop: '0.5rem' }}>
+        <input type="checkbox" checked={settings.autoStart !== false} onChange={(e) => set({ autoStart: e.target.checked })} />
+        {f.autoStart}
+      </label>
     </details>
   )
 }
