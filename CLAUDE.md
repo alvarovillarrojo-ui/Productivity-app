@@ -174,4 +174,3 @@ font bundled, indigo accent, CSS variables at the top.
 - The owner ticked "something else" for the Opening but never said what. Ask.
 - The owner's scoring differs from the app's (80% target with an amber band;
   the weekly total is the average of the 3 goals). Offered but not built.
-- The pomodoro end sound has never been confirmed by ear.
