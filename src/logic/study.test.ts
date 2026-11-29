@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyTargetKey, subjectGrades, topicProgress } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -120,5 +120,23 @@ describe('hours per topic and per exam/project', () => {
     expect(studyTargetKey({})).toBe('')
     expect(parseStudyTarget('exam:b')).toEqual({ topic_id: null, exam_id: 'b' })
     expect(parseStudyTarget('')).toEqual({ topic_id: null, exam_id: null })
+  })
+})
+
+describe('upcoming class works', () => {
+  const sub = (id: string, archived = false): Subject => ({ id, name: id, color: null, info: '', weekly_hours_target: null, archived, sort_order: 0, created_at: '', updated_at: '' })
+  const subjects = [sub('s'), sub('old', true)]
+  const today = '2026-12-01'
+  it('lists works (not exams) with dates to come, nearest first, within the range', () => {
+    const group = exam({ id: 'g', kind: 'group', date: '2026-12-20', deliverables: [{ id: 'd', title: 'Presentation', date: '2026-12-10', start_time: null }] })
+    const project = exam({ id: 'p', kind: 'project', date: '2026-12-05' })
+    const past = exam({ id: 'x', kind: 'assignment', date: '2026-11-20' })
+    const final = exam({ id: 'f', kind: 'final', date: '2026-12-03' })
+    const archived = exam({ id: 'a', kind: 'group', subject_id: 'old', date: '2026-12-04' })
+    const all = upcomingClassWorks([group, project, past, final, archived], subjects, today, null)
+    expect(all.map((w) => [w.exam.id, w.daysLeft, w.dates.length])).toEqual([['p', 4, 1], ['g', 9, 2]])
+    expect(upcomingClassWorks([group, project], subjects, today, 7).map((w) => w.exam.id)).toEqual(['p'])
+    // A presentation already given: only the hand-in remains.
+    expect(upcomingClassWorks([group], subjects, '2026-12-15', null)[0].dates.map((d) => d.date)).toEqual(['2026-12-20'])
   })
 })

@@ -205,3 +205,36 @@ export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Ex
     ]
   })
 }
+
+// ---------- class works (Studies + Home: "Upcoming class works") ----------
+
+/** Graded work that is not a sit-down exam: assignments, projects, group work. */
+export const isClassWork = (exam: Pick<Exam, 'kind'>): boolean =>
+  exam.kind === 'assignment' || exam.kind === 'project' || exam.kind === 'group'
+
+export interface ClassWork {
+  exam: Exam
+  subject: Subject
+  /** Its dates still to come (main date and deliverables), nearest first. */
+  dates: ExamDate[]
+  /** Days until the nearest of them. */
+  daysLeft: number
+}
+
+/**
+ * The class works of active subjects with a date still to come, nearest
+ * first. `withinDays` keeps only those whose next date is at most that many
+ * days away (null = all).
+ */
+export function upcomingClassWorks(exams: Exam[], subjects: Subject[], today: ISODate, withinDays: number | null): ClassWork[] {
+  return exams
+    .filter(isClassWork)
+    .flatMap((exam) => {
+      const subject = subjects.find((s) => s.id === exam.subject_id && !s.archived)
+      const dates = examDates([exam]).filter((d) => d.date >= today)
+      if (!subject || dates.length === 0) return []
+      const daysLeft = daysBetween(today, dates[0].date)
+      return withinDays === null || daysLeft <= withinDays ? [{ exam, subject, dates, daysLeft }] : []
+    })
+    .sort((a, b) => a.daysLeft - b.daysLeft || (a.dates[0].start_time ?? '').localeCompare(b.dates[0].start_time ?? ''))
+}

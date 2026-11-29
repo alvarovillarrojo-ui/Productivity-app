@@ -429,6 +429,8 @@ export interface SettingValues {
   gradeGoal: number
   /** Calendar groups hidden on this device (logic/areas.ts CalendarGroup). */
   calendarHidden: string[]
+  /** How far ahead "Upcoming class works" looks, in days (null = all). */
+  worksRange: number | null
 }
 export type SettingKey = keyof SettingValues
 

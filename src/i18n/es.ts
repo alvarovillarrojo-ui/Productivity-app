@@ -654,6 +654,13 @@ export const es: Dict = {
     hoursWeek: 'Horas de estudio esta semana',
     upcoming: 'Próximos exámenes',
     noUpcoming: 'No hay exámenes en los próximos 30 días.',
+    works: {
+      title: 'Próximos trabajos',
+      rangeLabel: 'Hasta cuándo',
+      ranges: (d: number | null) => (d === null ? 'Todos' : d === 7 ? 'Próxima semana' : d < 30 ? `Próximas ${d / 7} semanas` : d === 30 ? 'Próximo mes' : `Próximos ${d / 30} meses`),
+      empty: 'No hay entregas, proyectos ni trabajos en grupo en este periodo.',
+      mainDate: 'Entrega',
+    },
     nextExam: (d: number) => (d === 0 ? 'Examen hoy' : d === 1 ? 'Examen mañana' : `Próximo examen en ${d} días`),
     noExams: 'Sin exámenes aún',
     average: 'Media',

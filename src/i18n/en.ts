@@ -657,6 +657,13 @@ export const en = {
     hoursWeek: 'Study hours this week',
     upcoming: 'Upcoming exams',
     noUpcoming: 'No exams in the next 30 days.',
+    works: {
+      title: 'Upcoming class works',
+      rangeLabel: 'How far ahead',
+      ranges: (d: number | null) => (d === null ? 'All' : d === 7 ? 'Next week' : d < 30 ? `Next ${d / 7} weeks` : d === 30 ? 'Next month' : `Next ${d / 30} months`),
+      empty: 'No assignments, projects or group work in this period.',
+      mainDate: 'Due',
+    },
     nextExam: (d: number) => (d === 0 ? 'Exam today' : d === 1 ? 'Exam tomorrow' : `Next exam in ${d} days`),
     noExams: 'No exams yet',
     average: 'Average',

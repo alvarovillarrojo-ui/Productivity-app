@@ -31,9 +31,10 @@ import TaskRow from '../components/TaskRow'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { goalColor } from '../components/colors'
 import { subjectColorOf } from '../components/useCalendarEvents'
+import ClassWorksCard from '../components/ClassWorksCard'
 import { formatHours, formatPct } from '../logic/metrics'
 import { isBlock } from '../logic/taskActions'
-import { difficultTopics, examDates, nextExam, overallAverage, studyBreakdown, studyHours, subjectGrades, topicProgress, type StudyBreakdown } from '../logic/study'
+import { difficultTopics, examDates, isClassWork, nextExam, overallAverage, studyBreakdown, studyHours, subjectGrades, topicProgress, type StudyBreakdown } from '../logic/study'
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
 import { addDays, defaultWeek, mondayOf, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
@@ -90,7 +91,8 @@ function Overview() {
   const avgOf = (id: string) => subjectGrades(exams.filter((e) => e.subject_id === id)).average
   const overall = overallAverage(active.map((x) => avgOf(x.id)))
   const weekHours = active.reduce((sum, x) => sum + studyHours(x.id, tasks, sessions, inWeek, logs), 0)
-  const upcoming = examDates(exams.filter((e) => active.some((x) => x.id === e.subject_id))).filter(
+  // Sit-down exams only: class works have their own card below.
+  const upcoming = examDates(exams.filter((e) => !isClassWork(e) && active.some((x) => x.id === e.subject_id))).filter(
     (d) => d.date >= today && d.date <= addDays(today, UPCOMING_DAYS),
   )
   const indexOf = (x: Subject) => subjects.indexOf(x)
@@ -151,6 +153,8 @@ function Overview() {
           )}
         </div>
       </div>
+
+      {active.length > 0 && <ClassWorksCard />}
 
       {active.length === 0 ? (
         <p className="note">{s.empty}</p>

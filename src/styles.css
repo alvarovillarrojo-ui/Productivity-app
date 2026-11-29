@@ -694,3 +694,6 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .project-progress { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: center; }
 .project-name { font-size: 1.15rem; font-weight: 600; flex: 1 1 100%; min-width: 0; }
 .project-dates { margin: 0.3rem 0 0; padding-left: 0; list-style: none; }
+
+/* Upcoming class works */
+.works-dates { display: block; margin-top: 0.1rem; }

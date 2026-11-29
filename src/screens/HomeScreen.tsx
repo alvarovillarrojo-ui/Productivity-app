@@ -19,6 +19,7 @@ import { MustDoBanner } from './DayScreen'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { isBlock } from '../logic/taskActions'
 import DeadlinesCard from '../components/DeadlinesCard'
+import ClassWorksCard from '../components/ClassWorksCard'
 import { InboxCapture } from '../components/Inbox'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { eventColorOf } from '../components/colors'
@@ -173,6 +174,7 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
 
         <div className="stack">
           <DeadlinesCard max={6} />
+          <ClassWorksCard max={5} />
           <div className="card">
             <h2>{t.home.execution}</h2>
             <ExecutionBars overall={exec.overall} goals={goals} byGoal={exec.byGoal} />
