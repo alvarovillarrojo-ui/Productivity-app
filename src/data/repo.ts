@@ -8,7 +8,7 @@ import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
 import { db } from './db'
 import { nameKey, type ImportPlan, type PlanTactic } from '../logic/exchange'
-import { planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks } from '../logic/taskActions'
+import { planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState } from '../logic/focus'
@@ -310,7 +310,7 @@ export async function createTask(data: NewTask): Promise<Task> {
  * closing, counts in its goal's %) with tasks inside: new ones (by title) and
  * existing ones of the same week. One transaction.
  */
-export async function createSession(data: NewTask, newTitles: string[], existingIds: string[]): Promise<Task> {
+export async function createSession(data: NewTask, newTitles: (string | InsideItem)[], existingIds: string[]): Promise<Task> {
   return db.transaction('rw', db.tasks, async () => {
     const session = buildTask({ ...data, kind: 'block' })
     await db.tasks.add(session)

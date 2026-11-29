@@ -128,7 +128,8 @@ font bundled, indigo accent, CSS variables at the top.
   With Del ciclo on, "Una tarea" or "Sesión con varias tareas": a session is
   a block (`kind: 'block'`, marked in Closing, counts in %) created with
   tasks inside (new lines + existing week tasks) by `repo.createSession`;
-  the window also has topic/exam of the subject.
+  each new line inside can have its own subject (`InsideItem`), so a
+  session can mix subjects.
 - **Options** (`/options`): areas & goal colours (`AreasEditor`), classes =
   events grouped by same title (`groupEventsByTitle`; change time/type/area/
   name or delete all at once via `repo.updateEvents`/`deleteEvents`),
@@ -162,8 +163,9 @@ font bundled, indigo accent, CSS variables at the top.
     by goal, fail causes + a tip, study hours, pomodoros, a reflection).
 - **Filling blocks (most important for the owner):** tapping a block in a
   mini calendar (Home, planner) opens `TaskWindow` → "¿Qué harás en este
-  bloque?": the block's subject + topic/exam (new tasks inside inherit them),
-  pick week tasks or write new ones, tick them; "Más detalles…" opens the
+  bloque?": pick week tasks or write new ones, each with its OWN subject
+  + topic/exam (a block mixes subjects; the subject picked stays for the
+  next line), tick them; "Más detalles…" opens the
   task panel. A normal task opens `TaskDetail`. `QuickAdd` also has subject +
   topic/exam (the subject stays for the next task).
 - **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so

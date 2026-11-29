@@ -161,27 +161,41 @@ export const byPriority = <T extends Pick<Task, 'priority'>>(list: T[]): T[] => 
 /** The tasks placed inside a block (what you will do in that session), high priority first. */
 export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriority(tasks.filter((t) => t.block_id === blockId))
 
+/** A task written inside a session: its title and, if chosen, its own subject and topic/exam. */
+export interface InsideItem {
+  title: string
+  /** Missing = the session's subject (and topic/exam); null = no subject. */
+  subject_id?: string | null
+  topic_id?: string | null
+  exam_id?: string | null
+}
+
 /**
  * The tasks written inside a new session (calendar → "Session with several
- * tasks"): normal to-dos of the same week and day, with the session's goal,
- * subject and topic/exam. Empty lines are skipped.
+ * tasks"): normal to-dos of the same week and day, with the session's goal.
+ * Each one can have its own subject (a session can mix subjects); without
+ * one it takes the session's. Empty lines are skipped.
  */
-export function insideTasks(session: Task, titles: string[]): NewTask[] {
-  return titles
-    .map((x) => x.trim())
-    .filter(Boolean)
-    .map((title) => ({
-      cycle_id: session.cycle_id,
-      week_number: session.week_number,
-      title,
-      tactic_id: session.tactic_id,
-      planned_date: session.planned_date,
-      subject_id: session.subject_id ?? null,
-      topic_id: session.topic_id ?? null,
-      exam_id: session.exam_id ?? null,
-      block_id: session.id,
-      kind: 'todo' as const,
-    }))
+export function insideTasks(session: Task, items: (string | InsideItem)[]): NewTask[] {
+  return items
+    .map((x) => (typeof x === 'string' ? { title: x } : x))
+    .map((x) => ({ ...x, title: x.title.trim() }))
+    .filter((x) => x.title)
+    .map((x) => {
+      const own = x.subject_id !== undefined
+      return {
+        cycle_id: session.cycle_id,
+        week_number: session.week_number,
+        title: x.title,
+        tactic_id: session.tactic_id,
+        planned_date: session.planned_date,
+        subject_id: own ? x.subject_id! : (session.subject_id ?? null),
+        topic_id: own ? (x.topic_id ?? null) : (session.topic_id ?? null),
+        exam_id: own ? (x.exam_id ?? null) : (session.exam_id ?? null),
+        block_id: session.id,
+        kind: 'todo' as const,
+      }
+    })
 }
 
 /** The blocks a task can go in: blocks of its cycle week, by day and time. */

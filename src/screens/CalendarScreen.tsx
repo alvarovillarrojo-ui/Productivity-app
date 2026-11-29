@@ -18,8 +18,8 @@ import NumberField from '../components/NumberField'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import TaskDetail, { PriorityDot } from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { attachableTasks, byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
-import SubjectSelect from '../components/SubjectSelect'
+import { attachableTasks, byPriority, isBlock, tasksInBlock, type InsideItem } from '../logic/taskActions'
+import SubjectSelect, { SubjectTag } from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
@@ -385,7 +385,10 @@ function CycleTaskDialog({
   const [error, setError] = useState('')
   // A single task, or a session (block) with several tasks inside.
   const [session, setSession] = useState(false)
-  const [newInside, setNewInside] = useState<string[]>([])
+  const [newInside, setNewInside] = useState<InsideItem[]>([])
+  // Subject of the next line (undefined = the session's).
+  const [lineSubject, setLineSubject] = useState<string | null | undefined>(undefined)
+  const [lineTarget, setLineTarget] = useState<{ topic_id: string | null; exam_id: string | null }>({ topic_id: null, exam_id: null })
   const [line, setLine] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const first = weekStart(cycle, 1)
@@ -395,10 +398,13 @@ function CycleTaskDialog({
   const pickable = attachableTasks({ id: '', cycle_id: cycle.id, week_number: week } as Task, tasks, tactics).filter((x) => !picked.includes(x.id))
   const pickedTasks = picked.map((id) => tasks.find((x) => x.id === id)).filter((x): x is Task => Boolean(x) && x!.week_number === week)
 
+  const lineSubjectNow = lineSubject === undefined ? subjectId : lineSubject
+  const lineItem = (text: string): InsideItem =>
+    lineSubject === undefined ? { title: text } : { title: text, subject_id: lineSubject, topic_id: lineSubject ? lineTarget.topic_id : null, exam_id: lineSubject ? lineTarget.exam_id : null }
   const addLine = () => {
     const text = line.trim()
     if (!text) return
-    setNewInside([...newInside, text])
+    setNewInside([...newInside, lineItem(text)])
     setLine('')
   }
 
@@ -421,7 +427,7 @@ function CycleTaskDialog({
       notes,
     }
     // A line still typed in the box counts too.
-    const titles = line.trim() ? [...newInside, line.trim()] : newInside
+    const titles = line.trim() ? [...newInside, lineItem(line.trim())] : newInside
     if (session) await repo.createSession(data, titles, pickedTasks.map((x) => x.id))
     else await repo.createTask(data)
     onClose()
@@ -506,15 +512,20 @@ function CycleTaskDialog({
             <p className="muted small-text">{c.insideEmpty}</p>
           ) : (
             <ul className="block-task-list">
-              {newInside.map((x, i) => (
+              {newInside.map((x, i) => {
+                const sid = x.subject_id === undefined ? subjectId : x.subject_id
+                return (
                 <li key={`n${i}`}>
                   <span>☐</span>
-                  <span className="grow">{x}</span>
-                  <button type="button" className="link" aria-label={t.blocks.takeOut(x)} onClick={() => setNewInside(newInside.filter((_, j) => j !== i))}>
+                  <span className="grow">
+                    {x.title} {sid && <SubjectTag id={sid} />}
+                  </span>
+                  <button type="button" className="link" aria-label={t.blocks.takeOut(x.title)} onClick={() => setNewInside(newInside.filter((_, j) => j !== i))}>
                     ✕
                   </button>
                 </li>
-              ))}
+                )
+              })}
               {pickedTasks.map((x) => (
                 <li key={x.id}>
                   <span>☐</span>
@@ -544,6 +555,17 @@ function CycleTaskDialog({
             <button type="button" className="btn" onClick={addLine}>
               + {t.common.add}
             </button>
+          </div>
+          <div className="row small-text block-subject">
+            <span className="muted">{t.blocks.subjectOfNew}</span>
+            <SubjectSelect
+              value={lineSubjectNow}
+              onChange={(id) => {
+                setLineSubject(id)
+                setLineTarget({ topic_id: null, exam_id: null })
+              }}
+            />
+            {lineSubjectNow && lineSubject !== undefined && <StudyTargetSelect subjectId={lineSubjectNow} value={lineTarget} onChange={setLineTarget} />}
           </div>
           {pickable.length > 0 && (
             <select value="" aria-label={t.blocks.addExisting} onChange={(x) => x.target.value && setPicked([...picked, x.target.value])}>

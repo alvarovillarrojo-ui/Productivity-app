@@ -318,10 +318,11 @@ describe('sessions created in the calendar', () => {
   it('a block with new tasks inside (same goal, subject, day) and existing ones moved in', async () => {
     const { cycle, tactic } = await seed()
     const s = await repo.createSubject('Corporate Finance')
+    const macro = await repo.createSubject('Macro')
     const old = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'From inbox' })
     const session = await repo.createSession(
       { cycle_id: cycle.id, week_number: 1, title: 'Study CF', tactic_id: tactic.id, planned_date: '2026-01-07', start_time: '16:00', planned_hours: 2, subject_id: s.id },
-      ['Exercises ch. 4', '  ', 'Read ch. 3'],
+      ['Exercises ch. 4', '  ', 'Read ch. 3', { title: 'Macro problem set', subject_id: macro.id }],
       [old.id],
     )
     expect(session.kind).toBe('block')
@@ -329,6 +330,7 @@ describe('sessions created in the calendar', () => {
     expect(inside.map((x) => [x.title, x.tactic_id, x.subject_id, x.planned_date, x.kind]).sort()).toEqual([
       ['Exercises ch. 4', tactic.id, s.id, '2026-01-07', 'todo'],
       ['From inbox', null, undefined, null, 'todo'],
+      ['Macro problem set', tactic.id, macro.id, '2026-01-07', 'todo'],
       ['Read ch. 3', tactic.id, s.id, '2026-01-07', 'todo'],
     ])
   })
