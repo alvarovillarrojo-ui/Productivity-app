@@ -14,7 +14,7 @@ import { useLive } from '../data/useLive'
 import type { Cycle, DayEntry, FocusSession, Goal, Tactic, Task } from '../data/types'
 import { useI18n } from '../i18n'
 import TaskRow from '../components/TaskRow'
-import BlockTasks from '../components/BlockTasks'
+import BlockTasks, { BlocksToFill } from '../components/BlockTasks'
 import StatusButtons from '../components/StatusButtons'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { pctClass } from '../components/pctClass'
@@ -109,6 +109,7 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
   )
   const mustDo = entry?.must_do ? tasks.find((x) => x.id === entry.must_do) : undefined
   const timeOf = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
+  const todayBlocks = tasks.filter((x) => x.planned_date === today && isBlock(x, tactics))
 
   const setWindow = (patch: Partial<{ start: string; end: string }>) => {
     const next = { ...window, ...patch }
@@ -159,6 +160,12 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
             <span>{mustDo.title}</span>
           </div>
         )}
+      </div>
+
+      <div className="card stack">
+        <h2>🗓 {d.fillTodayTitle}</h2>
+        <p className="muted small-text">{d.fillHint}</p>
+        {todayBlocks.length === 0 ? <p className="muted">{t.blocks.noneToday}</p> : <BlocksToFill blocks={todayBlocks} tasks={tasks} tactics={tactics} />}
       </div>
 
       <div className="day-grid">
@@ -270,12 +277,14 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const blocksNoDay = weekTasks.filter((x) => block(x) && x.planned_date === null && (x.status === 'todo' || x.updated_at.slice(0, 10) === today))
   const tasksToday = list.filter((x) => !block(x))
   // The tasks placed inside a block, shown (and tickable) under it.
-  const inBlock = (x: Task) =>
-    weekTasks.some((y) => y.block_id === x.id) ? (
+  const inBlock = (x: Task, canAdd = false) =>
+    canAdd || tasks.some((y) => y.block_id === x.id) ? (
       <li className="block-inside">
-        <BlockTasks block={x} tasks={weekTasks} tactics={tactics} />
+        <BlockTasks block={x} tasks={tasks} tactics={tactics} canAdd={canAdd} />
       </li>
     ) : null
+  const tomorrow = addDays(today, 1)
+  const blocksTomorrow = tasks.filter((x) => x.planned_date === tomorrow && block(x))
   const others = weekTasks.filter((x) => !block(x) && x.status === 'todo' && x.planned_date !== today && x.id !== mustDo?.id)
 
   // Day score: today's tasks that belong to a tactic.
@@ -301,7 +310,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             {blocksToday.map((x) => (
               <Fragment key={x.id}>
                 <TaskRow task={x} context={(x.id === mustDo?.id ? '⭐ ' : '') + label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} showDate={false} />
-                {inBlock(x)}
+                {inBlock(x, x.planned_date === today)}
               </Fragment>
             ))}
           </ul>
@@ -332,6 +341,12 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             </ul>
           </details>
         )}
+      </div>
+
+      <div className="card stack">
+        <h2>🌅 {d.tomorrowTitle}</h2>
+        <p className="muted small-text">{d.fillHint}</p>
+        {blocksTomorrow.length === 0 ? <p className="muted">{d.noBlocksTomorrow}</p> : <BlocksToFill blocks={blocksTomorrow} tasks={tasks} tactics={tactics} />}
       </div>
 
       <div className="card">

@@ -93,3 +93,24 @@ export function blockBadge(blockId: string, tasks: Task[]): string {
   if (inside.length === 0) return ''
   return `☑ ${inside.filter((x) => x.status === 'done').length}/${inside.length}`
 }
+
+/**
+ * A list of blocks of the plan, each with the tasks inside it and a way to
+ * add more (Day → Opening for today, Closing for tomorrow).
+ */
+export function BlocksToFill({ blocks, tasks, tactics }: { blocks: Task[]; tasks: Task[]; tactics: Tactic[] }) {
+  const sorted = [...blocks].sort((a, b) => (a.start_time ?? '99').localeCompare(b.start_time ?? '99'))
+  return (
+    <ul className="blocks-fill">
+      {sorted.map((block) => (
+        <li key={block.id} className="card-inset">
+          <strong>
+            {block.start_time ? `${block.start_time} · ` : ''}
+            {block.title}
+          </strong>
+          <BlockTasks block={block} tasks={tasks} tactics={tactics} canAdd />
+        </li>
+      ))}
+    </ul>
+  )
+}

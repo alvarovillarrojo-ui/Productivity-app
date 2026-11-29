@@ -1,4 +1,6 @@
 // One task in a list, with one-click ✓ / ½ / ✗ buttons (see StatusButtons).
+// Tap the title to open the task panel (TaskDetail).
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Task } from '../data/types'
 import StatusButtons, { StatusBadge } from './StatusButtons'
@@ -6,6 +8,7 @@ import CausePicker from './CausePicker'
 import { SubjectTag } from './SubjectSelect'
 import { useI18n } from '../i18n'
 import { formatHours } from '../logic/metrics'
+import TaskDetail, { PriorityDot } from './TaskDetail'
 
 interface Props {
   task: Task
@@ -25,6 +28,8 @@ interface Props {
 
 export default function TaskRow({ task, context, showDate = true, overdue, minimum, readOnly, onEdit, onDelete }: Props) {
   const { t, date } = useI18n()
+  const [open, setOpen] = useState(false)
+  const openDetail = onEdit ?? (() => setOpen(true))
   const hours =
     task.actual_hours !== null
       ? formatHours(task.actual_hours)
@@ -36,7 +41,15 @@ export default function TaskRow({ task, context, showDate = true, overdue, minim
     <li className={`task-row status-${task.status}`}>
       {readOnly ? <StatusBadge status={task.status} /> : <StatusButtons task={task} minimum={minimum} />}
       <div className="task-main">
-        <span className="task-title">{task.title}</span>
+        <button type="button" className="task-title task-open" aria-label={t.tasks.edit.open(task.title)} onClick={openDetail}>
+          <PriorityDot priority={task.priority} />
+          {task.title}
+          {task.notes.trim() && (
+            <span className="has-notes" role="img" aria-label={t.tasks.edit.hasNotes} title={t.tasks.edit.hasNotes}>
+              {' '}📝
+            </span>
+          )}
+        </button>
         <span className="task-meta">
           {showDate && task.planned_date && (
             <span className={overdue ? 'bad' : undefined}>{date(task.planned_date)} · </span>
@@ -73,6 +86,7 @@ export default function TaskRow({ task, context, showDate = true, overdue, minim
           )}
         </div>
       )}
+      {open && <TaskDetail task={task} onClose={() => setOpen(false)} />}
     </li>
   )
 }

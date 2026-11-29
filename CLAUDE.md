@@ -54,7 +54,7 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
-- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~207).
+- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~212).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
   string replacement treats `$&` and `$'` as special. Prefer the Edit tool
@@ -65,9 +65,11 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
 ```
 src/data/       types.ts (all shapes), db.ts (Dexie), repo.ts (only storage access), hooks.ts, useLive.ts, files.ts
 src/logic/      metrics, weeks, taskActions (recurring blocks, isBlock), calendar, day (free time, radar, lagging),
-                habits, focus (pomodoro), study (grades, hours), exchange (import/export/backup), ics, claudePrompt
+                habits, focus (pomodoro), study (grades, hours), exchange (import/export/backup), ics, claudePrompt,
+                projects, upcoming (Home "what's coming"), areas (colours, calendar groups)
 src/screens/    Home, Day (opening/closing), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Data, About, setup/
-src/components/ TaskRow, StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker, DeadlinesCard,
+src/components/ TaskRow, TaskDetail (task panel), StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker,
+                DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, CalendarItemButton, BlockTasks (+BlocksToFill),
                 useCalendarEvents (events + exams), FocusRunner (+FocusBadge), AutoRecurring, SubjectSelect …
 ```
 
@@ -102,9 +104,18 @@ font bundled, indigo accent, CSS variables at the top.
   Target 85%. Tasks with no tactic ("Other") don't count.
 - **Fail causes** on ✗: Planificación · Imprevisto · Energía · Sentido.
 - **Tasks inside a block:** a task can have `block_id` (what you will do in
-  that session). Added/ticked from the block in the calendar, shown under it
-  in Day → Closing; the block shows "☑ done/total" and its tasks are not
-  repeated on their own in the calendar.
+  that session). In the calendar (and Home's mini calendars) the block lists
+  its tasks as ☐/☑ lines (tap the box to tick); they are not repeated on
+  their own. Tasks are put in blocks from the calendar block, the task panel
+  ("Bloque del plan"), Day → Opening (today's blocks) and Day → Closing
+  (today's and tomorrow's).
+- **Task priority & panel:** `priority` high/medium/low (none = medium; dot
+  red/amber/grey); lists sort high first (`byPriority`). Tapping a task's
+  title opens `TaskDetail` (all fields, long notes 📝, block).
+- **Home:** Bandeja, Today + Tomorrow mini calendars (`DayTimeline`), open
+  tasks, and "Lo que se acerca" (`UpcomingCard`, logic/upcoming.ts): exams,
+  class works, projects and other deadlines, filtered by range, type, subject
+  and goal (`upcomingFilter` setting). There is no add-task box on Home.
 - **Colours** (logic/areas.ts): tasks and blocks take their goal's colour.
   Events take their area's colour (`categories` table). The fixed areas are
   Uni (also `class` events), Día a día, Viajes, Exámenes (all exams) and
@@ -112,7 +123,7 @@ font bundled, indigo accent, CSS variables at the top.
   `fixed` set, are created at start, and can't be deleted. The user can add more.
 - **Calendar events** have a type (`class` / `deadline` / `other`).
   - Only deadlines and subject exams reach the **deadlines radar** (3 weeks;
-    shown on Home and in Day → Opening).
+    shown in Day → Opening; Home uses "Lo que se acerca" instead).
   - The `.ics` import asks for the type.
 - **Habits** (Atomic Habits + the 7 Habits categories) and **Focus**
   (pomodoros) have their own numbers and don't change execution %.

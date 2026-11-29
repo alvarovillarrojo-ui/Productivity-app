@@ -1,29 +1,29 @@
 // Home: the screen for the daily routine (morning check, evening close).
-// Fits on one screen:
 //   - cycle, week number and days left; last backup date
-//   - quick-add, today's tasks and the rest of this week's open tasks,
-//     each with one-click done / missed
+//   - the inbox (jot things down), today's and tomorrow's mini calendars
+//     (blocks with their tasks, events, timed tasks + tasks without a time)
+//   - this week's open tasks (high priority first), with one-click done / missed
+//   - what's coming (exams, works, projects, deadlines) with filters
 //   - this week's execution % (overall and per goal, with the 85% target)
 //     and hours against target
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
-import { useActiveCycle, useGoals, useTactics, useWeekTasks } from '../data/hooks'
+import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
 import type { Cycle, Goal, Task } from '../data/types'
 import { useI18n } from '../i18n'
 import NoActiveCycle from '../components/NoActiveCycle'
-import QuickAdd from '../components/QuickAdd'
 import TaskRow from '../components/TaskRow'
 import { TodayHabits } from './HabitsPanel'
 import { MustDoBanner } from './DayScreen'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
-import { isBlock } from '../logic/taskActions'
-import DeadlinesCard from '../components/DeadlinesCard'
-import ClassWorksCard from '../components/ClassWorksCard'
+import { byPriority, isBlock } from '../logic/taskActions'
+import UpcomingCard from '../components/UpcomingCard'
+import DayTimeline from '../components/DayTimeline'
+import TaskDetail from '../components/TaskDetail'
 import { InboxCapture } from '../components/Inbox'
 import { useCalendarEvents } from '../components/useCalendarEvents'
-import { eventColorOf } from '../components/colors'
-import { calendarItems, fromMinutes, toMinutes, type CalendarItem } from '../logic/calendar'
 import { pctClass } from '../components/pctClass'
 import {
   formatHours,
@@ -36,7 +36,7 @@ import {
   type Execution,
   type GoalHours,
 } from '../logic/metrics'
-import { cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd, weekStart } from '../logic/weeks'
+import { addDays, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
 
 /** A backup older than this many days is highlighted. */
 const BACKUP_WARNING_DAYS = 7
@@ -57,10 +57,14 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
 
   const goals = useGoals(cycle.id)
   const tactics = useTactics(cycle.id)
-  const tasks = useWeekTasks(cycle.id, week)
-  const { events } = useCalendarEvents()
+  const cycleTasks = useCycleTasks(cycle.id)
+  const tasks = cycleTasks.filter((x) => x.week_number === week)
+  const { events, subjectOfEvent } = useCalendarEvents()
+  const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const openTask = openTaskId ? (cycleTasks.find((x) => x.id === openTaskId) ?? null) : null
+  const setOpenTask = (x: Task | null) => setOpenTaskId(x?.id ?? null)
+  const tomorrow = addDays(today, 1)
 
-  const first = weekStart(cycle, week)
   const last = weekEnd(cycle, week)
   const exec = weekExecution(cycle, week, tasks, goals, tactics, today)
   const hours = weekHours(tasks, goals, tactics)
@@ -69,18 +73,9 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
   // and are marked in Day → Closing.
   const block = (x: Task) => isBlock(x, tactics)
   const shownOnHome = new Set(tactics.filter((x) => x.show_on_home).map((x) => x.id))
-  const todayBlocks = tasks.filter((x) => block(x) && x.planned_date === today)
-  // TODAY: everything of today (tasks, blocks of the plan, calendar events).
-  const todayTasks = tasks.filter((x) => x.planned_date === today)
-  const todayEvents = calendarItems(events, [], today, today)
-  const timeOf = (x: Task) => (x.start_time ? toMinutes(x.start_time) : 24 * 60)
-  const todayItems: { key: string; at: number; task?: Task; event?: CalendarItem }[] = [
-    ...todayTasks.map((x) => ({ key: x.id, at: timeOf(x), task: x })),
-    ...todayEvents.map((e) => ({ key: e.key, at: e.start ?? -1, event: e })),
-  ].sort((a, b) => a.at - b.at)
-  // STILL OPEN: your tasks, plus the open blocks of tactics marked "show on Home".
-  const openTasks = tasks.filter(
-    (x) => x.status === 'todo' && x.planned_date !== today && (!block(x) || (x.tactic_id !== null && shownOnHome.has(x.tactic_id))),
+  // STILL OPEN: your tasks, plus the open blocks of tactics marked "show on Home"; high priority first.
+  const openTasks = byPriority(
+    tasks.filter((x) => x.status === 'todo' && x.planned_date !== today && (!block(x) || (x.tactic_id !== null && shownOnHome.has(x.tactic_id)))),
   )
   const label = (tacticId: string | null) => tacticLabel(tacticId, goals, tactics, t.common.other)
 
@@ -115,43 +110,13 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
 
       <div className="home-grid">
         <div className="stack">
-          <QuickAdd cycle={cycle} week={week} goals={goals} tactics={tactics} minDate={first} maxDate={last} />
           <InboxCapture />
 
-          <div>
-            <h2>{t.home.today}</h2>
-            {todayBlocks.length > 0 && (
-              <p className="plan-line small-text">
-                🗓 {t.blocks.todayLine(todayBlocks.length, todayBlocks.filter((x) => x.status !== 'todo').length)}{' '}
-                <Link to="/day?view=close">{t.blocks.toClosing}</Link>
-              </p>
-            )}
-            {todayItems.length === 0 ? (
-              <p className="muted">{t.home.nothingToday}</p>
-            ) : (
-              <ul className="task-list">
-                {todayItems.map((it) =>
-                  it.task ? (
-                    <TaskRow key={it.key} task={it.task} readOnly={block(it.task)} context={label(it.task.tactic_id)} minimum={minimumOf(it.task.tactic_id, tactics)} showDate={false} />
-                  ) : (
-                    <li key={it.key} className={it.event!.event?.kind === 'deadline' ? 'task-row event-row deadline' : 'task-row event-row'}>
-                      <span className="event-dot" style={{ background: eventColorOf(it.event!.event!) }} />
-                      <div className="task-main">
-                        <span className="task-title">
-                          {it.event!.event?.kind === 'deadline' ? '🚩 ' : ''}
-                          {it.event!.event!.title}
-                        </span>
-                        <span className="task-meta">
-                          {it.event!.start !== null ? `🕘 ${fromMinutes(it.event!.start)}–${fromMinutes(it.event!.end!)}` : t.calendar.allDay}
-                          {it.event!.event?.kind ? ` · ${t.calendar.kinds[it.event!.event.kind]}` : ''}
-                        </span>
-                      </div>
-                    </li>
-                  ),
-                )}
-              </ul>
-            )}
+          <div className="timelines">
+            <DayTimeline day={today} title={t.home.today} isToday events={events} tasks={cycleTasks} goals={goals} tactics={tactics} onTask={setOpenTask} subjectOfEvent={subjectOfEvent} />
+            <DayTimeline day={tomorrow} title={t.home.tomorrow} isToday={false} events={events} tasks={cycleTasks} goals={goals} tactics={tactics} onTask={setOpenTask} subjectOfEvent={subjectOfEvent} />
           </div>
+          {openTask && <TaskDetail task={openTask} onClose={() => setOpenTask(null)} />}
 
           <TodayHabits />
 
@@ -173,8 +138,7 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
         </div>
 
         <div className="stack">
-          <DeadlinesCard max={6} />
-          <ClassWorksCard max={5} />
+          <UpcomingCard goals={goals} tactics={tactics} />
           <div className="card">
             <h2>{t.home.execution}</h2>
             <ExecutionBars overall={exec.overall} goals={goals} byGoal={exec.byGoal} />

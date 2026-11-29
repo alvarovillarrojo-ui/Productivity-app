@@ -86,6 +86,9 @@ export interface Tactic {
   sort_order: number
 }
 
+export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+
 /** One item on a weekly to-do list. */
 export interface Task {
   id: string
@@ -118,6 +121,8 @@ export interface Task {
   block_id?: string | null
   /** A step of this project (Projects tab), if any. */
   project_id?: string | null
+  /** high / medium / low. Missing or null = medium. */
+  priority?: TaskPriority | null
   notes: string
   created_at: string
   updated_at: string
@@ -431,6 +436,8 @@ export interface SettingValues {
   calendarHidden: string[]
   /** How far ahead "Upcoming class works" looks, in days (null = all). */
   worksRange: number | null
+  /** Filters of Home → "What's coming" (logic/upcoming.ts). */
+  upcomingFilter: { range: number | null; types: ('exam' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null }
 }
 export type SettingKey = keyof SettingValues
 

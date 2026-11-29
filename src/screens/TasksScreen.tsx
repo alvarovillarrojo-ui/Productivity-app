@@ -14,13 +14,13 @@ import { useI18n } from '../i18n'
 import NoActiveCycle from '../components/NoActiveCycle'
 import QuickAdd from '../components/QuickAdd'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
-import TaskEditForm from '../components/TaskEditForm'
+import TaskDetail from '../components/TaskDetail'
 import TaskRow from '../components/TaskRow'
 import HabitsPanel from './HabitsPanel'
 import RoutinesPanel from './RoutinesPanel'
 import { pctClass } from '../components/pctClass'
 import { execution, formatPct, isDue, taskCounts } from '../logic/metrics'
-import { isBlock, unfinishedCopies } from '../logic/taskActions'
+import { byPriority, isBlock, unfinishedCopies } from '../logic/taskActions'
 import { defaultWeek, todayISO, weekEnd, weekStart } from '../logic/weeks'
 
 export default function TasksScreen() {
@@ -84,7 +84,7 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
   const counts = taskCounts(tasks)
   // Tasks (things to do) are listed and ticked here; blocks of the plan are
   // shown apart, read-only: they are marked in Day → Closing.
-  const todos = tasks.filter((x) => !isBlock(x, tactics))
+  const todos = byPriority(tasks.filter((x) => !isBlock(x, tactics)))
   const blocks = tasks.filter((x) => isBlock(x, tactics))
   const exec = execution(tasks, last, today)
   const isLastWeek = week === cycle.length_weeks
@@ -139,18 +139,7 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
         <p className="muted">{t.tasks.empty}</p>
       ) : (
         <ul className="task-list">
-          {todos.map((task) =>
-            editing === task.id ? (
-              <TaskEditForm
-                key={task.id}
-                task={task}
-                goals={goals}
-                tactics={tactics}
-                minDate={first}
-                maxDate={last}
-                onClose={() => setEditing(null)}
-              />
-            ) : (
+          {todos.map((task) => (
               <TaskRow
                 key={task.id}
                 task={task}
@@ -160,10 +149,10 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
                 onEdit={() => setEditing(task.id)}
                 onDelete={() => remove(task.id, task.title)}
               />
-            ),
-          )}
+          ))}
         </ul>
       )}
+      {editing && tasks.some((x) => x.id === editing) && <TaskDetail task={tasks.find((x) => x.id === editing)!} onClose={() => setEditing(null)} />}
 
       {blocks.length > 0 && (
         <details className="card blocks-card">
@@ -172,10 +161,7 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
           </summary>
           <p className="muted small-text">{t.blocks.weekHint}</p>
           <ul className="task-list">
-            {blocks.map((task) =>
-              editing === task.id ? (
-                <TaskEditForm key={task.id} task={task} goals={goals} tactics={tactics} minDate={first} maxDate={last} onClose={() => setEditing(null)} />
-              ) : (
+            {blocks.map((task) => (
                 <TaskRow
                   key={task.id}
                   task={task}
@@ -184,8 +170,7 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
                   onEdit={() => setEditing(task.id)}
                   onDelete={() => remove(task.id, task.title)}
                 />
-              ),
-            )}
+            ))}
           </ul>
         </details>
       )}

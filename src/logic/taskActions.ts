@@ -152,8 +152,21 @@ export function isBlock(task: Task, tactics: Tactic[]): boolean {
   return task.title === tactic.name || isNumberedCopy(task.title, tactic.name)
 }
 
-/** The tasks placed inside a block (what you will do in that session). */
-export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => tasks.filter((t) => t.block_id === blockId)
+/** 0 = high, 1 = medium (or none), 2 = low. */
+export const priorityRank = (task: Pick<Task, 'priority'>): number => (task.priority === 'high' ? 0 : task.priority === 'low' ? 2 : 1)
+
+/** High priority first; the order is kept within the same priority. */
+export const byPriority = <T extends Pick<Task, 'priority'>>(list: T[]): T[] => [...list].sort((a, b) => priorityRank(a) - priorityRank(b))
+
+/** The tasks placed inside a block (what you will do in that session), high priority first. */
+export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriority(tasks.filter((t) => t.block_id === blockId))
+
+/** The blocks a task can go in: blocks of its cycle week, by day and time. */
+export function blocksForTask(task: Task, tasks: Task[], tactics: Tactic[]): Task[] {
+  return tasks
+    .filter((b) => b.id !== task.id && b.cycle_id === task.cycle_id && b.week_number === task.week_number && isBlock(b, tactics))
+    .sort((a, b) => (a.planned_date ?? '9').localeCompare(b.planned_date ?? '9') || (a.start_time ?? '').localeCompare(b.start_time ?? ''))
+}
 
 /**
  * Tasks that can be put inside `block`: open to-dos (not blocks) of the same
@@ -162,7 +175,7 @@ export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => tasks.fi
  */
 export function attachableTasks(block: Task, tasks: Task[], tactics: Tactic[]): Task[] {
   const ids = new Set(tasks.map((t) => t.id))
-  return tasks.filter(
+  return byPriority(tasks).filter(
     (t) =>
       t.id !== block.id &&
       t.cycle_id === block.cycle_id &&

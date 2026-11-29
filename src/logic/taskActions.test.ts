@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, unfinishedCopies, weeksToPrepare } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, unfinishedCopies, weeksToPrepare } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -184,6 +184,28 @@ describe('tasks inside a block', () => {
     const all = [block, other, free, mine, inOther, orphan, done, nextWeek]
     expect(attachableTasks(block, all, [study]).map((t) => t.id)).toEqual(['free', 'orphan'])
     expect(tasksInBlock('b1', all).map((t) => t.id)).toEqual(['mine'])
+  })
+})
+
+describe('priority', () => {
+  it('puts high first and low last, keeping the order otherwise (none = medium)', () => {
+    const list = [
+      task({ id: 'a', priority: 'low' }),
+      task({ id: 'b' }),
+      task({ id: 'c', priority: 'high' }),
+      task({ id: 'd', priority: 'medium' }),
+      task({ id: 'e', priority: 'high' }),
+    ]
+    expect(byPriority(list).map((t) => t.id)).toEqual(['c', 'e', 'b', 'd', 'a'])
+  })
+  it('offers the blocks of the same week, by day and time', () => {
+    const study = tactic('st', 'Study', 3)
+    const late = task({ id: 'late', tactic_id: 'st', kind: 'block', planned_date: '2026-01-07', start_time: '18:00' })
+    const early = task({ id: 'early', tactic_id: 'st', kind: 'block', planned_date: '2026-01-07', start_time: '09:00' })
+    const noDay = task({ id: 'noDay', tactic_id: 'st', kind: 'block' })
+    const otherWeek = task({ id: 'ow', tactic_id: 'st', kind: 'block', week_number: 2 })
+    const todo = task({ id: 'todo', kind: 'todo' })
+    expect(blocksForTask(todo, [late, noDay, early, otherWeek, todo], [study]).map((t) => t.id)).toEqual(['early', 'late', 'noDay'])
   })
 })
 

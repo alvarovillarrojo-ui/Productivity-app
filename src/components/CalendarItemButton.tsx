@@ -1,0 +1,87 @@
+// One item in the calendar (an event, a task or a block of the plan), placed
+// by the caller. A block shows the tasks inside it, each with a tick box:
+// tap the box to mark the task done (or undo); tap anywhere else to open it.
+import * as repo from '../data/repo'
+import type { Task } from '../data/types'
+import { useI18n } from '../i18n'
+import { fromMinutes, type CalendarItem } from '../logic/calendar'
+import { PriorityDot } from './TaskDetail'
+
+export default function CalendarItemButton({
+  item,
+  color,
+  onClick,
+  style,
+  compact,
+  badge,
+  inside = [],
+}: {
+  item: CalendarItem
+  color: string
+  /** e.g. "☑ 1/2" for a block with tasks inside (compact items only). */
+  badge?: string
+  /** The tasks inside this block, listed under its title. */
+  inside?: Task[]
+  onClick: () => void
+  style?: React.CSSProperties
+  compact?: boolean
+}) {
+  const { t } = useI18n()
+  const title = item.kind === 'event' ? item.event!.title : item.task!.title
+  const status = item.task?.status
+  const time = item.start !== null ? `${fromMinutes(item.start)}–${fromMinutes(item.end!)}` : ''
+  const lines = compact ? [] : inside
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}`}
+      style={{ ...style, background: color, borderColor: color }}
+      title={[`${time} ${title}`.trim(), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
+      onClick={(e) => {
+        e.stopPropagation()
+        onClick()
+      }}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          onClick()
+        }
+      }}
+    >
+      <span className="cal-item-title">
+        {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
+        {item.event?.kind === 'deadline' ? '🚩 ' : ''}
+        {item.event?.repeat_weekly ? '↻ ' : ''}
+        {title}
+        {compact && badge ? <span className="cal-item-badge"> {badge}</span> : null}
+      </span>
+      {!compact && time && <span className="cal-item-time">{time}</span>}
+      {lines.length > 0 && (
+        <ul className="cal-sub">
+          {lines.map((x) => {
+            const done = x.status === 'done'
+            return (
+              <li key={x.id} className={`status-${x.status}`}>
+                <button
+                  type="button"
+                  className="cal-sub-tick"
+                  aria-label={t.blocks.tickInside(x.title, done)}
+                  title={t.blocks.tickInside(x.title, done)}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    void repo.setTaskStatus(x.id, done ? 'todo' : 'done')
+                  }}
+                >
+                  {done ? '☑' : '☐'}
+                </button>
+                <PriorityDot priority={x.priority} />
+                <span className="cal-sub-title">{x.title}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

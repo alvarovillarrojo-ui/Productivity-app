@@ -4,7 +4,7 @@
 // kept after adding, so several tasks for the same tactic are quick to enter.
 import { useRef, useState } from 'react'
 import * as repo from '../data/repo'
-import type { Cycle, Goal, Tactic } from '../data/types'
+import { TASK_PRIORITIES, type Cycle, type Goal, type Tactic, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import NumberField from './NumberField'
 import TacticSelect from './TacticSelect'
@@ -30,6 +30,7 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
   const [date, setDate] = useState('')
   const [time, setTime] = useState('')
   const [hours, setHours] = useState<number | null>(null)
+  const [priority, setPriority] = useState<TaskPriority>('medium')
 
   const firstActive = tactics.find((x) => x.active)?.id ?? null
   const chosen = tacticId === undefined ? firstActive : tacticId
@@ -46,12 +47,14 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
       planned_date: date || null,
       start_time: date && time ? time : null,
       planned_hours: hours,
+      priority,
     }
     // Clear the form BEFORE saving, so anything typed while saving isn't lost.
     setTitle('')
     setDate('')
     setTime('')
     setHours(null)
+    setPriority('medium')
     titleRef.current?.focus()
     await repo.createTask(task)
   }
@@ -76,6 +79,13 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
         onChange={(v) => setDate(v)}
       />
       <TimeInput aria-label={t.tasks.timeOptional} title={date ? t.tasks.timeOptional : t.tasks.timeNeedsDate} disabled={!date} value={time} onChange={setTime} />
+      <select aria-label={t.tasks.edit.priority} title={t.tasks.edit.priority} value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)}>
+        {TASK_PRIORITIES.map((p) => (
+          <option key={p} value={p}>
+            {t.tasks.edit.priorities[p]}
+          </option>
+        ))}
+      </select>
       <NumberField className="num small" ariaLabel={t.tasks.hoursOptional} placeholder="h" value={hours} onChange={setHours} />
       <button className="btn primary" type="submit" disabled={!title.trim() || !dateOk}>
         {t.common.add}

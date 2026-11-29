@@ -243,11 +243,6 @@ h3 { font-size: 1rem; margin: 0.5rem 0; }
 .home-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
 @media (max-width: 760px) { .home-grid { grid-template-columns: 1fr; } }
 .home h2 { margin: 0.25rem 0 0.5rem; }
-.home .quick-add { padding: 0.6rem; }
-.home .quick-add input.grow { flex-basis: 100%; }
-.home .quick-add select { flex: 1; max-width: none; }
-.home .quick-add input[type='date'] { width: 9.5rem; }
-.home .quick-add input[type='time'] { width: 7rem; }
 
 .backup-badge {
   font-size: 0.85rem;
@@ -697,3 +692,47 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 
 /* Upcoming class works */
 .works-dates { display: block; margin-top: 0.1rem; }
+
+/* Task priority + task panel */
+.task-open { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.task-open:hover { color: var(--accent); }
+.prio-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.4rem; vertical-align: middle; flex: none; }
+.prio-dot.prio-high { background: var(--bad); }
+.prio-dot.prio-medium { background: var(--warn); }
+.prio-dot.prio-low { background: var(--muted); }
+.prio-chip { display: inline-flex; align-items: center; }
+.task-detail-title { font-size: 1.1rem; font-weight: 600; }
+.task-detail .row .field { min-width: 0; }
+
+/* Tasks inside a block, in the calendar */
+.cal-sub { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; font-weight: 400; }
+.cal-sub li { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.cal-sub li.status-done .cal-sub-title { text-decoration: line-through; opacity: 0.8; }
+.cal-sub-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-sub-tick { background: none; border: 0; padding: 0 1px; color: inherit; font: inherit; font-size: 0.85rem; line-height: 1; cursor: pointer; flex: none; }
+.cal-sub .prio-dot { width: 0.45rem; height: 0.45rem; margin-right: 0; box-shadow: 0 0 0 1px #fff; }
+
+/* Day: blocks to fill with tasks */
+.blocks-fill { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.blocks-fill > li { border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+
+/* Home: today / tomorrow mini calendars */
+.timelines { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+@media (max-width: 1100px) { .timelines { grid-template-columns: minmax(0, 1fr); } }
+.day-timeline { display: flex; flex-direction: column; gap: 0.5rem; }
+.day-timeline h2 { margin: 0; }
+.day-timeline h3 { margin: 0.25rem 0 0; font-weight: 600; }
+.tl-allday { display: flex; flex-direction: column; gap: 2px; }
+.tl-grid { display: grid; grid-template-columns: 2rem minmax(0, 1fr); }
+.tl-hour { font-size: 0.7rem; color: var(--muted); text-align: right; padding-right: 0.35rem; transform: translateY(-0.45rem); font-variant-numeric: tabular-nums; }
+.tl-col { position: relative; border-left: 1px solid var(--border); background-image: linear-gradient(to bottom, var(--border) 1px, transparent 1px); }
+/* Home: what's coming */
+.upcoming-filters { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.upcoming-filters select { flex: 1 1 9rem; min-width: 0; }
+.upcoming-types { gap: 0.35rem; }
+.upcoming-types .chip { font-size: 0.8rem; }
+/* Phone: keep Home and the block task lists inside the screen */
+@media (max-width: 760px) { .home-grid { grid-template-columns: minmax(0, 1fr); } li.block-inside { margin-left: 0.6rem; } }
+.block-tasks { min-width: 0; }
+.block-task-list li .grow { min-width: 0; overflow-wrap: anywhere; }
+.block-tasks form.row input { min-width: 0; }

@@ -17,7 +17,7 @@ import Modal from '../components/Modal'
 import NumberField from '../components/NumberField'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { isBlock } from '../logic/taskActions'
+import { isBlock, tasksInBlock } from '../logic/taskActions'
 import SubjectSelect from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
@@ -28,6 +28,7 @@ import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
 import TextField from '../components/TextField'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
+import CalendarItemButton from '../components/CalendarItemButton'
 import {
   addMonths,
   calendarItems,
@@ -178,6 +179,7 @@ export default function CalendarScreen() {
             items={visible(calendarItems(events, shown, days[0], days[6]))}
             colorOf={colorOf}
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
+            insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
             onItem={openItem}
             onSlot={(d, time) => setDialog({ kind: 'new', date: d, time })}
           />
@@ -452,6 +454,7 @@ function WeekView({
   items,
   colorOf,
   badgeOf,
+  insideOf,
   onItem,
   onSlot,
 }: {
@@ -460,6 +463,7 @@ function WeekView({
   items: CalendarItem[]
   colorOf: (i: CalendarItem) => string
   badgeOf: (i: CalendarItem) => string
+  insideOf: (i: CalendarItem) => Task[]
   onItem: (i: CalendarItem) => void
   onSlot: (date: ISODate, time: string) => void
 }) {
@@ -499,7 +503,7 @@ function WeekView({
             {items
               .filter((i) => i.date === d && i.start === null)
               .map((i) => (
-                <ItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} onClick={() => onItem(i)} compact />
+                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} onClick={() => onItem(i)} compact />
               ))}
           </div>
         ))}
@@ -524,11 +528,11 @@ function WeekView({
               {dayItems.map((i) => {
                 const lane = lanes.get(i.key)!
                 return (
-                  <ItemButton
+                  <CalendarItemButton
                     key={i.key}
                     item={i}
                     color={colorOf(i)}
-                    badge={badgeOf(i)}
+                    inside={insideOf(i)}
                     onClick={() => onItem(i)}
                     style={{
                       top: ((i.start - startHour * 60) / 60) * HOUR_PX,
@@ -547,47 +551,6 @@ function WeekView({
         })}
       </div>
     </div>
-  )
-}
-
-function ItemButton({
-  item,
-  color,
-  onClick,
-  style,
-  compact,
-  badge,
-}: {
-  item: CalendarItem
-  color: string
-  /** e.g. "☑ 1/2" for a block with tasks inside. */
-  badge?: string
-  onClick: () => void
-  style?: React.CSSProperties
-  compact?: boolean
-}) {
-  const title = item.kind === 'event' ? item.event!.title : item.task!.title
-  const status = item.task?.status
-  const time = item.start !== null ? `${fromMinutes(item.start)}–${fromMinutes(item.end!)}` : ''
-  return (
-    <button
-      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}`}
-      style={{ ...style, background: color, borderColor: color }}
-      title={`${time} ${title}`.trim()}
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick()
-      }}
-    >
-      <span className="cal-item-title">
-        {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
-        {item.event?.kind === 'deadline' ? '🚩 ' : ''}
-        {item.event?.repeat_weekly ? '↻ ' : ''}
-        {title}
-        {badge ? <span className="cal-item-badge"> {badge}</span> : null}
-      </span>
-      {!compact && time && <span className="cal-item-time">{time}</span>}
-    </button>
   )
 }
 
