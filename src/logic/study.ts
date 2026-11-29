@@ -9,8 +9,8 @@
 //     counted twice. Each of them can name a topic or an exam/project, which
 //     gives the hours per topic and per exam (studyBreakdown).
 //   - EXAMS also appear in the calendar and the deadlines radar, as events.
-import type { CalendarEvent, Deliverable, Exam, FocusSession, ISODate, StudyLog, Subject, Task, Topic } from '../data/types'
-import { daysBetween } from './weeks'
+import type { CalendarEvent, Cycle, Deliverable, Exam, FocusSession, ISODate, StudyLog, Subject, Task, Topic } from '../data/types'
+import { addDays, cycleEnd, daysBetween, defaultWeek, mondayOf } from './weeks'
 
 export interface GradeSummary {
   /** Weighted average 0–10, or null when nothing is graded yet. */
@@ -72,6 +72,39 @@ function studyPieces(subjectId: string, tasks: Task[], sessions: FocusSession[],
       .map((s) => piece(s.minutes / 60, s)),
     ...logs.filter((l) => l.subject_id === subjectId && (inRange.log?.(l) ?? true)).map((l) => piece(l.hours, l)),
   ]
+}
+
+/** The periods the Students tab can show hours for. */
+export const STUDY_RANGES = ['week', 'cycle', 'all'] as const
+export type StudyRangeKind = (typeof STUDY_RANGES)[number]
+export const DEFAULT_STUDY_RANGE: StudyRangeKind = 'all'
+
+/**
+ * Which study time counts for a period:
+ *   - week: tasks dated this week (or undated tasks of the cycle's current
+ *     week), pomodoros and logs of this week (Monday–Sunday);
+ *   - cycle: tasks of the active cycle, pomodoros and logs between its first
+ *     and last day (with no active cycle: everything);
+ *   - all: everything.
+ */
+export function studyRangeFor(kind: StudyRangeKind, today: ISODate, cycle: Pick<Cycle, 'id' | 'start_date' | 'length_weeks'> | null): StudyRange {
+  if (kind === 'week') {
+    const monday = mondayOf(today)
+    const sunday = addDays(monday, 6)
+    const week = cycle ? defaultWeek(cycle, today) : 0
+    const inDates = (d: ISODate) => d >= monday && d <= sunday
+    return {
+      task: (t) => (t.planned_date ? inDates(t.planned_date) : !!cycle && t.cycle_id === cycle.id && t.week_number === week),
+      session: (s) => inDates(s.date),
+      log: (l) => inDates(l.date),
+    }
+  }
+  if (kind === 'cycle' && cycle) {
+    const end = cycleEnd(cycle)
+    const inDates = (d: ISODate) => d >= cycle.start_date && d <= end
+    return { task: (t) => t.cycle_id === cycle.id, session: (s) => inDates(s.date), log: (l) => inDates(l.date) }
+  }
+  return {}
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100

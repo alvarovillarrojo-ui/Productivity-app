@@ -5,6 +5,7 @@
 // Texts with changing parts are small functions, e.g. weekN(3) → "Week 3".
 import type { DraftIssue } from '../screens/setup/draft'
 import type { DataIssue } from '../logic/exchange'
+import { formatHours } from '../logic/metrics'
 
 export const en = {
   appName: '12 Week Tracker',
@@ -191,7 +192,7 @@ export const en = {
     schedule: {
       add: '🗓 Add a schedule (days and time)',
       summary: (days: string, time: string, hours: number | null) =>
-        `🗓 ${days}${time ? ` · ${time}` : ''}${hours ? ` · ${hours} h` : ''} (edit)`,
+        `🗓 ${days}${time ? ` · ${time}` : ''}${hours ? ` · ${formatHours(hours)}` : ''} (edit)`,
       hint: 'Its weekly tasks go on these days, at this time, and appear in the calendar by themselves. Times per week = number of days. This week’s unplaced tasks are placed now; tasks already placed are not moved.',
       time: 'Time',
       hours: 'Hours',
@@ -700,6 +701,9 @@ export const en = {
     overall: 'Overall average',
     goal: 'Goal',
     hoursWeek: 'Study hours this week',
+    range: { label: 'Show hours:', week: 'This week', cycle: 'This cycle', all: 'All time' },
+    hoursIn: { week: 'Study hours this week', cycle: 'Study hours this cycle', all: 'Study hours in total' },
+    inRange: { week: 'this week', cycle: 'this cycle', all: 'in total' },
     upcoming: 'Upcoming exams',
     noUpcoming: 'No exams in the next 30 days.',
     works: {
@@ -903,6 +907,7 @@ export const en = {
     title: 'Opening & closing',
     opening: 'Opening',
     closing: 'Closing',
+    weekTab: 'Week',
     weekLine: (w: number, n: number, d: number) => `Week ${w} of ${n} · ${d === 1 ? 'last day of the week' : `${d} days left this week`}`,
     cycleLeft: (d: number) => `${d} days until the end of the cycle`,
     noCycle: 'No active cycle: start one to see your week here.',
@@ -960,6 +965,51 @@ export const en = {
     noReflections: 'No reflections yet. Write one in the closing each night.',
   },
 
+  weekPlan: {
+    intro: 'Best on Sundays: look back at the week, see what is coming and share out next week’s tasks.',
+    reviewTitle: (w: number) => `🔁 1. Review of week ${w}`,
+    execution: 'Execution',
+    points: (p: number, n: number) => `${p} of ${n}`,
+    study: 'Study hours',
+    focus: 'Pomodoros',
+    noMissed: 'No task marked ✗ this week. 👏',
+    causeTip: {
+      planning: 'Planning was the main cause: plan fewer things, or give them a day and time.',
+      unforeseen: 'Unforeseen events were the main cause: leave some free time each day.',
+      energy: 'Energy was the main cause: put the hard tasks when you have most energy.',
+      meaning: 'Meaning was the main cause: check that these tactics still matter to you.',
+    },
+    reflection: 'What went well, and what will you change?',
+    reflectionPlaceholder: 'e.g. Studying in the morning worked; too many things on Thursday…',
+    comingTitle: '🔭 2. What’s coming',
+    daysTitle: (w: number) => `Week ${w} day by day`,
+    openCalendar: 'Open in the calendar →',
+    classes: (n: number) => `${n} class${n === 1 ? '' : 'es'}`,
+    blocks: (n: number) => `${n} block${n === 1 ? '' : 's'}`,
+    tasks: (n: number) => `${n} task${n === 1 ? '' : 's'}`,
+    events: (n: number) => `${n} event${n === 1 ? '' : 's'}`,
+    free: 'Nothing planned',
+    tasksTitle: (w: number) => `🗂 3. Share out the tasks of week ${w}`,
+    leftOpen: (w: number, n: number) => `Left open in week ${w} (${n})`,
+    leftOpenHint: 'Move them to next week (they lose their day, time and block, so you place them again), or tick them if they are done.',
+    moveAll: (w: number) => `Move all to week ${w}`,
+    moveOne: (w: number) => `→ Week ${w}`,
+    nextTasks: (w: number, n: number) => `Tasks of week ${w} (${n})`,
+    noNextTasks: 'No tasks for next week yet: add them above.',
+    noDayHint: (n: number) => `${n} without a day: tap a task’s title to give it a day, time, priority or block.`,
+    allPlaced: 'Tap a task’s title to change its day, time, priority or block.',
+    blocksTitle: (w: number) => `Blocks of week ${w}: what will you do in each one?`,
+    noBlocks: 'No blocks for next week yet. They are created on Saturday from your tactics.',
+    noDay: 'No day',
+    plannedNo: 'When you are done, mark the week as planned.',
+    plannedYes: '✓ Week planned',
+    markPlanned: '✓ Week planned',
+    undoPlanned: 'Undo',
+    cycleEnds: '🏁 The cycle ends this week',
+    cycleEndsHint: 'There is no next week in this cycle.',
+    reminder: (w: number) => `📅 Time to plan week ${w}: review this week and share out the tasks.`,
+    planNow: 'Plan the week',
+  },
   causes: {
     why: 'Why?',
     names: { planning: 'Planning', unforeseen: 'Unforeseen', energy: 'Energy', meaning: 'Meaning' },

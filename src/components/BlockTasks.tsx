@@ -98,13 +98,16 @@ export function blockBadge(blockId: string, tasks: Task[]): string {
  * A list of blocks of the plan, each with the tasks inside it and a way to
  * add more (Day → Opening for today, Closing for tomorrow).
  */
-export function BlocksToFill({ blocks, tasks, tactics }: { blocks: Task[]; tasks: Task[]; tactics: Tactic[] }) {
-  const sorted = [...blocks].sort((a, b) => (a.start_time ?? '99').localeCompare(b.start_time ?? '99'))
+export function BlocksToFill({ blocks, tasks, tactics, showDay }: { blocks: Task[]; tasks: Task[]; tactics: Tactic[]; showDay?: boolean }) {
+  const { t, date } = useI18n()
+  // By day (blocks with no day last), then by time.
+  const sorted = [...blocks].sort((a, b) => (a.planned_date ?? '9').localeCompare(b.planned_date ?? '9') || (a.start_time ?? '99').localeCompare(b.start_time ?? '99'))
   return (
     <ul className="blocks-fill">
       {sorted.map((block) => (
         <li key={block.id} className="card-inset">
           <strong>
+            {showDay ? `${block.planned_date ? date(block.planned_date) : t.weekPlan.noDay} · ` : ''}
             {block.start_time ? `${block.start_time} · ` : ''}
             {block.title}
           </strong>

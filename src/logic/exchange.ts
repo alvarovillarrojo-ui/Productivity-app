@@ -731,12 +731,12 @@ export function buildBackup(data: AllData, exportedAt: string): BackupFile {
   return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data }
 }
 
-type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional'
+type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional'
 
 const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   cycles: {
     id: 'id', name: 'text', start_date: 'date', length_weeks: 'int', status: 'cycleStatus',
-    vision: 'textNull', notes: 'text', recurring_generated: 'countsOptional', created_at: 'text', updated_at: 'text',
+    vision: 'textNull', notes: 'text', recurring_generated: 'countsOptional', week_reviews: 'weekReviewsOptional', created_at: 'text', updated_at: 'text',
   },
   goals: {
     id: 'id', cycle_id: 'id', name: 'text', description: 'text', weekly_hours_target: 'num',
@@ -819,6 +819,9 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
     case 'topicStatus': return v === 'todo' || v === 'progress' || v === 'mastered'
     case 'projectStatus': return v === 'active' || v === 'done'
     case 'priorityOptional': return v === undefined || v === null || v === 'high' || v === 'medium' || v === 'low'
+    // Optional: { "3": { note, planned_at } } (the Sunday planner)
+    case 'weekReviewsOptional':
+      return v === undefined || (isObj(v) && Object.values(v).every((r) => isObj(r) && typeof r.note === 'string' && (r.planned_at === null || typeof r.planned_at === 'string')))
     case 'deliverablesOptional':
       return (
         v === undefined ||

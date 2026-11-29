@@ -762,3 +762,18 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 /* Long names (e.g. subjects) never push a window wider than the screen */
 .modal .field { min-width: 0; max-width: 100%; }
 .modal select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+
+/* Students: which period's hours are shown */
+.study-range { flex-wrap: wrap; gap: 0.35rem; }
+
+/* Day → Week: the Sunday planner */
+.week-plan h2.week-step { margin: 0.75rem 0 0; }
+.week-plan h3 { margin: 0; }
+.week-goals, .week-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.week-goals li { display: flex; align-items: baseline; gap: 0.4rem; }
+.week-goals .grow { min-width: 0; overflow-wrap: anywhere; }
+.week-days li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.5rem; align-items: baseline; }
+.week-day-name { font-weight: 600; }
+.week-move { list-style: none; text-align: right; margin: -0.3rem 0 0.3rem; }
+.week-done { flex-wrap: wrap; gap: 0.5rem; }
+.week-reminder { flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }

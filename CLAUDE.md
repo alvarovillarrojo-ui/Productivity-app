@@ -54,7 +54,7 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
-- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~215).
+- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~220).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
   string replacement treats `$&` and `$'` as special. Prefer the Edit tool
@@ -66,8 +66,8 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
 src/data/       types.ts (all shapes), db.ts (Dexie), repo.ts (only storage access), hooks.ts, useLive.ts, files.ts
 src/logic/      metrics, weeks, taskActions (recurring blocks, isBlock), calendar, day (free time, radar, lagging),
                 habits, focus (pomodoro), study (grades, hours), exchange (import/export/backup), ics, claudePrompt,
-                projects, upcoming (Home "what's coming"), areas (colours, calendar groups)
-src/screens/    Home, Day (opening/closing), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Options, Data, About, setup/
+                projects, upcoming (Home "what's coming"), areas (colours, calendar groups), weekPlan (Sunday planner)
+src/screens/    Home, Day (opening/closing/week → WeekPlanner), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Options, Data, About, setup/
 src/components/ TaskRow, TaskDetail (task panel), StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker,
                 DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
                 useCalendarEvents (events + exams), FocusRunner (+FocusBadge), AutoRecurring, SubjectSelect …
@@ -144,6 +144,17 @@ font bundled, indigo accent, CSS variables at the top.
   - The `.ics` import asks for the type.
 - **Habits** (Atomic Habits + the 7 Habits categories) and **Focus**
   (pomodoros) have their own numbers and don't change execution %.
+- **Hours** are always shown as hours and minutes ("55 min", "1 h 30 min"):
+  `formatHours` (logic/metrics) and `formatMinutes` (logic/day).
+- **Sunday planner** (Day → "Semana" tab, `WeekPlanner`, logic/weekPlan.ts):
+  1. review of this week (execution by goal, fail causes + a tip, study
+     hours, pomodoros, a reflection);
+  2. what's coming (`UpcomingCard` + next week day by day);
+  3. share out next week's tasks (move open tasks with "→ Semana N": they
+     lose day/time/block; add tasks; fill next week's blocks).
+  The reflection and "Semana planificada" are saved in the cycle's
+  `week_reviews` ({"3": {note, planned_at}}). On Saturdays and Sundays Home
+  shows a reminder until next week is planned (`needsPlanning`).
 - **Studies:** subjects with exams (weight %, grade → weighted average), topics
   (status, difficult, notes) and study hours from subject-linked tasks, free
   pomodoros and time logged by hand (`study_logs`).
@@ -151,6 +162,8 @@ font bundled, indigo accent, CSS variables at the top.
     dates (`deliverables`); each date is a calendar event `exam:<id>:<dId>`.
   - Tasks, free pomodoros and logs can name a `topic_id` or `exam_id`; the
     subject page shows hours by topic and exam (`studyBreakdown`).
+  - A "Ver horas" selector (this week / this cycle / all, `studyRange`
+    setting, default all, `studyRangeFor`) sets which hours the tab shows.
 - **Inbox** (`inbox` table): notes jotted down on Home; dealt with in Day →
   Opening/Closing (→ task today, → this week, or done).
 - **Form fields:** use `NumberField` (accepts "3,5") and `DateInput` /

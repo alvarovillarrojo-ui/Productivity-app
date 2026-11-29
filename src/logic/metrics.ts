@@ -250,7 +250,10 @@ export function formatPct(pct: number | null): string {
   return pct === null ? '–' : `${Math.round(pct * 100)}%`
 }
 
-/** 2.5 → "2.5 h", 2 → "2 h". */
+/** Hours as hours and minutes: 2.5 → "2 h 30 min", 0.9 → "54 min", 2 → "2 h". */
 export function formatHours(hours: number): string {
-  return `${Math.round(hours * 10) / 10} h`
+  const total = Math.round(hours * 60)
+  const h = Math.floor(total / 60)
+  const m = total % 60
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`
 }

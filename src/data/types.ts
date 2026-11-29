@@ -39,8 +39,18 @@ export interface Cycle {
    * (see logic/taskActions.ts). Missing in data from v0.1 = nothing yet.
    */
   recurring_generated?: Record<string, number>
+  /** The Sunday planner, per week number ("3"): reflection and when it was planned. */
+  week_reviews?: Record<string, WeekReview>
   created_at: string
   updated_at: string
+}
+
+/** Day → Week (the Sunday planner) for one week of a cycle. */
+export interface WeekReview {
+  /** What went well / what to change, written when the week ends. */
+  note: string
+  /** When this week was planned (ISO time), or null if not yet. */
+  planned_at: string | null
 }
 
 /** Something you want to achieve in a cycle, e.g. "Fitness". */
@@ -439,6 +449,8 @@ export interface SettingValues {
   /** Filters of Home → "What's coming" (logic/upcoming.ts). */
   /** The sound when a pomodoro or break ends. */
   focusSound: FocusSound
+  /** Students tab: the period whose study hours are shown. */
+  studyRange: 'week' | 'cycle' | 'all'
   /** Hours shown in the calendar's week view (widened if something is earlier/later). */
   calendarHours: { start: number; end: number }
   upcomingFilter: { range: number | null; types: ('exam' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null }

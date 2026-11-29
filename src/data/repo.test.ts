@@ -296,6 +296,24 @@ describe('applyImport', () => {
   })
 })
 
+describe('Sunday planner', () => {
+  it('moves open tasks to next week and saves the week review', async () => {
+    const { cycle } = await seed()
+    const t = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Left over', planned_date: '2026-01-07', start_time: '10:00' })
+    await repo.moveTasksToWeek([t.id], 2)
+    const [moved] = await repo.listTasksForWeek(cycle.id, 2)
+    expect(moved).toMatchObject({ id: t.id, week_number: 2, planned_date: null, start_time: null, block_id: null })
+
+    await repo.saveWeekReview(cycle.id, 1, { note: 'Too many classes' })
+    await repo.saveWeekReview(cycle.id, 2, { planned_at: '2026-01-11T19:00:00Z' })
+    await repo.saveWeekReview(cycle.id, 1, { planned_at: null })
+    expect((await repo.getCycle(cycle.id))?.week_reviews).toEqual({
+      '1': { note: 'Too many classes', planned_at: null },
+      '2': { note: '', planned_at: '2026-01-11T19:00:00Z' },
+    })
+  })
+})
+
 describe('sessions created in the calendar', () => {
   it('a block with new tasks inside (same goal, subject, day) and existing ones moved in', async () => {
     const { cycle, tactic } = await seed()

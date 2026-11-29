@@ -29,6 +29,7 @@ describe('free time', () => {
     expect(formatMinutes(150)).toBe('2 h 30 min')
     expect(formatMinutes(45)).toBe('45 min')
     expect(formatMinutes(120)).toBe('2 h')
+    expect(formatMinutes(119.7)).toBe('2 h') // never "1 h 60 min"
   })
 })
 

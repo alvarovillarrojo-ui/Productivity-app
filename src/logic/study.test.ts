@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -37,6 +37,24 @@ describe('study hours', () => {
     const sessions = [session({ subject_id: 'cf', minutes: 30 }), session({ task_id: 'x', subject_id: 'cf' }), session({ subject_id: 'macro' })]
     expect(studyHours('cf', tasks, sessions)).toBe(3.5)
     expect(studyHours('cf', tasks, sessions, { task: (t) => t.week_number === 3, session: (s) => s.date >= '2026-11-23' })).toBe(2.5)
+  })
+  it('chooses what counts: this week, this cycle or everything', () => {
+    // Cycle c: 12 weeks from Mon 2026-09-07, so Wed 2026-11-25 is in week 12.
+    const cycle = { id: 'c', start_date: '2026-09-07', length_weeks: 12 }
+    const today = '2026-11-25'
+    const tasks = [
+      task({ subject_id: 'cf', actual_hours: 1, planned_date: '2026-11-24' }), // this week
+      task({ subject_id: 'cf', actual_hours: 2, week_number: 12 }), // no date, current week
+      task({ subject_id: 'cf', actual_hours: 4, planned_date: '2026-10-01', week_number: 4 }), // earlier in the cycle
+      task({ subject_id: 'cf', actual_hours: 8, cycle_id: 'old', week_number: 3 }), // an older cycle
+    ]
+    const sessions = [session({ subject_id: 'cf', minutes: 60, date: '2026-11-23' }), session({ subject_id: 'cf', minutes: 60, date: '2026-06-01' })]
+    const logs: StudyLog[] = [{ id: 'l', subject_id: 'cf', date: '2026-09-10', hours: 0.5, note: '', created_at: '' } as StudyLog]
+    const h = (k: 'week' | 'cycle' | 'all') => studyHours('cf', tasks, sessions, studyRangeFor(k, today, cycle), logs)
+    expect(h('week')).toBe(4) // 1 + 2 + 1 h pomodoro
+    expect(h('cycle')).toBe(8.5) // + 4 + 0.5 logged
+    expect(h('all')).toBe(17.5) // + 8 (old cycle) + 1 h old pomodoro
+    expect(studyHours('cf', tasks, sessions, studyRangeFor('cycle', today, null), logs)).toBe(17.5) // no cycle: everything
   })
 })
 

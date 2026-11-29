@@ -3,6 +3,7 @@
 // Screens call these functions and never touch the database directly. To move
 // to a cloud database later, rewrite this file (and `useLive.ts`) and keep the
 // same function names; the UI does not need to change.
+import { moveToWeek, reviewOf } from '../logic/weekPlan'
 import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
 import { db } from './db'
@@ -38,6 +39,7 @@ import type {
   SettingValues,
   Tactic,
   Task,
+  WeekReview,
   TaskStatus,
 } from './types'
 
@@ -335,6 +337,24 @@ export async function updateTask(
   changes: Partial<Omit<Task, AutoFields>>,
 ): Promise<void> {
   await db.tasks.update(id, { ...changes, updated_at: now() })
+}
+
+/** Moves tasks to another week of their cycle (Day → Week): they lose their day, time and block. */
+export async function moveTasksToWeek(ids: string[], week: number): Promise<void> {
+  await db.transaction('rw', db.tasks, async () => {
+    for (const id of ids) await db.tasks.update(id, { ...moveToWeek(week), updated_at: now() })
+  })
+}
+
+/** Saves part of a week's review (Day → Week): the reflection, or when it was planned. */
+export async function saveWeekReview(cycleId: string, week: number, changes: Partial<WeekReview>): Promise<void> {
+  await db.transaction('rw', db.cycles, async () => {
+    const cycle = await db.cycles.get(cycleId)
+    if (!cycle) return
+    const reviews = { ...(cycle.week_reviews ?? {}) }
+    reviews[String(week)] = { ...reviewOf(cycle, week), ...changes }
+    await db.cycles.update(cycleId, { week_reviews: reviews, updated_at: now() })
+  })
 }
 
 /**

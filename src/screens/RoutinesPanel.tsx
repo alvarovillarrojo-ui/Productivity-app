@@ -11,12 +11,12 @@ import NumberField from '../components/NumberField'
 import TacticSelect, { tacticLabel } from '../components/TacticSelect'
 import TextField from '../components/TextField'
 import { TimeInput } from '../components/DateTimeInput'
-import { formatDecimal } from '../logic/numbers'
+import { formatHours } from '../logic/metrics'
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7]
 
 export default function RoutinesPanel() {
-  const { t, lang, locale } = useI18n()
+  const { t, locale } = useI18n()
   const m = t.routines
   const cycle = useActiveCycle()
   const goals = useGoals(cycle?.id)
@@ -48,7 +48,7 @@ export default function RoutinesPanel() {
     [
       r.weekday ? dayName(r.weekday) : m.noDay,
       r.weekday && r.start_time,
-      r.planned_hours !== null && `${formatDecimal(r.planned_hours, lang)} h`,
+      r.planned_hours !== null && formatHours(r.planned_hours),
       tacticLabel(r.tactic_id, goals, tactics, t.common.other),
     ]
       .filter(Boolean)

@@ -34,9 +34,9 @@ import { subjectColorOf } from '../components/useCalendarEvents'
 import ClassWorksCard from '../components/ClassWorksCard'
 import { formatHours, formatPct } from '../logic/metrics'
 import { isBlock } from '../logic/taskActions'
-import { difficultTopics, examDates, isClassWork, nextExam, overallAverage, studyBreakdown, studyHours, subjectGrades, topicProgress, type StudyBreakdown } from '../logic/study'
+import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassWork, nextExam, overallAverage, studyBreakdown, studyHours, studyRangeFor, subjectGrades, topicProgress, type StudyBreakdown, type StudyRangeKind } from '../logic/study'
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
-import { addDays, defaultWeek, mondayOf, todayISO } from '../logic/weeks'
+import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
 
 const DEFAULT_GRADE_GOAL = 9
@@ -59,16 +59,29 @@ function useStudyData() {
   const logs = useLive(() => repo.listStudyLogs(), [], [] as StudyLog[])
   const cycle = useActiveCycle() ?? null
   const today = todayISO()
-  const monday = mondayOf(today)
-  const sunday = addDays(monday, 6)
   const week = cycle ? defaultWeek(cycle, today) : 0
   // "This week": tasks dated this week, or of the cycle's current week; pomodoros of this week.
-  const inWeek = {
-    task: (t: Task) => (t.planned_date ? t.planned_date >= monday && t.planned_date <= sunday : !!cycle && t.cycle_id === cycle.id && t.week_number === week),
-    session: (s: FocusSession) => s.date >= monday && s.date <= sunday,
-    log: (l: StudyLog) => l.date >= monday && l.date <= sunday,
-  }
-  return { subjects, topics, exams, tasks, sessions, logs, cycle, today, week, inWeek }
+  const inWeek = studyRangeFor('week', today, cycle)
+  // The period chosen at the top of the tab (this week / this cycle / all).
+  const range = useLive(async () => (await repo.getSetting('studyRange')) ?? DEFAULT_STUDY_RANGE, [], DEFAULT_STUDY_RANGE)
+  const inRange = studyRangeFor(range, today, cycle)
+  return { subjects, topics, exams, tasks, sessions, logs, cycle, today, week, inWeek, range, inRange }
+}
+
+/** "Show hours: This week · This cycle · All". */
+function StudyRangePicker({ value }: { value: StudyRangeKind }) {
+  const { t } = useI18n()
+  const r = t.students.range
+  return (
+    <div className="row small-text study-range" role="group" aria-label={r.label}>
+      <span className="muted">{r.label}</span>
+      {STUDY_RANGES.map((k) => (
+        <button key={k} className={value === k ? 'chip on' : 'chip'} aria-pressed={value === k} onClick={() => repo.setSetting('studyRange', k)}>
+          {r[k]}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 export default function StudentsScreen() {
@@ -82,7 +95,7 @@ function Overview() {
   const { t, date } = useI18n()
   const s = t.students
   const navigate = useNavigate()
-  const { subjects, topics, exams, tasks, sessions, logs, today, inWeek } = useStudyData()
+  const { subjects, topics, exams, tasks, sessions, logs, today, inWeek, range, inRange } = useStudyData()
   const goal = useLive(async () => (await repo.getSetting('gradeGoal')) ?? DEFAULT_GRADE_GOAL, [], DEFAULT_GRADE_GOAL)
   const [showArchived, setShowArchived] = useState(false)
 
@@ -90,7 +103,7 @@ function Overview() {
   const archived = subjects.filter((x) => x.archived)
   const avgOf = (id: string) => subjectGrades(exams.filter((e) => e.subject_id === id)).average
   const overall = overallAverage(active.map((x) => avgOf(x.id)))
-  const weekHours = active.reduce((sum, x) => sum + studyHours(x.id, tasks, sessions, inWeek, logs), 0)
+  const rangeHours = active.reduce((sum, x) => sum + studyHours(x.id, tasks, sessions, inRange, logs), 0)
   // Sit-down exams only: class works have their own card below.
   const upcoming = examDates(exams.filter((e) => !isClassWork(e) && active.some((x) => x.id === e.subject_id))).filter(
     (d) => d.date >= today && d.date <= addDays(today, UPCOMING_DAYS),
@@ -116,6 +129,8 @@ function Overview() {
         </button>
       </div>
 
+      <StudyRangePicker value={range} />
+
       <div className="study-kpis">
         <div className="card kpi">
           <span className="muted small-text">{s.overall}</span>
@@ -126,8 +141,8 @@ function Overview() {
           </label>
         </div>
         <div className="card kpi">
-          <span className="muted small-text">{s.hoursWeek}</span>
-          <span className="kpi-value">{formatHours(weekHours)}</span>
+          <span className="muted small-text">{s.hoursIn[range]}</span>
+          <span className="kpi-value">{formatHours(rangeHours)}</span>
         </div>
         <div className="card kpi grow-2">
           <span className="muted small-text">{s.upcoming}</span>
@@ -168,6 +183,8 @@ function Overview() {
               exams={exams.filter((e) => e.subject_id === x.id)}
               topics={topics.filter((tp) => tp.subject_id === x.id)}
               hoursWeek={studyHours(x.id, tasks, sessions, inWeek, logs)}
+              hours={studyHours(x.id, tasks, sessions, inRange, logs)}
+              range={range}
               today={today}
             />
           ))}
@@ -196,6 +213,8 @@ function SubjectCard({
   exams,
   topics,
   hoursWeek,
+  hours,
+  range,
   today,
 }: {
   subject: Subject
@@ -203,6 +222,9 @@ function SubjectCard({
   exams: Exam[]
   topics: Topic[]
   hoursWeek: number
+  /** Hours in the period chosen at the top. */
+  hours: number
+  range: StudyRangeKind
   today: string
 }) {
   const { t } = useI18n()
@@ -219,10 +241,16 @@ function SubjectCard({
         📅 {next ? `${s.nextExam(next.daysLeft)} · ${examLabel(next.exam, next.deliverable, s.kinds[next.exam.kind])}` : s.noExams}
       </span>
       <div>
-        <div className="mini-bar">
-          <div style={{ width: `${pct * 100}%`, background: color }} />
-        </div>
-        <span className="muted small-text">⏱ {s.hoursOf(formatHours(hoursWeek), target ? formatHours(target) : null)}</span>
+        {range === 'week' ? (
+          <>
+            <div className="mini-bar">
+              <div style={{ width: `${pct * 100}%`, background: color }} />
+            </div>
+            <span className="muted small-text">⏱ {s.hoursOf(formatHours(hoursWeek), target ? formatHours(target) : null)}</span>
+          </>
+        ) : (
+          <span className="muted small-text">⏱ {formatHours(hours)} {s.inRange[range]}</span>
+        )}
       </div>
       <div className="row spread small-text">
         <span>
@@ -240,7 +268,7 @@ function SubjectPage({ id }: { id: string }) {
   const { t } = useI18n()
   const s = t.students
   const navigate = useNavigate()
-  const { subjects, topics, exams, tasks, sessions, logs, cycle, today, week, inWeek } = useStudyData()
+  const { subjects, topics, exams, tasks, sessions, logs, cycle, today, week, inWeek, range, inRange } = useStudyData()
   const subject = subjects.find((x) => x.id === id)
   if (subjects.length > 0 && !subject) {
     return (
@@ -259,8 +287,8 @@ function SubjectPage({ id }: { id: string }) {
   const grades = subjectGrades(mine)
   const next = nextExam(mine, today)
   const hoursWeek = studyHours(id, tasks, sessions, inWeek, logs)
-  const hoursTotal = studyHours(id, tasks, sessions, {}, logs)
-  const breakdown = studyBreakdown(id, myTopics, mine, tasks, sessions, logs)
+  const hoursRange = studyHours(id, tasks, sessions, inRange, logs)
+  const breakdown = studyBreakdown(id, myTopics, mine, tasks, sessions, logs, inRange)
   const save = (changes: Partial<Subject>) => repo.updateSubject(id, changes)
 
   const remove = async () => {
@@ -292,18 +320,20 @@ function SubjectPage({ id }: { id: string }) {
         </div>
       </div>
 
+      <StudyRangePicker value={range} />
+
       <div className="study-kpis">
         <div className="card kpi">
-          <span className="muted small-text">{s.stats.week}</span>
-          <span className="kpi-value">{formatHours(hoursWeek)}</span>
-          <label className="row small-text muted">
-            {s.stats.target}
-            <NumberField className="num small" value={subject.weekly_hours_target} placeholder="–" onChange={(v) => save({ weekly_hours_target: v })} />
-          </label>
+          <span className="muted small-text">{s.hoursIn[range]}</span>
+          <span className="kpi-value">{formatHours(hoursRange)}</span>
+          {range !== 'week' && <span className="muted small-text">{s.hoursOf(formatHours(hoursWeek), subject.weekly_hours_target ? formatHours(subject.weekly_hours_target) : null)}</span>}
         </div>
         <div className="card kpi">
-          <span className="muted small-text">{s.stats.total}</span>
-          <span className="kpi-value">{formatHours(hoursTotal)}</span>
+          <span className="muted small-text">{s.stats.target}</span>
+          <NumberField className="num" value={subject.weekly_hours_target} placeholder="–" onChange={(v) => save({ weekly_hours_target: v })} />
+          {range === 'week' && subject.weekly_hours_target ? (
+            <span className="muted small-text">{formatPct(Math.min(1, hoursWeek / subject.weekly_hours_target))}</span>
+          ) : null}
         </div>
         <div className="card kpi">
           <span className="muted small-text">{s.stats.average}</span>
@@ -331,8 +361,9 @@ function SubjectPage({ id }: { id: string }) {
         logs={logs.filter((l) => l.subject_id === id)}
         today={today}
         color={color}
+        range={range}
       />
-      {cycle && <StudyTasksCard subjectId={id} cycle={cycle} week={week} tasks={tasks.filter((x) => x.subject_id === id && inWeek.task(x))} />}
+      {cycle && <StudyTasksCard subjectId={id} cycle={cycle} week={week} tasks={tasks.filter((x) => x.subject_id === id && (inWeek.task?.(x) ?? true))} />}
       <p className="muted small-text">{s.hoursHint}</p>
     </section>
   )
@@ -564,7 +595,9 @@ function HoursCard({
   logs,
   today,
   color,
+  range,
 }: {
+  range: StudyRangeKind
   subjectId: string
   topics: Topic[]
   exams: Exam[]
@@ -608,7 +641,9 @@ function HoursCard({
   return (
     <div className="card stack">
       <div className="row spread">
-        <h2>{s.byTarget}</h2>
+        <h2>
+          {s.byTarget} <span className="muted small-text">· {s.range[range]}</span>
+        </h2>
         {!open && (
           <button className="btn" onClick={() => setOpen(true)}>
             {s.logTime}

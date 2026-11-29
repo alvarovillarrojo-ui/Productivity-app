@@ -542,7 +542,7 @@ function HoursTable({
   )
 }
 
-const round = (h: number) => `${Math.round(h * 10) / 10}`
-const hoursOf = (actual: number, target: number) => `${round(actual)} / ${round(target)} h`
+const round = (h: number) => formatHours(h)
+const hoursOf = (actual: number, target: number) => `${formatHours(actual)} / ${formatHours(target)}`
 const levelClass = (level: 'target' | 'minimum' | 'below') =>
   level === 'target' ? 'good' : level === 'minimum' ? 'warn' : 'bad'

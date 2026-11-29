@@ -37,6 +37,7 @@ import {
   type GoalHours,
 } from '../logic/metrics'
 import { addDays, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
+import { needsPlanning, planWeeks } from '../logic/weekPlan'
 
 /** A backup older than this many days is highlighted. */
 const BACKUP_WARNING_DAYS = 7
@@ -98,6 +99,15 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
       </div>
 
       <MustDoBanner tasks={tasks} tactics={tactics} goals={goals} />
+
+      {needsPlanning(cycle, today) && (
+        <div className="note row spread week-reminder">
+          <span>{t.weekPlan.reminder(planWeeks(cycle, today).plan ?? week)}</span>
+          <Link className="btn primary" to="/day?view=week">
+            {t.weekPlan.planNow}
+          </Link>
+        </div>
+      )}
 
       {position.phase === 'after' && (
         <div className="warn-box row spread">

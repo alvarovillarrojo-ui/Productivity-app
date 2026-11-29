@@ -173,8 +173,12 @@ describe('counts and formatting', () => {
   it('formats numbers', () => {
     expect(formatPct(0.857)).toBe('86%')
     expect(formatPct(0)).toBe('0%')
-    expect(formatHours(2.25)).toBe('2.3 h')
+    expect(formatHours(2.25)).toBe('2 h 15 min')
     expect(formatHours(2)).toBe('2 h')
+    expect(formatHours(0.9)).toBe('54 min')
+    expect(formatHours(55 / 60)).toBe('55 min')
+    expect(formatHours(0)).toBe('0 min')
+    expect(formatHours(1.999)).toBe('2 h')
   })
 })
 

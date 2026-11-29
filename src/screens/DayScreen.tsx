@@ -31,6 +31,7 @@ import { checkSet, isPlanned, missedLastTime } from '../logic/habits'
 import { executionPoints, formatHours, formatPct, isDue, weekExecution } from '../logic/metrics'
 import { addDays, cycleEnd, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
 import { TimeInput } from '../components/DateTimeInput'
+import WeekPlanner from './WeekPlanner'
 
 /** From this hour on, the closing is shown first. */
 const CLOSING_FROM_HOUR = 16
@@ -45,7 +46,7 @@ export default function DayScreen() {
   const cycle = useActiveCycle()
   const entry = useLive(() => repo.getDay(today), [today], null as DayEntry | null)
 
-  const tab = (id: 'open' | 'close', label: string) => (
+  const tab = (id: 'open' | 'close' | 'week', label: string) => (
     <button role="tab" aria-selected={view === id} className={view === id ? 'tab on' : 'tab'} onClick={() => setParams({ view: id }, { replace: true })}>
       {label}
     </button>
@@ -61,11 +62,14 @@ export default function DayScreen() {
       <div className="tabs" role="tablist">
         {tab('open', `☀️ ${t.day.opening}`)}
         {tab('close', `🌙 ${t.day.closing}`)}
+        {tab('week', `📅 ${t.day.weekTab}`)}
       </div>
       {cycle === undefined ? null : cycle === null ? (
         <p className="note">
           {t.day.noCycle} <Link to="/setup">{t.common.startNewCycle}</Link>
         </p>
+      ) : view === 'week' ? (
+        <WeekPlanner cycle={cycle} today={today} />
       ) : view === 'close' ? (
         <Closing cycle={cycle} today={today} entry={entry} />
       ) : (

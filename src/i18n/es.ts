@@ -1,6 +1,7 @@
 // Textos en español. Debe tener exactamente las mismas claves que `en.ts`.
 import type { Dict } from './en'
 import type { DataIssue } from '../logic/exchange'
+import { formatHours } from '../logic/metrics'
 
 export const es: Dict = {
   appName: '12 Week Tracker',
@@ -190,7 +191,7 @@ export const es: Dict = {
     schedule: {
       add: '🗓 Añadir horario (días y hora)',
       summary: (days: string, time: string, hours: number | null) =>
-        `🗓 ${days}${time ? ` · ${time}` : ''}${hours ? ` · ${hours} h` : ''} (editar)`,
+        `🗓 ${days}${time ? ` · ${time}` : ''}${hours ? ` · ${formatHours(hours)}` : ''} (editar)`,
       hint: 'Sus tareas semanales van en estos días, a esta hora, y aparecen solas en el calendario. Veces por semana = número de días. Las tareas de esta semana sin colocar se colocan ahora; las ya colocadas no se mueven.',
       time: 'Hora',
       hours: 'Horas',
@@ -697,6 +698,9 @@ export const es: Dict = {
     overall: 'Media global',
     goal: 'Objetivo',
     hoursWeek: 'Horas de estudio esta semana',
+    range: { label: 'Ver horas:', week: 'Esta semana', cycle: 'Este ciclo', all: 'Todo' },
+    hoursIn: { week: 'Horas de estudio esta semana', cycle: 'Horas de estudio en este ciclo', all: 'Horas de estudio en total' },
+    inRange: { week: 'esta semana', cycle: 'en este ciclo', all: 'en total' },
     upcoming: 'Próximos exámenes',
     noUpcoming: 'No hay exámenes en los próximos 30 días.',
     works: {
@@ -899,6 +903,7 @@ export const es: Dict = {
     title: 'Apertura y cierre',
     opening: 'Apertura',
     closing: 'Cierre',
+    weekTab: 'Semana',
     weekLine: (w: number, n: number, d: number) => `Semana ${w} de ${n} · ${d === 1 ? 'último día de la semana' : `quedan ${d} días esta semana`}`,
     cycleLeft: (d: number) => `${d} días para terminar el ciclo`,
     noCycle: 'No hay ciclo activo: empieza uno para ver aquí tu semana.',
@@ -953,6 +958,51 @@ export const es: Dict = {
     noReflections: 'Aún no hay reflexiones. Escribe una en el cierre cada noche.',
   },
 
+  weekPlan: {
+    intro: 'Mejor los domingos: repasa la semana, mira lo que viene y reparte las tareas de la semana siguiente.',
+    reviewTitle: (w: number) => `🔁 1. Repaso de la semana ${w}`,
+    execution: 'Ejecución',
+    points: (p: number, n: number) => `${p} de ${n}`,
+    study: 'Horas de estudio',
+    focus: 'Pomodoros',
+    noMissed: 'Ninguna tarea marcada ✗ esta semana. 👏',
+    causeTip: {
+      planning: 'La causa principal fue la planificación: planifica menos cosas o dales día y hora.',
+      unforeseen: 'La causa principal fueron los imprevistos: deja algo de tiempo libre cada día.',
+      energy: 'La causa principal fue la energía: pon las tareas difíciles cuando tengas más energía.',
+      meaning: 'La causa principal fue el sentido: revisa si estas tácticas te siguen importando.',
+    },
+    reflection: '¿Qué ha ido bien y qué vas a cambiar?',
+    reflectionPlaceholder: 'p. ej. Estudiar por la mañana funcionó; demasiadas cosas el jueves…',
+    comingTitle: '🔭 2. Lo que viene',
+    daysTitle: (w: number) => `La semana ${w} día a día`,
+    openCalendar: 'Abrir en el calendario →',
+    classes: (n: number) => `${n} clase${n === 1 ? '' : 's'}`,
+    blocks: (n: number) => `${n} bloque${n === 1 ? '' : 's'}`,
+    tasks: (n: number) => `${n} tarea${n === 1 ? '' : 's'}`,
+    events: (n: number) => `${n} evento${n === 1 ? '' : 's'}`,
+    free: 'Nada planificado',
+    tasksTitle: (w: number) => `🗂 3. Reparte las tareas de la semana ${w}`,
+    leftOpen: (w: number, n: number) => `Sin terminar de la semana ${w} (${n})`,
+    leftOpenHint: 'Pásalas a la semana siguiente (pierden el día, la hora y el bloque, para que las vuelvas a colocar) o márcalas si ya están hechas.',
+    moveAll: (w: number) => `Pasar todas a la semana ${w}`,
+    moveOne: (w: number) => `→ Semana ${w}`,
+    nextTasks: (w: number, n: number) => `Tareas de la semana ${w} (${n})`,
+    noNextTasks: 'Todavía no hay tareas para la semana que viene: añádelas arriba.',
+    noDayHint: (n: number) => `${n} sin día: pulsa el título de una tarea para darle día, hora, prioridad o bloque.`,
+    allPlaced: 'Pulsa el título de una tarea para cambiar su día, hora, prioridad o bloque.',
+    blocksTitle: (w: number) => `Bloques de la semana ${w}: ¿qué harás en cada uno?`,
+    noBlocks: 'Todavía no hay bloques para la semana que viene. Se crean el sábado a partir de tus tácticas.',
+    noDay: 'Sin día',
+    plannedNo: 'Cuando acabes, marca la semana como planificada.',
+    plannedYes: '✓ Semana planificada',
+    markPlanned: '✓ Semana planificada',
+    undoPlanned: 'Deshacer',
+    cycleEnds: '🏁 El ciclo termina esta semana',
+    cycleEndsHint: 'No hay semana siguiente en este ciclo.',
+    reminder: (w: number) => `📅 Toca planificar la semana ${w}: repasa esta semana y reparte las tareas.`,
+    planNow: 'Planificar la semana',
+  },
   causes: {
     why: '¿Por qué?',
     names: { planning: 'Planificación', unforeseen: 'Imprevisto', energy: 'Energía', meaning: 'Sentido' },
