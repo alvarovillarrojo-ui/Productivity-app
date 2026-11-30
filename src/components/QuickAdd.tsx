@@ -6,7 +6,7 @@ import { useRef, useState } from 'react'
 import * as repo from '../data/repo'
 import { TASK_PRIORITIES, type Cycle, type Goal, type Tactic, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
-import NumberField from './NumberField'
+import { MinutesField } from './NumberField'
 import TacticSelect from './TacticSelect'
 import SubjectSelect from './SubjectSelect'
 import StudyTargetSelect, { type StudyTarget } from './StudyTargetSelect'
@@ -93,7 +93,7 @@ export default function QuickAdd({ cycle, week, goals, tactics, minDate, maxDate
           </option>
         ))}
       </select>
-      <NumberField className="num small" ariaLabel={t.tasks.hoursOptional} placeholder="h" value={hours} onChange={setHours} />
+      <MinutesField ariaLabel={t.tasks.hoursOptional} hours={hours} onChange={setHours} />
       <SubjectSelect
         value={subjectId}
         onChange={(id) => {

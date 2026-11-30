@@ -20,7 +20,7 @@ import TaskRow from '../components/TaskRow'
 import TaskWindow from '../components/TaskWindow'
 import QuickAdd from '../components/QuickAdd'
 import TextField from '../components/TextField'
-import NumberField from '../components/NumberField'
+import { MinutesField } from '../components/NumberField'
 import UpcomingCard from '../components/UpcomingCard'
 import WeekView from '../components/WeekView'
 import { blockBadge } from '../components/BlockTasks'
@@ -291,7 +291,7 @@ function PlaceBlock({
           </label>
           <label className="field">
             <span>{t.calendar.duration}</span>
-            <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
+            <MinutesField hours={hours} placeholder="60" onChange={setHours} />
           </label>
           <button className="btn primary" disabled={!isValidTime(time)} onClick={place}>
             {w.place}

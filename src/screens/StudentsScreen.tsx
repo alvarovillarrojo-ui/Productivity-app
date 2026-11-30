@@ -25,7 +25,7 @@ import {
 } from '../data/types'
 import { useI18n } from '../i18n'
 import TextField from '../components/TextField'
-import NumberField from '../components/NumberField'
+import NumberField, { MinutesField } from '../components/NumberField'
 import ColorPicker from '../components/ColorPicker'
 import TaskRow from '../components/TaskRow'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
@@ -659,7 +659,7 @@ function HoursCard({
             </label>
             <label className="field">
               <span>{s.logHours}</span>
-              <NumberField className="num small" step={0.25} min={0} value={hours} placeholder="1.5" onChange={setHours} />
+              <MinutesField hours={hours} placeholder="90" onChange={setHours} />
             </label>
             <label className="field">
               <span>{s.studyFor}</span>

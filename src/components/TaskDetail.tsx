@@ -10,7 +10,7 @@ import { useI18n } from '../i18n'
 import { blocksForTask, isBlock } from '../logic/taskActions'
 import { weekEnd, weekStart } from '../logic/weeks'
 import Modal from './Modal'
-import NumberField from './NumberField'
+import { MinutesField } from './NumberField'
 import TacticSelect from './TacticSelect'
 import SubjectSelect from './SubjectSelect'
 import StudyTargetSelect from './StudyTargetSelect'
@@ -90,11 +90,11 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
           </label>
           <label className="field">
             <span>{e.plannedH}</span>
-            <NumberField className="num small" value={form.planned_hours} placeholder="–" onChange={(v) => set({ planned_hours: v })} />
+            <MinutesField hours={form.planned_hours} placeholder="–" onChange={(v) => set({ planned_hours: v })} />
           </label>
           <label className="field">
             <span>{e.actualH}</span>
-            <NumberField className="num small" value={form.actual_hours} placeholder="–" onChange={(v) => set({ actual_hours: v })} />
+            <MinutesField hours={form.actual_hours} placeholder="–" onChange={(v) => set({ actual_hours: v })} />
           </label>
         </div>
         {!dateOk && <p className="bad small-text">{e.dateInWeek}</p>}

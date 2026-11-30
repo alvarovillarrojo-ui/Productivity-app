@@ -51,3 +51,35 @@ export default function NumberField({ value, onChange, min = 0, max, placeholder
     />
   )
 }
+
+/**
+ * A duration typed in MINUTES (e.g. 45, 90), kept in hours like everything
+ * else in the app (so data and backups don't change): 90 → 1.5 h.
+ */
+export function MinutesField({
+  hours,
+  onChange,
+  placeholder = 'min',
+  ariaLabel,
+  className = 'num small',
+  disabled,
+}: {
+  hours: number | null | undefined
+  onChange: (hours: number | null) => void
+  placeholder?: string
+  ariaLabel?: string
+  className?: string
+  disabled?: boolean
+}) {
+  const minutes = hours === null || hours === undefined ? null : Math.round(hours * 60)
+  return (
+    <NumberField
+      className={className}
+      ariaLabel={ariaLabel}
+      placeholder={placeholder}
+      disabled={disabled}
+      value={minutes}
+      onChange={(m) => onChange(m === null ? null : m / 60)}
+    />
+  )
+}

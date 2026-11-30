@@ -7,7 +7,7 @@ import { useActiveCycle, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
 import type { Routine } from '../data/types'
 import { useI18n } from '../i18n'
-import NumberField from '../components/NumberField'
+import { MinutesField } from '../components/NumberField'
 import TacticSelect, { tacticLabel } from '../components/TacticSelect'
 import TextField from '../components/TextField'
 import { TimeInput } from '../components/DateTimeInput'
@@ -71,7 +71,7 @@ export default function RoutinesPanel() {
             ))}
           </select>
           <TimeInput aria-label={m.time} title={weekday ? m.time : m.timeNeedsDay} disabled={!weekday} value={time} onChange={setTime} />
-          <NumberField className="num small" ariaLabel={m.hours} placeholder="h" value={hours} onChange={setHours} />
+          <MinutesField ariaLabel={m.hours} hours={hours} onChange={setHours} />
           <TacticSelect goals={goals} tactics={tactics} value={tacticId} onChange={setTacticId} />
           <button className="btn primary" type="submit" disabled={!title.trim()}>
             {t.common.add}

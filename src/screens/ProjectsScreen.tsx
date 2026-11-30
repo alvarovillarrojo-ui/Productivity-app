@@ -11,7 +11,7 @@ import { useActiveCycle, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
 import type { Exam, Goal, Project, Subject, Tactic, Task } from '../data/types'
 import { useI18n } from '../i18n'
-import NumberField from '../components/NumberField'
+import NumberField, { MinutesField } from '../components/NumberField'
 import SubjectSelect from '../components/SubjectSelect'
 import TacticSelect, { tacticLabel } from '../components/TacticSelect'
 import TaskRow from '../components/TaskRow'
@@ -281,7 +281,7 @@ function StepForm({ projectId }: { projectId: string }) {
       <input className="grow" placeholder={m.stepPlaceholder} aria-label={m.stepName} value={title} onChange={(e) => setTitle(e.target.value)} />
       <DateInput aria-label={t.tasks.dateOptional} title={t.tasks.dateOptional} value={date} onChange={setDate} />
       <TimeInput aria-label={t.tasks.timeOptional} title={date ? t.tasks.timeOptional : t.tasks.timeNeedsDate} disabled={!date} value={time} onChange={setTime} />
-      <NumberField className="num small" ariaLabel={t.tasks.hoursOptional} placeholder="h" value={hours} onChange={setHours} />
+      <MinutesField ariaLabel={t.tasks.hoursOptional} hours={hours} onChange={setHours} />
       <button className="btn primary" type="submit" disabled={!title.trim()}>
         + {m.addStep}
       </button>

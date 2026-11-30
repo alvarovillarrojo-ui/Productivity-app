@@ -14,7 +14,7 @@ import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hoo
 import { TASK_PRIORITIES, type CalendarEvent, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
-import NumberField from '../components/NumberField'
+import { MinutesField } from '../components/NumberField'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import TaskDetail, { PriorityDot } from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
@@ -479,7 +479,7 @@ function CycleTaskDialog({
         </label>
         <label className="field">
           <span>{c.duration}</span>
-          <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
+          <MinutesField hours={hours} placeholder="60" onChange={setHours} />
         </label>
       </div>
       <div className="row">
@@ -1071,7 +1071,7 @@ function TaskDialog({
         </label>
         <label className="field">
           <span>{c.duration}</span>
-          <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
+          <MinutesField hours={hours} placeholder="60" onChange={setHours} />
         </label>
       </div>
       {error && <p className="bad">{error}</p>}

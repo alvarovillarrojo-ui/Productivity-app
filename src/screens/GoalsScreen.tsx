@@ -6,7 +6,7 @@ import * as repo from '../data/repo'
 import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hooks'
 import type { Cycle, Goal, Tactic } from '../data/types'
 import { useI18n } from '../i18n'
-import NumberField from '../components/NumberField'
+import NumberField, { MinutesField } from '../components/NumberField'
 import TextField from '../components/TextField'
 import NoActiveCycle from '../components/NoActiveCycle'
 import { cycleEnd, formatWeekday, isMonday, isValidDate, todayISO, weekDates } from '../logic/weeks'
@@ -380,7 +380,7 @@ function TacticSchedule({ tactic }: { tactic: Tactic }) {
         </label>
         <label className="field">
           <span>{s.hours}</span>
-          <NumberField className="num small" value={hours} placeholder="1" onChange={setHours} />
+          <MinutesField hours={hours} placeholder="60" onChange={setHours} />
         </label>
       </div>
       {error && <p className="bad small-text">{s.needDay}</p>}

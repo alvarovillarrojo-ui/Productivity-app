@@ -188,6 +188,9 @@ font bundled, indigo accent, CSS variables at the top.
     setting, default all, `studyRangeFor`) sets which hours the tab shows.
 - **Inbox** (`inbox` table): notes jotted down on Home; dealt with in Day →
   Opening/Closing (→ task today, → this week, or done).
+- **Durations are typed in MINUTES** (owner's choice): `MinutesField`
+  (components/NumberField) shows/takes minutes but stores hours, so data and
+  backups are unchanged. Weekly targets (goals, subjects) stay in hours.
 - **Form fields:** use `NumberField` (accepts "3,5") and `DateInput` /
   `TimeInput` (components/DateTimeInput) instead of raw number/date/time inputs.
 - **Plan with Claude:** a copy/paste prompt (Data). The app never calls an AI
