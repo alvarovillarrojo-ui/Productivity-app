@@ -21,7 +21,10 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
   - Verify via the GitHub API that the run succeeded on the right SHA.
   - Check that the live bundle contains new strings.
   - Run a quick live test with throwaway data, then delete it.
-  - Installed copies update after a reload or two (service worker).
+  - Updates (src/main.tsx, `virtual:pwa-register`): the installed app checks
+    for a new version on open, when it comes back on screen and every hour,
+    and reloads itself. Copies from before 2026-11-30 need one manual reload
+    (or close and reopen) to get this.
 
 ## Commands (Windows)
 
