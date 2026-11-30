@@ -69,7 +69,7 @@ src/logic/      metrics, weeks, taskActions (recurring blocks, isBlock), calenda
                 projects, upcoming (Home "what's coming"), areas (colours, calendar groups), weekPlan (Sunday planner)
 src/screens/    Home, Day (opening/closing/week → WeekPlanner), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Options, Data, About, setup/
 src/components/ TaskRow, TaskDetail (task panel), StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker,
-                DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, TaskWindow (block → its tasks), CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
+                DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, WeekView (Calendar + planner), TaskWindow (block → its tasks), CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
                 useCalendarEvents (events + exams), FocusRunner (+FocusBadge), AutoRecurring, SubjectSelect …
 ```
 
@@ -152,8 +152,9 @@ font bundled, indigo accent, CSS variables at the top.
   Semana siguiente" (`PlanTarget`); it opens on next week on Sat/Sun and on
   this week Mon–Fri (`defaultPlanTarget`). Order (decided with the owner):
   - what's coming (`UpcomingCard`, with filters);
-  - the week as 7 `DayTimeline` columns (slide sideways on phones), each with
-    its free time (`freeByDay`, inside the day window); tap opens TaskDetail;
+  - the week calendar: the same `WeekView` as the Calendar screen (hour
+    column + 7 days), with each day's free time under its name (`freeOf`,
+    `freeByDay`, inside the day window); a block opens TaskWindow;
   - ① place the cycle's blocks without day/time (`unplacedBlocks`): day chips,
     a free time is suggested (`suggestTime`), then "Colocar";
   - ② tasks inside the placed blocks (`placedBlocks` → `BlocksToFill`);

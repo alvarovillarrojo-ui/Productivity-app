@@ -10,7 +10,7 @@
 //   - "Week planned" removes the weekend reminder on Home.
 //   - The REVIEW of the previous week is at the end, folded.
 import { Fragment, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useCycleTasks, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
@@ -22,18 +22,19 @@ import QuickAdd from '../components/QuickAdd'
 import TextField from '../components/TextField'
 import NumberField from '../components/NumberField'
 import UpcomingCard from '../components/UpcomingCard'
-import DayTimeline from '../components/DayTimeline'
+import WeekView from '../components/WeekView'
+import { blockBadge } from '../components/BlockTasks'
 import { TimeInput } from '../components/DateTimeInput'
 import { BlocksToFill } from '../components/BlockTasks'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
-import { goalColorOf } from '../components/colors'
+import { eventColorOf, goalColorOf } from '../components/colors'
 import { pctClass } from '../components/pctClass'
 import { useCalendarEvents } from '../components/useCalendarEvents'
-import { isValidTime, toMinutes } from '../logic/calendar'
+import { calendarItems, isValidTime, toMinutes, type CalendarItem } from '../logic/calendar'
 import { formatMinutes, type Slot } from '../logic/day'
 import { executionPoints, formatHours, formatPct, missCauses, topCause, weekExecution } from '../logic/metrics'
 import { studyHours, studyRangeFor } from '../logic/study'
-import { byPriority } from '../logic/taskActions'
+import { byPriority, tasksInBlock } from '../logic/taskActions'
 import {
   busyOfDay,
   defaultPlanTarget,
@@ -53,7 +54,7 @@ import { formatWeekday, weekDates, weekEnd, weekStart } from '../logic/weeks'
 const DEFAULT_BLOCK_HOURS = 1
 
 export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: string }) {
-  const { t, date } = useI18n()
+  const { t } = useI18n()
   const w = t.weekPlan
   const goals = useGoals(cycle.id)
   const tactics = useTactics(cycle.id)
@@ -62,6 +63,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const dayWindow = useLive(repo.getDayWindow, [], repo.DEFAULT_DAY_WINDOW)
   const window: Slot = { start: toMinutes(dayWindow.start), end: toMinutes(dayWindow.end) }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
+  const navigate = useNavigate()
   const openTask = openTaskId ? (tasks.find((x) => x.id === openTaskId) ?? null) : null
 
   const [target, setTarget] = useState<PlanTarget>(() => defaultPlanTarget(today))
@@ -79,6 +81,23 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const free = freeByDay(events, tasks, days, window)
   const totalFree = [...free.values()].reduce((s, m) => s + m, 0)
   const planned = plan !== null && !!reviewOf(cycle, plan).planned_at
+
+  // The week calendar: tasks inside a block are shown by their block, not on their own.
+  const ids = new Set(tasks.map((x) => x.id))
+  const shownTasks = tasks.filter((x) => !(x.block_id && ids.has(x.block_id)))
+  const goalColor = new Map(goals.map((g, i) => [g.id, goalColorOf(g, i)]))
+  const tacticGoal = new Map(tactics.map((x) => [x.id, x.goal_id]))
+  const colorOf = (i: CalendarItem) => {
+    if (i.kind === 'event') return eventColorOf(i.event!)
+    const goalId = i.task?.tactic_id ? tacticGoal.get(i.task.tactic_id) : undefined
+    return (goalId !== undefined && goalColor.get(goalId)) || '#94a3b8'
+  }
+  // A block opens "what will you do in it", a task its panel, an exam its subject.
+  const openItem = (i: CalendarItem) => {
+    if (i.task) return setOpenTaskId(i.task.id)
+    const subject = i.event ? subjectOfEvent(i.event.id) : null
+    if (subject) navigate(`/students/${subject}`)
+  }
 
   return (
     <div className="stack week-plan">
@@ -107,23 +126,16 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
           {/* ---------- the week, day by day ---------- */}
           <h2 className="week-step">{w.weekTitle(plan)}</h2>
           <p className="muted small-text">{w.weekFree(formatMinutes(totalFree), dayWindow.start, dayWindow.end)}</p>
-          <div className="plan-week-grid">
-            {days.map((d) => (
-              <DayTimeline
-                key={d}
-                day={d}
-                title={date(d)}
-                subtitle={w.dayFree(formatMinutes(free.get(d) ?? 0))}
-                isToday={d === today}
-                events={events}
-                tasks={tasks}
-                goals={goals}
-                tactics={tactics}
-                onTask={(x) => setOpenTaskId(x.id)}
-                subjectOfEvent={subjectOfEvent}
-              />
-            ))}
-          </div>
+          <WeekView
+            days={days}
+            today={today}
+            items={calendarItems(events, shownTasks, days[0], days[6])}
+            colorOf={colorOf}
+            badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
+            insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
+            onItem={openItem}
+            freeOf={(d) => w.dayFree(formatMinutes(free.get(d) ?? 0))}
+          />
 
           {/* ---------- step 1: place the blocks ---------- */}
           <div className="card stack">

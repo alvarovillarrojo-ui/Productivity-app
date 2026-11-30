@@ -25,11 +25,10 @@ import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
 import { areaColors, groupOfItem, isPickableArea, type CalendarGroup } from '../logic/areas'
 import { useLive } from '../data/useLive'
-import { DEFAULT_CALENDAR_HOURS } from '../logic/calendar'
 import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
-import CalendarItemButton from '../components/CalendarItemButton'
+import WeekView from '../components/WeekView'
 import AreasEditor from '../components/AreasEditor'
 import {
   addMonths,
@@ -37,7 +36,6 @@ import {
   DEFAULT_BLOCK_MINUTES,
   fromMinutes,
   isValidTime,
-  layoutDay,
   monthGrid,
   toMinutes,
   type CalendarItem,
@@ -45,8 +43,6 @@ import {
 import { addDays, formatWeekday, isValidDate, todayISO, weekDates, weekNumberOf, weekStart } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
 
-/** Height of one hour in the week view, in pixels. */
-const HOUR_PX = 48
 const OTHER_COLOR = '#94a3b8'
 
 type Dialog =
@@ -699,116 +695,6 @@ function CategoriesDialog({ categories, goals, onClose }: { categories: EventCat
         </button>
       </div>
     </Modal>
-  )
-}
-
-// ---------- week view ----------
-
-function WeekView({
-  days,
-  today,
-  items,
-  colorOf,
-  badgeOf,
-  insideOf,
-  onItem,
-  onSlot,
-}: {
-  days: ISODate[]
-  today: ISODate
-  items: CalendarItem[]
-  colorOf: (i: CalendarItem) => string
-  badgeOf: (i: CalendarItem) => string
-  insideOf: (i: CalendarItem) => Task[]
-  onItem: (i: CalendarItem) => void
-  onSlot: (date: ISODate, time: string) => void
-}) {
-  const { t, locale } = useI18n()
-  const timed = items.filter((i) => i.start !== null) as (CalendarItem & {
-    start: number
-    end: number
-  })[]
-  // Hours chosen in Options, widened automatically if something is earlier/later.
-  const hoursSetting = useLive(async () => (await repo.getSetting('calendarHours')) ?? DEFAULT_CALENDAR_HOURS, [], DEFAULT_CALENDAR_HOURS)
-  const startHour = Math.min(hoursSetting.start, ...timed.map((i) => Math.floor(i.start / 60)))
-  const endHour = Math.max(hoursSetting.end, ...timed.map((i) => Math.ceil(i.end / 60)))
-  const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
-  const height = hours.length * HOUR_PX
-  const now = new Date()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
-
-  const clickSlot = (e: React.MouseEvent<HTMLDivElement>, day: ISODate) => {
-    if (e.target !== e.currentTarget) return // clicked a block, not the background
-    const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-    const minutes = startHour * 60 + Math.floor((y / HOUR_PX) * 2) * 30 // half-hour steps
-    onSlot(day, fromMinutes(minutes))
-  }
-
-  return (
-    <div className="week-scroll">
-      <div className="week-grid">
-        {/* header row */}
-        <div className="wk-corner" />
-        {days.map((d) => (
-          <div key={d} className={d === today ? 'wk-head today' : 'wk-head'}>
-            <span>{formatWeekday(d, locale, 'short')}</span> <strong>{Number(d.slice(8))}</strong>
-          </div>
-        ))}
-        {/* all-day row */}
-        <div className="wk-allday-label">{t.calendar.allDay}</div>
-        {days.map((d) => (
-          <div key={d} className="wk-allday">
-            {items
-              .filter((i) => i.date === d && i.start === null)
-              .map((i) => (
-                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} onClick={() => onItem(i)} compact />
-              ))}
-          </div>
-        ))}
-        {/* hours */}
-        <div className="wk-hours" style={{ height }}>
-          {hours.map((h) => (
-            <div key={h} className="wk-hour" style={{ height: HOUR_PX }}>
-              {String(h).padStart(2, '0')}:00
-            </div>
-          ))}
-        </div>
-        {days.map((d) => {
-          const dayItems = timed.filter((i) => i.date === d)
-          const lanes = layoutDay(dayItems.map((i) => ({ key: i.key, start: i.start, end: i.end })))
-          return (
-            <div
-              key={d}
-              className={d === today ? 'wk-col today' : 'wk-col'}
-              style={{ height, backgroundSize: `100% ${HOUR_PX}px` }}
-              onClick={(e) => clickSlot(e, d)}
-            >
-              {dayItems.map((i) => {
-                const lane = lanes.get(i.key)!
-                return (
-                  <CalendarItemButton
-                    key={i.key}
-                    item={i}
-                    color={colorOf(i)}
-                    inside={insideOf(i)}
-                    onClick={() => onItem(i)}
-                    style={{
-                      top: ((i.start - startHour * 60) / 60) * HOUR_PX,
-                      height: Math.max(20, ((i.end - i.start) / 60) * HOUR_PX - 2),
-                      left: `${(lane.lane / lane.lanes) * 100}%`,
-                      width: `calc(${100 / lane.lanes}% - 2px)`,
-                    }}
-                  />
-                )
-              })}
-              {d === today && nowMin >= startHour * 60 && nowMin <= endHour * 60 && (
-                <div className="now-line" style={{ top: ((nowMin - startHour * 60) / 60) * HOUR_PX }} />
-              )}
-            </div>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
