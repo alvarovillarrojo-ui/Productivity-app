@@ -39,6 +39,7 @@ import type {
   SettingValues,
   Tactic,
   Task,
+  Reminder,
   WeekReview,
   TaskStatus,
 } from './types'
@@ -954,6 +955,43 @@ export async function deleteRoutine(id: string): Promise<void> {
   await db.routines.delete(id)
 }
 
+// ---------- reminders (made on Home; seen in Day, Home and the calendar) ----------
+
+/** All reminders, by date and time. */
+export async function listReminders(): Promise<Reminder[]> {
+  const all = await db.reminders.toArray()
+  return all.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '99').localeCompare(b.time ?? '99'))
+}
+
+export async function createReminder(data: { text: string; date: ISODate; time?: string | null; days_before?: number }): Promise<Reminder> {
+  const stamp = now()
+  const reminder: Reminder = {
+    id: newId(),
+    text: data.text.trim(),
+    date: data.date,
+    time: data.time || null,
+    days_before: data.days_before ?? 0,
+    done_at: null,
+    created_at: stamp,
+    updated_at: stamp,
+  }
+  await db.reminders.add(reminder)
+  return reminder
+}
+
+export async function updateReminder(id: string, changes: Partial<Omit<Reminder, 'id' | 'created_at' | 'updated_at'>>): Promise<void> {
+  await db.reminders.update(id, { ...changes, updated_at: now() })
+}
+
+/** Ticks a reminder done (or back to not done). */
+export async function setReminderDone(id: string, done: boolean): Promise<void> {
+  await updateReminder(id, { done_at: done ? now() : null })
+}
+
+export async function deleteReminder(id: string): Promise<void> {
+  await db.reminders.delete(id)
+}
+
 // ---------- inbox (jotted down on Home, dealt with in Day) ----------
 
 /** Everything in the inbox, oldest first. */
@@ -993,7 +1031,7 @@ export async function listAllFocusSessions(): Promise<FocusSession[]> {
 // ---------- whole database (backup / restore / import) ----------
 
 /** The tables a backup contains, in the order they are restored. */
-const DATA_TABLES = ['cycles', 'goals', 'tactics', 'tasks', 'habits', 'habit_checks', 'events', 'focus_sessions', 'days', 'subjects', 'topics', 'exams', 'categories', 'study_logs', 'inbox', 'routines', 'projects'] as const
+const DATA_TABLES = ['cycles', 'goals', 'tactics', 'tasks', 'habits', 'habit_checks', 'events', 'focus_sessions', 'days', 'subjects', 'topics', 'exams', 'categories', 'study_logs', 'inbox', 'routines', 'projects', 'reminders'] as const
 const dataTables = () => DATA_TABLES.map((name) => db.table(name))
 
 /** Everything the user created, for a full backup. */

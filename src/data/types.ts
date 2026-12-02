@@ -395,6 +395,21 @@ export interface InboxItem {
   created_at: string
 }
 
+/** A reminder for a day (logic/reminders.ts): made on Home, seen in Day, Home and the calendar. */
+export interface Reminder {
+  id: string
+  text: string
+  date: ISODate
+  /** "HH:MM", or null = any time that day. */
+  time: string | null
+  /** Start showing it this many days before its date (0 = only that day). */
+  days_before: number
+  /** When it was ticked done (ISO time), or null. */
+  done_at: string | null
+  created_at: string
+  updated_at: string
+}
+
 /** All user data in one object: what a backup contains. */
 export interface AllData {
   cycles: Cycle[]
@@ -419,6 +434,8 @@ export interface AllData {
   routines: Routine[]
   /** Added in v0.7 (older backups: none). */
   projects: Project[]
+  /** Added in v0.8 (older backups: none). */
+  reminders: Reminder[]
 }
 
 /**

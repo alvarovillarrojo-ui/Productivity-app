@@ -53,11 +53,11 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
 - **Storage:**
   - All storage access goes through `src/data/repo.ts`.
   - Schema changes add a new `this.version(n)` in `src/data/db.ts`
-    (currently v11). New record fields are optional, so old data and backups
+    (currently v12). New record fields are optional, so old data and backups
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
-- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~220).
+- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~228).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
   string replacement treats `$&` and `$'` as special. Prefer the Edit tool
@@ -69,7 +69,7 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
 src/data/       types.ts (all shapes), db.ts (Dexie), repo.ts (only storage access), hooks.ts, useLive.ts, files.ts
 src/logic/      metrics, weeks, taskActions (recurring blocks, isBlock), calendar, day (free time, radar, lagging),
                 habits, focus (pomodoro), study (grades, hours), exchange (import/export/backup), ics, claudePrompt,
-                projects, upcoming (Home "what's coming"), areas (colours, calendar groups), weekPlan (Sunday planner)
+                projects, upcoming (Home "what's coming"), areas (colours, calendar groups), weekPlan (Sunday planner), reminders
 src/screens/    Home, Day (opening/closing/week → WeekPlanner), Tasks (+HabitsPanel, RoutinesPanel), Calendar, Studies, Projects, Focus, Goals, Tracking, Options, Data, About, setup/
 src/components/ TaskRow, TaskDetail (task panel), StatusButtons (+StatusBadge), CausePicker, QuickAdd, Modal, ColorPicker,
                 DeadlinesCard, UpcomingCard, ClassWorksCard, DayTimeline, WeekView (Calendar + planner), TaskWindow (block → its tasks), CalendarItemButton, BlockTasks (+BlocksToFill), AreasEditor, sound,
@@ -186,6 +186,17 @@ font bundled, indigo accent, CSS variables at the top.
     subject page shows hours by topic and exam (`studyBreakdown`).
   - A "Ver horas" selector (this week / this cycle / all, `studyRange`
     setting, default all, `studyRangeFor`) sets which hours the tab shows.
+- **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
+  text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
+  Made on Home (`RemindersCard`); also shown in Day → Opening and Closing
+  (Closing adds "Para mañana"). A day shows late (not done), today's (also
+  done) and coming ones inside their window (`remindersForDay`). In every
+  calendar they are events "🔔 …" (`reminderEvents`, id `reminder:<id>`,
+  amber, 30 min at their time or all day); tapping one opens
+  `ReminderDialog` (`useReminderOpener`). They take no free time (`busyOn`)
+  and are not focus choices. No phone notifications.
+- **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
+  on today at the next full hour (or the first day shown at 09:00).
 - **Inbox** (`inbox` table): notes jotted down on Home; dealt with in Day →
   Opening/Closing (→ task today, → this week, or done).
 - **Durations are typed in MINUTES** (owner's choice): `MinutesField`

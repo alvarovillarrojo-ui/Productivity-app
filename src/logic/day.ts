@@ -12,6 +12,7 @@ import type { CalendarEvent, Goal, ISODate, Tactic, Task } from '../data/types'
 import type { CalendarItem } from './calendar'
 import { goalOfTask, sumActualHours, tacticToGoal, TARGET_EXECUTION, type Execution } from './metrics'
 import { addDays, daysBetween, weekday } from './weeks'
+import { reminderIdOfEvent } from './reminders'
 
 /** Free gaps shorter than this are not shown. */
 export const MIN_FREE_MINUTES = 15
@@ -43,10 +44,10 @@ export function freeSlots(busy: Slot[], window: Slot, from = 0): { slots: Slot[]
   return { slots: kept, minutes: kept.reduce((sum, s) => sum + s.end - s.start, 0) }
 }
 
-/** The busy intervals of one day, from calendar items (timed ones only). */
+/** The busy intervals of one day, from calendar items (timed ones only; a reminder takes no time). */
 export function busyOn(items: CalendarItem[], date: ISODate): Slot[] {
   return items
-    .filter((i) => i.date === date && i.start !== null && i.end !== null)
+    .filter((i) => i.date === date && i.start !== null && i.end !== null && !(i.event && reminderIdOfEvent(i.event.id)))
     .map((i) => ({ start: i.start!, end: i.end! }))
 }
 

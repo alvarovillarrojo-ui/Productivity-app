@@ -27,6 +27,7 @@ import { calendarItems, fromMinutes, isValidTime, toMinutes } from '../logic/cal
 import { busyOn, formatMinutes, freeSlots, lagging } from '../logic/day'
 import DeadlinesCard from '../components/DeadlinesCard'
 import { InboxReview } from '../components/Inbox'
+import { RemindersCard } from '../components/Reminders'
 import { checkSet, isPlanned, missedLastTime } from '../logic/habits'
 import { executionPoints, formatHours, formatPct, isDue, weekExecution } from '../logic/metrics'
 import { addDays, cycleEnd, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
@@ -221,6 +222,7 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
       </div>
 
       <DeadlinesCard />
+      <RemindersCard day={today} />
       <InboxReview cycle={cycle} />
 
       <div className="card stack">
@@ -303,6 +305,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
 
   return (
     <>
+      <RemindersCard day={today} alsoTomorrow />
       <InboxReview cycle={cycle} />
       <div className="card">
         <h2>🗓 {t.blocks.closingTitle}</h2>

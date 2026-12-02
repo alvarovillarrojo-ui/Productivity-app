@@ -4,7 +4,7 @@
 // `repo.ts`, so storage can later be swapped (e.g. for a cloud database)
 // without touching the screens.
 import Dexie, { type EntityTable } from 'dexie'
-import type { CalendarEvent, Cycle, EventCategory, InboxItem, Project, Routine, StudyLog, DayEntry, Exam, FocusSession, Subject, Topic, Goal, Habit, HabitCheck, Tactic, Task } from './types'
+import type { CalendarEvent, Cycle, EventCategory, InboxItem, Project, Routine, StudyLog, DayEntry, Exam, FocusSession, Subject, Topic, Goal, Habit, HabitCheck, Tactic, Task, Reminder } from './types'
 
 /** One row of the settings table: a key and its value. */
 export interface SettingRow {
@@ -33,6 +33,7 @@ export class TrackerDB extends Dexie {
   inbox!: EntityTable<InboxItem, 'id'>
   routines!: EntityTable<Routine, 'id'>
   projects!: EntityTable<Project, 'id'>
+  reminders!: EntityTable<Reminder, 'id'>
 
   constructor(name = DB_NAME) {
     super(name)
@@ -90,6 +91,10 @@ export class TrackerDB extends Dexie {
     this.version(11).stores({
       projects: 'id',
       tasks: 'id, cycle_id, [cycle_id+week_number], tactic_id, subject_id, project_id',
+    })
+    // v12: reminders (made on Home, shown in Day, Home and the calendar).
+    this.version(12).stores({
+      reminders: 'id, date',
     })
   }
 }

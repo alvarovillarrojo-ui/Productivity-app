@@ -3,11 +3,12 @@
 // event belongs to, so clicking it can open the subject.
 import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
-import type { CalendarEvent, EventCategory, Exam, Project, Subject } from '../data/types'
+import type { CalendarEvent, EventCategory, Exam, Project, Reminder, Subject } from '../data/types'
+import { reminderEvents } from '../logic/reminders'
 import { projectDeadlineEvents } from '../logic/projects'
 import { useI18n } from '../i18n'
 import { examEvents, examIdOfEvent } from '../logic/study'
-import { goalColor } from './colors'
+import { goalColor, REMINDER_COLOR } from './colors'
 import { areaColors, examArea, resolveEventColor } from '../logic/areas'
 
 export const subjectColorOf = (s: Subject, index: number): string => s.color ?? goalColor(index)
@@ -38,5 +39,8 @@ export function useCalendarEvents(): {
   // Each open project's deadline (Projects tab).
   const projects = useLive(repo.listProjects, [], [] as Project[])
   const projectEvents = projectDeadlineEvents(projects).map((e) => ({ ...e, color: areas.deadline }))
-  return { events: [...events, ...asEvents, ...projectEvents], categories, subjectOfEvent }
+  // Reminders (made on Home): "🔔 …" on their day.
+  const reminders = useLive(repo.listReminders, [], [] as Reminder[])
+  const reminderItems = reminderEvents(reminders, REMINDER_COLOR)
+  return { events: [...events, ...asEvents, ...projectEvents, ...reminderItems], categories, subjectOfEvent }
 }

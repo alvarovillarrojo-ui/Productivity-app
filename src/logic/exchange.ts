@@ -778,6 +778,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   study_logs: { id: 'id', subject_id: 'id', topic_id: 'textNull', exam_id: 'textNull', date: 'date', hours: 'num', note: 'text', created_at: 'text' },
   categories: { id: 'id', name: 'text', color: 'color', sort_order: 'num', fixed: 'textOptional' },
   inbox: { id: 'id', text: 'text', created_at: 'text' },
+  reminders: { id: 'id', text: 'text', date: 'date', time: 'timeNull', days_before: 'num', done_at: 'textNull', created_at: 'text', updated_at: 'text' },
   projects: {
     id: 'id', name: 'text', notes: 'text', status: 'projectStatus', deadline: 'dateNull', subject_id: 'textNull', exam_id: 'textNull', tactic_id: 'textNull',
     manual_progress: 'numNull', sort_order: 'num', created_at: 'text', updated_at: 'text',
@@ -790,7 +791,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
 }
 
 /** Lists that older backups may not have yet. */
-const OPTIONAL_TABLES: (keyof AllData)[] = ['habits', 'habit_checks', 'events', 'focus_sessions', 'days', 'subjects', 'topics', 'exams', 'categories', 'study_logs', 'inbox', 'routines', 'projects']
+const OPTIONAL_TABLES: (keyof AllData)[] = ['habits', 'habit_checks', 'events', 'focus_sessions', 'days', 'subjects', 'topics', 'exams', 'categories', 'study_logs', 'inbox', 'routines', 'projects', 'reminders']
 
 function fieldOk(kind: FieldKind, v: unknown): boolean {
   switch (kind) {
@@ -932,6 +933,7 @@ export function parseBackup(input: unknown): { issues: DataIssue[]; data: AllDat
       inbox: data.inbox.map((x) => pick(x, 'inbox')),
       routines: data.routines.map((x) => pick(x, 'routines')),
       projects: data.projects.map((x) => pick(x, 'projects')),
+      reminders: data.reminders.map((x) => pick(x, 'reminders')),
     },
     exportedAt: typeof input.exported_at === 'string' ? input.exported_at : null,
   }

@@ -87,7 +87,7 @@ describe('cycles', () => {
     await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'x', tactic_id: tactic.id })
     await repo.deleteCycle(cycle.id)
     const all = await repo.exportAll()
-    expect(all).toEqual({ cycles: [], goals: [], tactics: [], tasks: [], habits: [], habit_checks: [], events: [], focus_sessions: [], days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [] })
+    expect(all).toEqual({ cycles: [], goals: [], tactics: [], tasks: [], habits: [], habit_checks: [], events: [], focus_sessions: [], days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [], reminders: [] })
   })
 })
 
@@ -180,7 +180,7 @@ describe('backup data', () => {
 
   it('settings survive a restore', async () => {
     await repo.setSetting('lastBackupAt', '2026-01-01T00:00:00.000Z')
-    await repo.replaceAll({ cycles: [], goals: [], tactics: [], tasks: [], habits: [], habit_checks: [], events: [], focus_sessions: [], days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [] })
+    await repo.replaceAll({ cycles: [], goals: [], tactics: [], tasks: [], habits: [], habit_checks: [], events: [], focus_sessions: [], days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [], reminders: [] })
     expect(await repo.getSetting('lastBackupAt')).toBe('2026-01-01T00:00:00.000Z')
   })
 
@@ -204,6 +204,7 @@ describe('backup data', () => {
       inbox: [],
       routines: [],
       projects: [],
+      reminders: [],
       tasks: [
         {
           id: repo.newId(),
@@ -293,6 +294,22 @@ describe('applyImport', () => {
     const { plan } = parseImport(file, null) // planned as if nothing were active
     await expect(repo.applyImport(plan!)).rejects.toThrow()
     expect(await repo.listCycles()).toHaveLength(1)
+  })
+})
+
+describe('reminders', () => {
+  it('creates, ticks, edits and deletes a reminder', async () => {
+    const a = await repo.createReminder({ text: '  Pay rent ', date: '2026-12-05', days_before: 2 })
+    await repo.createReminder({ text: 'Call bank', date: '2026-12-03', time: '10:00' })
+    expect((await repo.listReminders()).map((x) => [x.text, x.date, x.time, x.days_before, x.done_at])).toEqual([
+      ['Call bank', '2026-12-03', '10:00', 0, null],
+      ['Pay rent', '2026-12-05', null, 2, null],
+    ])
+    await repo.setReminderDone(a.id, true)
+    expect((await repo.listReminders())[1].done_at).not.toBeNull()
+    await repo.updateReminder(a.id, { text: 'Pay the rent' })
+    await repo.deleteReminder(a.id)
+    expect((await repo.listReminders()).map((x) => x.text)).toEqual(['Call bank'])
   })
 })
 
@@ -612,7 +629,7 @@ describe('day journal', () => {
     expect(await repo.getDay('2026-11-23')).toMatchObject({ must_do: 'task1', mode: 'planned', reflection: 'Good focus' })
     const all = await repo.exportAll()
     expect(all.days).toHaveLength(1)
-    await repo.replaceAll({ ...all, days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [] })
+    await repo.replaceAll({ ...all, days: [], subjects: [], topics: [], exams: [], categories: [], study_logs: [], inbox: [], routines: [], projects: [], reminders: [] })
     expect(await repo.getDay('2026-11-23')).toBeNull()
   })
 })

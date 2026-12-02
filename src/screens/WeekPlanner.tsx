@@ -23,6 +23,7 @@ import TextField from '../components/TextField'
 import { MinutesField } from '../components/NumberField'
 import UpcomingCard from '../components/UpcomingCard'
 import WeekView from '../components/WeekView'
+import { useReminderOpener } from '../components/Reminders'
 import { blockBadge } from '../components/BlockTasks'
 import { TimeInput } from '../components/DateTimeInput'
 import { BlocksToFill } from '../components/BlockTasks'
@@ -93,8 +94,10 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
     return (goalId !== undefined && goalColor.get(goalId)) || '#94a3b8'
   }
   // A block opens "what will you do in it", a task its panel, an exam its subject.
+  const reminders = useReminderOpener()
   const openItem = (i: CalendarItem) => {
     if (i.task) return setOpenTaskId(i.task.id)
+    if (i.event && reminders.open(i.event.id)) return
     const subject = i.event ? subjectOfEvent(i.event.id) : null
     if (subject) navigate(`/students/${subject}`)
   }
@@ -214,6 +217,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
 
       {review !== null && <WeekReviewCard cycle={cycle} week={review} today={today} tasks={tasks} goals={goals} tactics={tactics} />}
 
+      {reminders.dialog}
       {openTask && <TaskWindow task={openTask} tasks={tasks} tactics={tactics} onClose={() => setOpenTaskId(null)} />}
     </div>
   )

@@ -796,3 +796,18 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .block-subject select { max-width: 100%; }
 
 .wk-free { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+
+/* Reminders (Home, Day) */
+.reminder-badge { display: inline-block; min-width: 1.4em; padding: 0 0.4em; border-radius: 999px; background: #d97706; color: #fff; font-size: 0.75rem; text-align: center; vertical-align: middle; }
+.reminder-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.reminder-list li { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.reminder-list li:last-child { border-bottom: none; }
+.reminder-list li.done .reminder-text { text-decoration: line-through; color: var(--muted); }
+.reminder-check { background: none; border: 0; font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer; padding: 0.1rem; color: inherit; }
+.reminder-text { flex: 1 1 10rem; min-width: 0; text-align: left; color: inherit; overflow-wrap: anywhere; }
+.reminder-add { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.6rem; }
+.reminder-add-when { flex-wrap: wrap; gap: 0.4rem; }
+.reminder-add-when select { max-width: 100%; }
+.reminders h3 { margin: 0.6rem 0 0; }
+
+.cal-item.reminder .cal-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }

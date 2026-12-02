@@ -6,6 +6,7 @@ import type { Task } from '../data/types'
 import { useI18n } from '../i18n'
 import { fromMinutes, type CalendarItem } from '../logic/calendar'
 import { PriorityDot } from './TaskDetail'
+import { reminderIdOfEvent } from '../logic/reminders'
 
 export default function CalendarItemButton({
   item,
@@ -31,11 +32,13 @@ export default function CalendarItemButton({
   const status = item.task?.status
   const time = item.start !== null ? `${fromMinutes(item.start)}–${fromMinutes(item.end!)}` : ''
   const lines = compact ? [] : inside
+  // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
+  const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
   return (
     <div
       role="button"
       tabIndex={0}
-      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}`}
+      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}`}
       style={{ ...style, background: color, borderColor: color }}
       title={[`${time} ${title}`.trim(), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
       onClick={(e) => {
@@ -53,10 +56,11 @@ export default function CalendarItemButton({
         {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
         {item.event?.kind === 'deadline' ? '🚩 ' : ''}
         {item.event?.repeat_weekly ? '↻ ' : ''}
+        {reminder && item.start !== null ? `${fromMinutes(item.start)} ` : ''}
         {title}
         {compact && badge ? <span className="cal-item-badge"> {badge}</span> : null}
       </span>
-      {!compact && time && <span className="cal-item-time">{time}</span>}
+      {!compact && !reminder && time && <span className="cal-item-time">{time}</span>}
       {lines.length > 0 && (
         <ul className="cal-sub">
           {lines.map((x) => {

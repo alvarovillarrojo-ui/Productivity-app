@@ -10,6 +10,7 @@ import { calendarItems, layoutDay, type CalendarItem } from '../logic/calendar'
 import { isBlock, tasksInBlock } from '../logic/taskActions'
 import { projectIdOfEvent } from '../logic/projects'
 import CalendarItemButton from './CalendarItemButton'
+import { useReminderOpener } from './Reminders'
 import { eventColorOf, goalColorOf } from './colors'
 import { minimumOf, tacticLabel } from './TacticSelect'
 import TaskRow from './TaskRow'
@@ -64,8 +65,10 @@ export default function DayTimeline({ day, title, subtitle, isToday, events, tas
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
+  const reminders = useReminderOpener()
   const open = (i: CalendarItem) => {
     if (i.kind === 'task') return onTask(i.task!)
+    if (reminders.open(i.event!.id)) return
     const projectId = projectIdOfEvent(i.event!.id)
     if (projectId) return navigate(`/projects/${projectId}`)
     const subjectId = subjectOfEvent(i.event!.id)
@@ -139,6 +142,7 @@ export default function DayTimeline({ day, title, subtitle, isToday, events, tas
           </ul>
         </>
       )}
+      {reminders.dialog}
     </div>
   )
 }

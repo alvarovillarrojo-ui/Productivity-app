@@ -37,6 +37,7 @@ import { formatHours } from '../logic/metrics'
 import { byPriority, isBlock } from '../logic/taskActions'
 import { calendarItems, fromMinutes } from '../logic/calendar'
 import { useCalendarEvents } from '../components/useCalendarEvents'
+import { reminderIdOfEvent } from '../logic/reminders'
 import { defaultWeek, mondayOf, todayISO } from '../logic/weeks'
 
 export default function FocusScreen() {
@@ -72,7 +73,8 @@ export default function FocusScreen() {
   const matches = (x: (typeof weekTasks)[number]) =>
     show === 'all' || (show === 'study' ? Boolean(x.subject_id) : x.tactic_id !== null && `goal:${goalOf.get(x.tactic_id)}` === show)
   const choices = byPriority(weekTasks.filter((x) => (x.status === 'todo' && matches(x)) || x.id === taskId))
-  const todayEvents = calendarItems(events, [], today, today).filter((i) => i.kind === 'event')
+  // Reminders (🔔) aren't something to focus on.
+  const todayEvents = calendarItems(events, [], today, today).filter((i) => i.kind === 'event' && !reminderIdOfEvent(i.event!.id))
   const eventChoice = pickedEvent ? todayEvents.find((i) => i.event!.id === pickedEvent)?.event : undefined
 
   const running = isRunning(state)

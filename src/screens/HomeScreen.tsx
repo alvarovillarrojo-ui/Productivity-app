@@ -23,6 +23,7 @@ import UpcomingCard from '../components/UpcomingCard'
 import DayTimeline from '../components/DayTimeline'
 import TaskWindow from '../components/TaskWindow'
 import { InboxCapture } from '../components/Inbox'
+import { RemindersCard } from '../components/Reminders'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { pctClass } from '../components/pctClass'
 import {
@@ -120,6 +121,7 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
 
       <div className="home-grid">
         <div className="stack">
+          <RemindersCard day={today} />
           <InboxCapture />
 
           <div className="timelines">

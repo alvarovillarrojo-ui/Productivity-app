@@ -29,6 +29,7 @@ import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
 import WeekView from '../components/WeekView'
+import { useReminderOpener } from '../components/Reminders'
 import AreasEditor from '../components/AreasEditor'
 import {
   addMonths,
@@ -92,7 +93,9 @@ export default function CalendarScreen() {
   const toggleGroup = (g: CalendarGroup) => repo.toggleCalendarGroup(g)
   const groupOf = (item: CalendarItem) => groupOfItem(item, tacticGoal, categories)
   const visible = (items: CalendarItem[]) => (hidden.size ? items.filter((i) => !hidden.has(groupOf(i))) : items)
+  const reminders = useReminderOpener()
   const openItem = (item: CalendarItem) => {
+    if (item.kind === 'event' && reminders.open(item.event!.id)) return
     // An exam opens its subject (exams are edited in Studies); a project's deadline opens the project.
     const projectId = item.kind === 'event' ? projectIdOfEvent(item.event!.id) : null
     if (projectId) return navigate(`/projects/${projectId}`)
@@ -131,11 +134,25 @@ export default function CalendarScreen() {
   const shown = tasks.filter((x) => !(x.block_id && ids.has(x.block_id)))
   const unplaced = inCycle ? shown.filter((x) => x.week_number === cycleWeek && !(x.planned_date && x.start_time)) : []
 
+  // "+ New": the same window as tapping an empty slot, on today (if shown) at
+  // the next full hour, or on the first day shown at 09:00.
+  const newHere = () => {
+    const showsToday = view === 'week' ? days.includes(today) : date.slice(0, 7) === today.slice(0, 7)
+    const nextHour = Math.min(new Date().getHours() + 1, 23)
+    const day = showsToday ? today : view === 'week' ? days[0] : `${date.slice(0, 7)}-01`
+    const time = showsToday ? `${String(nextHour).padStart(2, '0')}:00` : '09:00'
+    setDialog({ kind: 'event', event: null, date: day, time, isNew: true })
+  }
+
   return (
     <section className="stack calendar">
+      {reminders.dialog}
       <div className="row spread">
         <h1>{c.title}</h1>
         <div className="row">
+          <button className="btn primary" onClick={newHere}>
+            + {c.newButton}
+          </button>
           <div className="tabs compact" role="tablist">
             <button role="tab" aria-selected={view === 'week'} className={view === 'week' ? 'tab on' : 'tab'} onClick={() => go('week', date)}>
               {c.week}
