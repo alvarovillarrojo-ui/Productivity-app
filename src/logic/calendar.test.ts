@@ -63,39 +63,36 @@ describe('calendar items', () => {
   })
 })
 
-describe('layoutDay (layers)', () => {
-  it('items starting at about the same time share the width; others full width', () => {
-    const l = layoutDay([
-      { key: 'a', start: 540, end: 600 },
-      { key: 'b', start: 555, end: 630 },
-      { key: 'c', start: 700, end: 760 },
-    ])
-    expect(l.get('a')).toEqual({ lane: 0, lanes: 2, depth: 0 })
-    expect(l.get('b')).toEqual({ lane: 1, lanes: 2, depth: 0 })
-    expect(l.get('c')).toEqual({ lane: 0, lanes: 1, depth: 0 })
+describe('layoutDay (layers, never columns)', () => {
+  it('an item overlapping nothing is full width at its time', () => {
+    const l = layoutDay([{ key: 'a', start: 540, end: 600 }, { key: 'b', start: 700, end: 760 }])
+    expect(l.get('a')).toEqual({ depth: 0, top: 540 })
+    expect(l.get('b')).toEqual({ depth: 0, top: 700 })
   })
-  it('an item starting inside a longer one goes on top, one layer up', () => {
+  it('the main (earlier, longer) item stays below; what starts inside goes on top, at its time', () => {
     const l = layoutDay([
-      { key: 'main', start: 540, end: 720 },
       { key: 'in', start: 600, end: 660 },
-      { key: 'in2', start: 630, end: 690 },
-    ])
-    expect(l.get('main')).toEqual({ lane: 0, lanes: 1, depth: 0 })
-    expect(l.get('in')).toEqual({ lane: 0, lanes: 1, depth: 1 })
-    expect(l.get('in2')).toEqual({ lane: 0, lanes: 1, depth: 2 })
-  })
-  it('two items starting together inside a main one share its upper layer', () => {
-    const l = layoutDay([
       { key: 'main', start: 540, end: 720 },
-      { key: 'x', start: 600, end: 660 },
-      { key: 'y', start: 600, end: 630 },
+      { key: 'later', start: 690, end: 715 },
     ])
-    expect(l.get('x')).toEqual({ lane: 0, lanes: 2, depth: 1 })
-    expect(l.get('y')).toEqual({ lane: 1, lanes: 2, depth: 1 })
+    expect(l.get('main')).toEqual({ depth: 0, top: 540 })
+    expect(l.get('in')).toEqual({ depth: 1, top: 600 })
+    expect(l.get('later')).toEqual({ depth: 1, top: 690 }) // "in" has ended: same layer
   })
-  it('places them: indented by layer, higher layers on top', () => {
-    expect(layoutBox({ lane: 0, lanes: 1, depth: 0 })).toEqual({ left: '0%', width: 'calc(100% - 2px)', zIndex: 1 })
-    expect(layoutBox({ lane: 1, lanes: 2, depth: 1 })).toEqual({ left: '57%', width: 'calc(43% - 2px)', zIndex: 12 })
+  it('items starting together pile up like cards: each moves down a title line', () => {
+    const l = layoutDay([
+      { key: 'a', start: 960, end: 1020 },
+      { key: 'b', start: 962, end: 1022 },
+      { key: 'c', start: 963, end: 1023 },
+    ])
+    expect(l.get('a')).toEqual({ depth: 0, top: 960 })
+    expect(l.get('b')).toEqual({ depth: 1, top: 982 })
+    expect(l.get('c')).toEqual({ depth: 2, top: 1004 })
+  })
+  it('places them: the bottom full width, layers to the right and on top', () => {
+    expect(layoutBox({ depth: 0 })).toEqual({ left: '0%', width: 'calc(100% - 2px)', zIndex: 1 })
+    expect(layoutBox({ depth: 1 })).toEqual({ left: '10%', width: 'calc(90% - 2px)', zIndex: 2 })
+    expect(layoutBox({ depth: 5 }).left).toBe('30%')
   })
 })
 

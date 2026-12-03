@@ -91,55 +91,56 @@ export function calendarItems(events: CalendarEvent[], tasks: Task[], from: ISOD
 
 /** Where an item sits in a day column (see layoutDay). */
 export interface DayLayout {
-  /** Column among items that start at about the same time. */
-  lane: number
-  lanes: number
-  /** Layer: 0 = bottom; an item starting inside a longer one goes one layer up. */
+  /** Layer: 0 = bottom; each item that overlaps one below goes one layer up. */
   depth: number
+  /**
+   * Where its box starts (minutes after midnight). Usually its start time;
+   * a bit later when it starts (almost) together with the item below, so
+   * that item's title line stays visible, like a pile of cards.
+   */
+  top: number
 }
 
-/** Items starting less than this after another one share the width (columns); later ones go on top. */
-export const SAME_START_MINUTES = 30
+/** Room left for the title line of the item below (minutes of the grid). */
+export const TITLE_MINUTES = 22
 
 /**
- * Layout for one day's timed items, in LAYERS (decided with the owner): the
- * main (earlier, longer) item stays below at full width, and an item that
- * starts inside it is drawn on top, a bit to the right, so both stay
- * readable. Items that start at about the same time (< 30 min apart) share
- * the width side by side instead.
+ * Layout for one day's timed items, in LAYERS (decided with the owner, never
+ * side-by-side columns): items are taken by start time (longer first), and
+ * each one goes one layer above the highest item it overlaps, a bit to the
+ * right. If it starts less than a title line after the box below, it moves
+ * down by that line, so every title stays readable.
  */
-export function layoutDay(items: { key: string; start: number; end: number }[]): Map<string, DayLayout> {
+export function layoutDay(
+  items: { key: string; start: number; end: number }[],
+  /** The title line's height in minutes of this grid (taller hours → fewer minutes). */
+  titleMinutes = TITLE_MINUTES,
+): Map<string, DayLayout> {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
-  const placed: { key: string; start: number; end: number; lane: number; depth: number; group: { lanes: number } }[] = []
+  const placed: { key: string; end: number; depth: number; top: number }[] = []
   for (const item of sorted) {
-    const active = placed.filter((p) => p.end > item.start)
-    const parents = active.filter((p) => item.start - p.start >= SAME_START_MINUTES)
-    const depth = parents.length ? Math.max(...parents.map((p) => p.depth)) + 1 : 0
-    const siblings = active.filter((p) => p.depth === depth && item.start - p.start < SAME_START_MINUTES)
-    const used = new Set(siblings.map((p) => p.lane))
-    let lane = 0
-    while (used.has(lane)) lane++
-    // Siblings share one group (its number of columns).
-    const group = siblings[0]?.group ?? { lanes: 0 }
-    for (const p of siblings) if (p.group !== group) { group.lanes = Math.max(group.lanes, p.group.lanes); p.group = group }
-    group.lanes = Math.max(group.lanes, lane + 1)
-    placed.push({ ...item, lane, depth, group })
+    const below = placed.filter((p) => p.end > item.start)
+    let depth = 0
+    let top = item.start
+    if (below.length) {
+      depth = Math.max(...below.map((p) => p.depth)) + 1
+      const lowestRoom = Math.max(...below.map((p) => p.top)) + titleMinutes
+      // Down to the first free line (its box may then end a little after its
+      // real end: readable first; its real time is written inside).
+      top = Math.max(item.start, lowestRoom)
+    }
+    placed.push({ key: item.key, end: item.end, depth, top })
   }
-  return new Map(placed.map((p) => [p.key, { lane: p.lane, lanes: p.group.lanes, depth: p.depth }]))
+  return new Map(placed.map((p) => [p.key, { depth: p.depth, top: p.top }]))
 }
 
-/** How far right each layer moves (% of the column). */
-export const LAYER_INDENT = 14
+/** How far right each layer starts (% of the column), at most 30%. */
+export const layerIndent = (depth: number) => Math.min(depth * 10, 30)
 
 /** CSS position (left, width, z-index) of an item in its day column. */
-export function layoutBox(l: DayLayout): { left: string; width: string; zIndex: number } {
-  const indent = Math.min(l.depth * LAYER_INDENT, 56)
-  const width = (100 - indent) / l.lanes
-  return {
-    left: `${indent + l.lane * width}%`,
-    width: `calc(${width}% - 2px)`,
-    zIndex: 1 + l.depth * 10 + l.lane,
-  }
+export function layoutBox(l: Pick<DayLayout, 'depth'>): { left: string; width: string; zIndex: number } {
+  const indent = layerIndent(l.depth)
+  return { left: `${indent}%`, width: `calc(${100 - indent}% - 2px)`, zIndex: 1 + l.depth }
 }
 
 /** The 42 days (6 weeks, Monday first) shown for the month containing `date`. */

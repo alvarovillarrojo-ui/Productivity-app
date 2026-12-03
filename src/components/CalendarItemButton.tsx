@@ -16,6 +16,7 @@ export default function CalendarItemButton({
   compact,
   badge,
   inside = [],
+  short,
 }: {
   item: CalendarItem
   color: string
@@ -26,6 +27,8 @@ export default function CalendarItemButton({
   onClick: () => void
   style?: React.CSSProperties
   compact?: boolean
+  /** Its box is short (e.g. moved down in a pile): time and title on one line. */
+  short?: boolean
 }) {
   const { t } = useI18n()
   const title = item.kind === 'event' ? item.event!.title : item.task!.title
@@ -35,7 +38,7 @@ export default function CalendarItemButton({
   // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
   const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
   // Short items (40 min or less, nothing inside) too: time and title on one line.
-  const oneLine = reminder || (!compact && item.start !== null && item.end! - item.start <= 40 && lines.length === 0)
+  const oneLine = reminder || (!compact && short && lines.length === 0) || (!compact && item.start !== null && item.end! - item.start <= 40 && lines.length === 0)
   return (
     <div
       role="button"

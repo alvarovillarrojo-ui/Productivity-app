@@ -88,7 +88,7 @@ export default function WeekView({
         </div>
         {days.map((d) => {
           const dayItems = timed.filter((i) => i.date === d)
-          const lanes = layoutDay(dayItems.map((i) => ({ key: i.key, start: i.start, end: i.end })))
+          const lanes = layoutDay(dayItems.map((i) => ({ key: i.key, start: i.start, end: i.end })), Math.ceil((17 / HOUR_PX) * 60))
           return (
             <div
               key={d}
@@ -104,10 +104,11 @@ export default function WeekView({
                     item={i}
                     color={colorOf(i)}
                     inside={insideOf(i)}
+                    short={i.end - lane.top <= 40}
                     onClick={() => onItem(i)}
                     style={{
-                      top: ((i.start - startHour * 60) / 60) * HOUR_PX,
-                      height: Math.max(20, ((i.end - i.start) / 60) * HOUR_PX - 2),
+                      top: ((lane.top - startHour * 60) / 60) * HOUR_PX,
+                      height: Math.max(20, ((i.end - lane.top) / 60) * HOUR_PX - 2, lane.top > i.start ? 17 : 0),
                       ...layoutBox(lane),
                     }}
                   />

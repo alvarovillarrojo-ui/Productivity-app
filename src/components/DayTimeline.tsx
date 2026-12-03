@@ -61,7 +61,8 @@ export default function DayTimeline({ day, title, subtitle, isToday, events, tas
   const endHour = Math.max(TO_HOUR, ...timed.map((i) => Math.ceil(i.end / 60)))
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
   const height = hours.length * HOUR_PX
-  const lanes = layoutDay(timed.map((i) => ({ key: i.key, start: i.start, end: i.end })))
+  // A title line is ~17 px: that many minutes of this smaller grid.
+  const lanes = layoutDay(timed.map((i) => ({ key: i.key, start: i.start, end: i.end })), Math.ceil((17 / HOUR_PX) * 60))
   const now = new Date()
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
@@ -109,10 +110,11 @@ export default function DayTimeline({ day, title, subtitle, isToday, events, tas
                   item={i}
                   color={colorOf(i)}
                   inside={i.task ? tasksInBlock(i.task.id, tasks) : []}
+                  short={i.end - lane.top <= 40}
                   onClick={() => open(i)}
                   style={{
-                    top: ((i.start - startHour * 60) / 60) * HOUR_PX,
-                    height: Math.max(18, ((i.end - i.start) / 60) * HOUR_PX - 2),
+                    top: ((lane.top - startHour * 60) / 60) * HOUR_PX,
+                    height: Math.max(18, ((i.end - lane.top) / 60) * HOUR_PX - 2, lane.top > i.start ? 17 : 0),
                     ...layoutBox(lane),
                   }}
                 />

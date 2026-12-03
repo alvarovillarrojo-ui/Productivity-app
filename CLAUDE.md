@@ -148,10 +148,11 @@ font bundled, indigo accent, CSS variables at the top.
   - They repeat with `repeat_weekly` (= repeats) + `repeat_every`
     (week if missing / `2weeks` / `month` = same day of the month,
     `eventDates`); the form has a "Se repite" select.
-  - **Layers** (`layoutDay` + `layoutBox`, decided with the owner): the
-    main item stays below at full width; an item starting 30+ min inside it
-    goes on top, indented 14% per layer; items starting < 30 min apart sit
-    side by side. Items of 40 min or less show "HH:MM title" on one line.
+  - **Layers** (`layoutDay` + `layoutBox`, decided with the owner, never
+    side-by-side columns): each item goes one layer above what it overlaps,
+    10% further right (max 30%); if it starts less than a title line after
+    the box below, it moves down that line (`top`), like a pile of cards, so
+    every title reads. Short boxes (40 min or less) show "HH:MM title" on one line.
   - Only deadlines and subject exams reach the **deadlines radar** (3 weeks;
     shown in Day → Opening; Home uses "Lo que se acerca" instead).
   - The `.ics` import asks for the type.
