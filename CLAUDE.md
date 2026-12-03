@@ -115,7 +115,7 @@ font bundled, indigo accent, CSS variables at the top.
 - **Task priority & panel:** `priority` high/medium/low (none = medium; dot
   red/amber/grey); lists sort high first (`byPriority`). Tapping a task's
   title opens `TaskDetail` (all fields, long notes 📝, block).
-- **Home:** Bandeja, Today + Tomorrow mini calendars (`DayTimeline`), open
+- **Home:** Notas (the inbox), Today + Tomorrow mini calendars (`DayTimeline`), open
   tasks, and "Lo que se acerca" (`UpcomingCard`, logic/upcoming.ts): exams,
   class works, projects and other deadlines, filtered by range, type, subject
   and goal (`upcomingFilter` setting). There is no add-task box on Home.
@@ -197,7 +197,7 @@ font bundled, indigo accent, CSS variables at the top.
   and are not focus choices. No phone notifications.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
-- **Inbox** (`inbox` table): notes jotted down on Home; dealt with in Day →
+- **Inbox**, shown as "Notas" / "Notes" (`inbox` table): notes jotted down on Home; dealt with in Day →
   Opening/Closing (→ task today, → this week, or done).
 - **Durations are typed in MINUTES** (owner's choice): `MinutesField`
   (components/NumberField) shows/takes minutes but stores hours, so data and
@@ -227,5 +227,3 @@ font bundled, indigo accent, CSS variables at the top.
   - Tasks and events that **repeat**: monthly, every 2 weeks, etc.
   - **Calendar look:** a main event below and the events inside it stacked
     on top, in layers, so overlaps are easy to read.
-  - A place for **notes on Home**. Ask how it differs from the Inbox
-    (quick notes that get sorted) — e.g. a free notepad that stays.
