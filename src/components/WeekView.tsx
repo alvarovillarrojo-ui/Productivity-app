@@ -6,7 +6,7 @@ import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
 import type { ISODate, Task } from '../data/types'
 import { useI18n } from '../i18n'
-import { DEFAULT_CALENDAR_HOURS, fromMinutes, layoutDay, type CalendarItem } from '../logic/calendar'
+import { DEFAULT_CALENDAR_HOURS, fromMinutes, layoutBox, layoutDay, type CalendarItem } from '../logic/calendar'
 import { formatWeekday } from '../logic/weeks'
 import CalendarItemButton from './CalendarItemButton'
 
@@ -108,8 +108,7 @@ export default function WeekView({
                     style={{
                       top: ((i.start - startHour * 60) / 60) * HOUR_PX,
                       height: Math.max(20, ((i.end - i.start) / 60) * HOUR_PX - 2),
-                      left: `${(lane.lane / lane.lanes) * 100}%`,
-                      width: `calc(${100 / lane.lanes}% - 2px)`,
+                      ...layoutBox(lane),
                     }}
                   />
                 )

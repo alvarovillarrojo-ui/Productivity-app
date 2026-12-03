@@ -156,7 +156,7 @@ function ClassGroup({ group, categories }: { group: EventGroup; categories: Even
         <div className="stack class-group-body">
           <p className="muted small-text">
             {o.dates(date(first.date), date(group.events[group.events.length - 1].date))}
-            {first.repeat_weekly ? ` · ↻ ${c.repeatWeekly}` : ''}
+            {first.repeat_weekly ? ` · ↻ ${c.repeatEvery[first.repeat_every ?? 'week']}` : ''}
           </p>
           <div className="row">
             <label className="field grow">

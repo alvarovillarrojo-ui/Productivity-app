@@ -2,7 +2,7 @@
 // caller saves them with repo.createTasks() (or inside repo.ts).
 import type { NewTask } from '../data/repo'
 import type { Cycle, ISODate, Routine, Tactic, Task } from '../data/types'
-import { addDays, cyclePosition } from './weeks'
+import { addDays, cyclePosition, daysBetween, mondayOf } from './weeks'
 
 /** A tactic's schedule, or null when it has none (no days chosen). */
 export function scheduleOf(tactic: Tactic): { days: number[]; time: string | null; hours: number | null } | null {
@@ -50,7 +50,9 @@ export function planRoutines(
   for (const r of routines) {
     const key = routineKey(week, r.id)
     if (!r.active || key in next) continue
-    const date = r.weekday ? addDays(dates.weekStart, r.weekday - 1) : null
+    const when = routineDateInWeek(r, dates.weekStart)
+    if (when === 'skip') continue // not one of its weeks (every 2 weeks / every month)
+    const date = when
     if (date && date < dates.today) {
       next[key] = 0 // its day is gone this week
       continue
@@ -69,6 +71,30 @@ export function planRoutines(
   }
   return { tasks, generated: next }
 }
+
+/**
+ * The day a routine's task goes on in the week starting `weekStart`: its
+ * weekday, null (no fixed day) or 'skip' when it doesn't happen that week
+ * (every 2 weeks: the other weeks; every month: weeks without its day).
+ */
+export function routineDateInWeek(r: Routine, weekStart: ISODate): ISODate | null | 'skip' {
+  if (r.every === 'month') {
+    const day = r.month_day ?? 1
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(weekStart, i)
+      // Its day this month (31 → the last day of a shorter month).
+      if (Number(d.slice(8)) === Math.min(day, lastDayOfMonth(d))) return d
+    }
+    return 'skip'
+  }
+  if (r.every === '2weeks' && r.start_week) {
+    const weeks = Math.round(daysBetween(mondayOf(r.start_week), mondayOf(weekStart)) / 7)
+    if (((weeks % 2) + 2) % 2 !== 0) return 'skip'
+  }
+  return r.weekday ? addDays(weekStart, r.weekday - 1) : null
+}
+
+const lastDayOfMonth = (d: ISODate) => new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)), 0)).getUTCDate()
 
 /** Key under which the cycle remembers what it created: "week|tacticId". */
 export const recurringKey = (week: number, tacticId: string) => `${week}|${tacticId}`

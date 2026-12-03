@@ -57,7 +57,7 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
-- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~228).
+- **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~235).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
   string replacement treats `$&` and `$'` as special. Prefer the Edit tool
@@ -92,9 +92,11 @@ font bundled, indigo accent, CSS variables at the top.
     (today's, earlier unmarked ones, and those without a fixed day).
   - **Tasks** (`kind: 'todo'`) are things to do, tickable anywhere.
   - Older items are recognised as blocks by their title (`isBlock`).
-- **Weekly tasks** (Tasks → "Cada semana", `routines` table): each active
+- **Repeating tasks** (Tasks → "Se repiten", `routines` table): each active
   routine creates one normal task (`kind: 'todo'`) per week, on its weekday
-  or with no day. They are created with the tactics' blocks
+  or with no day. `every`: week (missing), `2weeks` (counted from
+  `start_week`, a Monday) or `month` (`month_day`; 31 → last day of short
+  months); `routineDateInWeek` says the day or 'skip'. They are created with the tactics' blocks
   (`ensureRecurringTasks`) and remembered as `week|r:<id>` in
   `recurring_generated`. A task with no date simply means "this week".
 - **Projects** (`/projects`, `projects` table, logic/projects.ts): any life
@@ -143,6 +145,13 @@ font bundled, indigo accent, CSS variables at the top.
   there, or one of today's calendar events (saved as a free pomodoro with
   `label` = event title), or free focus.
 - **Calendar events** have a type (`class` / `deadline` / `other`).
+  - They repeat with `repeat_weekly` (= repeats) + `repeat_every`
+    (week if missing / `2weeks` / `month` = same day of the month,
+    `eventDates`); the form has a "Se repite" select.
+  - **Layers** (`layoutDay` + `layoutBox`, decided with the owner): the
+    main item stays below at full width; an item starting 30+ min inside it
+    goes on top, indented 14% per layer; items starting < 30 min apart sit
+    side by side. Items of 40 min or less show "HH:MM title" on one line.
   - Only deadlines and subject exams reach the **deadlines radar** (3 weeks;
     shown in Day → Opening; Home uses "Lo que se acerca" instead).
   - The `.ics` import asks for the type.
@@ -223,7 +232,3 @@ font bundled, indigo accent, CSS variables at the top.
 - The owner ticked "something else" for the Opening but never said what. Ask.
 - The owner's scoring differs from the app's (80% target with an amber band;
   the weekly total is the average of the 3 goals). Offered but not built.
-- **Next time (asked by the owner on 2026-12-03, not built yet):**
-  - Tasks and events that **repeat**: monthly, every 2 weeks, etc.
-  - **Calendar look:** a main event below and the events inside it stacked
-    on top, in layers, so overlaps are easy to read.

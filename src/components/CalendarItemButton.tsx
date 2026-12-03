@@ -34,11 +34,13 @@ export default function CalendarItemButton({
   const lines = compact ? [] : inside
   // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
   const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
+  // Short items (40 min or less, nothing inside) too: time and title on one line.
+  const oneLine = reminder || (!compact && item.start !== null && item.end! - item.start <= 40 && lines.length === 0)
   return (
     <div
       role="button"
       tabIndex={0}
-      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}`}
+      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}${oneLine ? ' one-line' : ''}`}
       style={{ ...style, background: color, borderColor: color }}
       title={[`${time} ${title}`.trim(), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
       onClick={(e) => {
@@ -56,11 +58,11 @@ export default function CalendarItemButton({
         {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
         {item.event?.kind === 'deadline' ? '🚩 ' : ''}
         {item.event?.repeat_weekly ? '↻ ' : ''}
-        {reminder && item.start !== null ? `${fromMinutes(item.start)} ` : ''}
+        {oneLine && item.start !== null ? `${fromMinutes(item.start)} ` : ''}
         {title}
         {compact && badge ? <span className="cal-item-badge"> {badge}</span> : null}
       </span>
-      {!compact && !reminder && time && <span className="cal-item-time">{time}</span>}
+      {!compact && !oneLine && time && <span className="cal-item-time">{time}</span>}
       {lines.length > 0 && (
         <ul className="cal-sub">
           {lines.map((x) => {

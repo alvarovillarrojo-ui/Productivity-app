@@ -195,6 +195,10 @@ export interface HabitCheck {
 export const EVENT_KINDS = ['class', 'deadline', 'other'] as const
 export type EventKind = (typeof EVENT_KINDS)[number]
 
+/** How often something repeats: every week, every 2 weeks or every month (same day of the month). */
+export const REPEAT_EVERY = ['week', '2weeks', 'month'] as const
+export type RepeatEvery = (typeof REPEAT_EVERY)[number]
+
 /**
  * Something in the calendar that isn't a task: a class, an exam, a meeting.
  * No times = all day. A weekly event repeats every week on the same weekday
@@ -207,8 +211,11 @@ export interface CalendarEvent {
   /** "HH:MM", or null for an all-day event. */
   start_time: string | null
   end_time: string | null
+  /** Repeats (how often: `repeat_every`), until `repeat_until` or forever. */
   repeat_weekly: boolean
   repeat_until: ISODate | null
+  /** When it repeats: every week (missing), every 2 weeks or every month. */
+  repeat_every?: RepeatEvery | null
   notes: string
   /** Id from an imported .ics file, so importing it again updates instead of duplicating. */
   ics_uid?: string | null
@@ -383,6 +390,12 @@ export interface Routine {
   weekday: number | null
   start_time: string | null
   planned_hours: number | null
+  /** Every week (missing), every 2 weeks or every month. */
+  every?: RepeatEvery | null
+  /** Every month: the day of the month (1–31; a short month uses its last day). */
+  month_day?: number | null
+  /** Every 2 weeks: the Monday of a week it happens in. */
+  start_week?: ISODate | null
   /** Paused routines create nothing. */
   active: boolean
   created_at: string

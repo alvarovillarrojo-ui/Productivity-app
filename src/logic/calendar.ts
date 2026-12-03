@@ -37,16 +37,28 @@ export interface CalendarItem {
 
 /**
  * The days an event happens on between `from` and `to` (both included).
- * A weekly event happens on its first date and every 7 days after it.
+ * A repeating event happens on its first date and then every 7 or 14 days,
+ * or on the same day of every month (`repeat_every`).
  */
 export function eventDates(event: CalendarEvent, from: ISODate, to: ISODate): ISODate[] {
   if (!event.repeat_weekly) return event.date >= from && event.date <= to ? [event.date] : []
   const last = event.repeat_until && event.repeat_until < to ? event.repeat_until : to
+  const dates: ISODate[] = []
+  if (event.repeat_every === 'month') {
+    // Same day of the month (31st → last day of shorter months), counted from the first date.
+    const months = (d: ISODate) => Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7))
+    for (let k = Math.max(0, months(from) - months(event.date) - 1); ; k++) {
+      const date = addMonths(event.date, k)
+      if (date > last) break
+      if (date >= from) dates.push(date)
+    }
+    return dates
+  }
+  const step = event.repeat_every === '2weeks' ? 14 : 7
   // First occurrence on or after `from`.
   let date = event.date
-  if (date < from) date = addDays(event.date, Math.ceil(daysBetween(event.date, from) / 7) * 7)
-  const dates: ISODate[] = []
-  for (; date <= last; date = addDays(date, 7)) dates.push(date)
+  if (date < from) date = addDays(event.date, Math.ceil(daysBetween(event.date, from) / step) * step)
+  for (; date <= last; date = addDays(date, step)) dates.push(date)
   return dates
 }
 
@@ -77,32 +89,57 @@ export function calendarItems(events: CalendarEvent[], tasks: Task[], from: ISOD
   return items.sort((a, b) => a.date.localeCompare(b.date) || (a.start ?? -1) - (b.start ?? -1))
 }
 
+/** Where an item sits in a day column (see layoutDay). */
+export interface DayLayout {
+  /** Column among items that start at about the same time. */
+  lane: number
+  lanes: number
+  /** Layer: 0 = bottom; an item starting inside a longer one goes one layer up. */
+  depth: number
+}
+
+/** Items starting less than this after another one share the width (columns); later ones go on top. */
+export const SAME_START_MINUTES = 30
+
 /**
- * Side-by-side layout for one day's timed items: overlapping blocks share the
- * width. Returns, per item key, its column (lane) and the number of columns
- * of its group of overlapping blocks.
+ * Layout for one day's timed items, in LAYERS (decided with the owner): the
+ * main (earlier, longer) item stays below at full width, and an item that
+ * starts inside it is drawn on top, a bit to the right, so both stay
+ * readable. Items that start at about the same time (< 30 min apart) share
+ * the width side by side instead.
  */
-export function layoutDay(items: { key: string; start: number; end: number }[]): Map<string, { lane: number; lanes: number }> {
+export function layoutDay(items: { key: string; start: number; end: number }[]): Map<string, DayLayout> {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
-  const result = new Map<string, { lane: number; lanes: number }>()
-  let group: { key: string; lane: number }[] = []
-  let laneEnds: number[] = []
-  let groupEnd = -1
-  const closeGroup = () => {
-    for (const g of group) result.set(g.key, { lane: g.lane, lanes: laneEnds.length })
-    group = []
-    laneEnds = []
-  }
+  const placed: { key: string; start: number; end: number; lane: number; depth: number; group: { lanes: number } }[] = []
   for (const item of sorted) {
-    if (item.start >= groupEnd) closeGroup()
-    let lane = laneEnds.findIndex((end) => end <= item.start)
-    if (lane === -1) lane = laneEnds.push(item.end) - 1
-    else laneEnds[lane] = item.end
-    group.push({ key: item.key, lane })
-    groupEnd = Math.max(groupEnd, item.end)
+    const active = placed.filter((p) => p.end > item.start)
+    const parents = active.filter((p) => item.start - p.start >= SAME_START_MINUTES)
+    const depth = parents.length ? Math.max(...parents.map((p) => p.depth)) + 1 : 0
+    const siblings = active.filter((p) => p.depth === depth && item.start - p.start < SAME_START_MINUTES)
+    const used = new Set(siblings.map((p) => p.lane))
+    let lane = 0
+    while (used.has(lane)) lane++
+    // Siblings share one group (its number of columns).
+    const group = siblings[0]?.group ?? { lanes: 0 }
+    for (const p of siblings) if (p.group !== group) { group.lanes = Math.max(group.lanes, p.group.lanes); p.group = group }
+    group.lanes = Math.max(group.lanes, lane + 1)
+    placed.push({ ...item, lane, depth, group })
   }
-  closeGroup()
-  return result
+  return new Map(placed.map((p) => [p.key, { lane: p.lane, lanes: p.group.lanes, depth: p.depth }]))
+}
+
+/** How far right each layer moves (% of the column). */
+export const LAYER_INDENT = 14
+
+/** CSS position (left, width, z-index) of an item in its day column. */
+export function layoutBox(l: DayLayout): { left: string; width: string; zIndex: number } {
+  const indent = Math.min(l.depth * LAYER_INDENT, 56)
+  const width = (100 - indent) / l.lanes
+  return {
+    left: `${indent + l.lane * width}%`,
+    width: `calc(${width}% - 2px)`,
+    zIndex: 1 + l.depth * 10 + l.lane,
+  }
 }
 
 /** The 42 days (6 weeks, Monday first) shown for the month containing `date`. */

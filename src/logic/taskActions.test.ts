@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, unfinishedCopies, weeksToPrepare } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, unfinishedCopies, weeksToPrepare, routineDateInWeek } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -221,5 +221,25 @@ describe('tasks that repeat every week (plan)', () => {
     const r = planRoutines('c', 1, [routine({ weekday: 1 }), routine({ id: 'p', active: false }), routine({ id: 'd' })], { [routineKey(1, 'd')]: 1 }, dates)
     expect(r.tasks).toEqual([])
     expect(r.generated[routineKey(1, 'r')]).toBe(0)
+  })
+})
+
+describe('routines every 2 weeks / every month', () => {
+  const base = { id: 'r', title: 'x', tactic_id: null, weekday: 3, start_time: null, planned_hours: null, active: true, created_at: '' }
+  it('every 2 weeks: only the weeks counted from its first week', () => {
+    const r = { ...base, every: '2weeks' as const, start_week: '2026-11-30' }
+    expect(routineDateInWeek(r, '2026-11-30')).toBe('2026-12-02')
+    expect(routineDateInWeek(r, '2026-12-07')).toBe('skip')
+    expect(routineDateInWeek(r, '2026-12-14')).toBe('2026-12-16')
+  })
+  it('every month: the week that has its day (31 → last day of the month)', () => {
+    const r = { ...base, weekday: null, every: 'month' as const, month_day: 31 }
+    expect(routineDateInWeek(r, '2026-11-30')).toBe('2026-11-30')
+    expect(routineDateInWeek(r, '2026-12-07')).toBe('skip')
+    expect(routineDateInWeek(r, '2026-12-28')).toBe('2026-12-31')
+  })
+  it('every week, as before', () => {
+    expect(routineDateInWeek(base, '2026-11-30')).toBe('2026-12-02')
+    expect(routineDateInWeek({ ...base, weekday: null }, '2026-11-30')).toBeNull()
   })
 })

@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
-import type { Routine } from '../data/types'
+import { REPEAT_EVERY, type RepeatEvery, type Routine } from '../data/types'
+import { addDays, mondayOf, todayISO } from '../logic/weeks'
 import { useI18n } from '../i18n'
 import { MinutesField } from '../components/NumberField'
 import TacticSelect, { tacticLabel } from '../components/TacticSelect'
@@ -29,6 +30,9 @@ export default function RoutinesPanel() {
   const [time, setTime] = useState('')
   const [hours, setHours] = useState<number | null>(null)
   const [tacticId, setTacticId] = useState<string | null>(null)
+  const [every, setEvery] = useState<RepeatEvery>('week')
+  const [monthDay, setMonthDay] = useState(1)
+  const [startNext, setStartNext] = useState(false)
 
   // 5 Jan 2026 was a Monday: day names in your language.
   const dayName = (d: number) => new Date(2026, 0, 4 + d).toLocaleDateString(locale, { weekday: 'long' })
@@ -36,7 +40,18 @@ export default function RoutinesPanel() {
   const add = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    const data = { title, tactic_id: tacticId, weekday, start_time: weekday && time ? time : null, planned_hours: hours }
+    const monthly = every === 'month'
+    const thisMonday = mondayOf(todayISO())
+    const data = {
+      title,
+      tactic_id: tacticId,
+      every: every === 'week' ? null : every,
+      weekday: monthly ? null : weekday,
+      month_day: monthly ? monthDay : null,
+      start_week: every === '2weeks' ? (startNext ? addDays(thisMonday, 7) : thisMonday) : null,
+      start_time: (monthly || weekday) && time ? time : null,
+      planned_hours: hours,
+    }
     setTitle('') // clear first, so anything typed while saving isn't lost
     setTime('')
     setHours(null)
@@ -46,8 +61,9 @@ export default function RoutinesPanel() {
 
   const describe = (r: Routine) =>
     [
-      r.weekday ? dayName(r.weekday) : m.noDay,
-      r.weekday && r.start_time,
+      r.every === 'month' ? m.monthDayText(r.month_day ?? 1) : r.weekday ? dayName(r.weekday) : m.noDay,
+      r.every === '2weeks' && m.every2,
+      (r.weekday || r.every === 'month') && r.start_time,
       r.planned_hours !== null && formatHours(r.planned_hours),
       tacticLabel(r.tactic_id, goals, tactics, t.common.other),
     ]
@@ -62,15 +78,48 @@ export default function RoutinesPanel() {
         {cycle === null && <p className="warn small-text">{m.noCycle}</p>}
         <form className="routine-form" onSubmit={add}>
           <input ref={titleRef} className="grow" placeholder={m.placeholder} aria-label={m.name} value={title} onChange={(e) => setTitle(e.target.value)} />
-          <select aria-label={m.day} value={weekday ?? ''} onChange={(e) => setWeekday(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">{m.noDay}</option>
-            {WEEKDAYS.map((d) => (
-              <option key={d} value={d}>
-                {dayName(d)}
+          <select aria-label={m.every} title={m.every} value={every} onChange={(e) => setEvery(e.target.value as RepeatEvery)}>
+            {REPEAT_EVERY.map((r) => (
+              <option key={r} value={r}>
+                {m.everyLabel[r]}
               </option>
             ))}
           </select>
-          <TimeInput aria-label={m.time} title={weekday ? m.time : m.timeNeedsDay} disabled={!weekday} value={time} onChange={setTime} />
+          {every === 'month' ? (
+            <select aria-label={m.monthDay} title={m.monthDay} value={monthDay} onChange={(e) => setMonthDay(Number(e.target.value))}>
+              {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {m.monthDayText(n)}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <select aria-label={m.day} value={weekday ?? ''} onChange={(e) => setWeekday(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">{m.noDay}</option>
+              {WEEKDAYS.map((d) => (
+                <option key={d} value={d}>
+                  {dayName(d)}
+                </option>
+              ))}
+            </select>
+          )}
+          {every === '2weeks' && (
+            <select aria-label={m.startWeek} title={m.startWeek} value={startNext ? 'next' : 'this'} onChange={(e) => setStartNext(e.target.value === 'next')}>
+              <option value="this">
+                {m.startWeek}: {m.thisWeek}
+              </option>
+              <option value="next">
+                {m.startWeek}: {m.nextWeek}
+              </option>
+            </select>
+          )}
+          <TimeInput
+            aria-label={m.time}
+            title={weekday || every === 'month' ? m.time : m.timeNeedsDay}
+            disabled={!weekday && every !== 'month'}
+            value={time}
+            onChange={setTime}
+          />
           <MinutesField ariaLabel={m.hours} hours={hours} onChange={setHours} />
           <TacticSelect goals={goals} tactics={tactics} value={tacticId} onChange={setTacticId} />
           <button className="btn primary" type="submit" disabled={!title.trim()}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutDay, monthGrid, toMinutes } from './calendar'
+import { addMonths, calendarItems, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -36,6 +36,19 @@ describe('repeating events', () => {
   })
 })
 
+describe('repeating every 2 weeks or every month', () => {
+  it('every 2 weeks: every 14 days', () => {
+    const e = event({ repeat_weekly: true, repeat_every: '2weeks' })
+    expect(eventDates(e, '2026-11-01', '2026-12-31')).toEqual(['2026-11-10', '2026-11-24', '2026-12-08', '2026-12-22'])
+    expect(eventDates(e, '2026-11-16', '2026-11-22')).toEqual([])
+  })
+  it('every month: same day; the 31st falls on the last day of short months', () => {
+    const e = event({ date: '2026-01-31', repeat_weekly: true, repeat_every: 'month', repeat_until: '2026-05-01' })
+    expect(eventDates(e, '2026-01-01', '2026-12-31')).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30'])
+    expect(eventDates(e, '2026-03-30', '2026-04-05')).toEqual(['2026-03-31'])
+  })
+})
+
 describe('calendar items', () => {
   it('turns events and dated tasks into items, timed by planned hours', () => {
     const items = calendarItems([event()], [task(), task({ id: 'u', planned_date: null })], '2026-11-09', '2026-11-15')
@@ -50,24 +63,39 @@ describe('calendar items', () => {
   })
 })
 
-describe('layoutDay', () => {
-  it('puts overlapping blocks side by side, others full width', () => {
-    const lanes = layoutDay([
+describe('layoutDay (layers)', () => {
+  it('items starting at about the same time share the width; others full width', () => {
+    const l = layoutDay([
       { key: 'a', start: 540, end: 600 },
-      { key: 'b', start: 570, end: 630 },
+      { key: 'b', start: 555, end: 630 },
       { key: 'c', start: 700, end: 760 },
     ])
-    expect(lanes.get('a')).toEqual({ lane: 0, lanes: 2 })
-    expect(lanes.get('b')).toEqual({ lane: 1, lanes: 2 })
-    expect(lanes.get('c')).toEqual({ lane: 0, lanes: 1 })
+    expect(l.get('a')).toEqual({ lane: 0, lanes: 2, depth: 0 })
+    expect(l.get('b')).toEqual({ lane: 1, lanes: 2, depth: 0 })
+    expect(l.get('c')).toEqual({ lane: 0, lanes: 1, depth: 0 })
   })
-  it('reuses a free column', () => {
-    const lanes = layoutDay([
-      { key: 'a', start: 540, end: 660 },
-      { key: 'b', start: 540, end: 570 },
-      { key: 'c', start: 600, end: 630 },
+  it('an item starting inside a longer one goes on top, one layer up', () => {
+    const l = layoutDay([
+      { key: 'main', start: 540, end: 720 },
+      { key: 'in', start: 600, end: 660 },
+      { key: 'in2', start: 630, end: 690 },
     ])
-    expect(lanes.get('c')).toEqual({ lane: 1, lanes: 2 })
+    expect(l.get('main')).toEqual({ lane: 0, lanes: 1, depth: 0 })
+    expect(l.get('in')).toEqual({ lane: 0, lanes: 1, depth: 1 })
+    expect(l.get('in2')).toEqual({ lane: 0, lanes: 1, depth: 2 })
+  })
+  it('two items starting together inside a main one share its upper layer', () => {
+    const l = layoutDay([
+      { key: 'main', start: 540, end: 720 },
+      { key: 'x', start: 600, end: 660 },
+      { key: 'y', start: 600, end: 630 },
+    ])
+    expect(l.get('x')).toEqual({ lane: 0, lanes: 2, depth: 1 })
+    expect(l.get('y')).toEqual({ lane: 1, lanes: 2, depth: 1 })
+  })
+  it('places them: indented by layer, higher layers on top', () => {
+    expect(layoutBox({ lane: 0, lanes: 1, depth: 0 })).toEqual({ left: '0%', width: 'calc(100% - 2px)', zIndex: 1 })
+    expect(layoutBox({ lane: 1, lanes: 2, depth: 1 })).toEqual({ left: '57%', width: 'calc(43% - 2px)', zIndex: 12 })
   })
 })
 

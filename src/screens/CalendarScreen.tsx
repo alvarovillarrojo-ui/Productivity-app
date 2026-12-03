@@ -11,7 +11,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
 import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hooks'
-import { TASK_PRIORITIES, type CalendarEvent, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type Task, type TaskPriority } from '../data/types'
+import { REPEAT_EVERY, TASK_PRIORITIES, type CalendarEvent, type RepeatEvery, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import { MinutesField } from '../components/NumberField'
@@ -872,9 +872,22 @@ function EventDialog({
         {c.allDayCheck}
       </label>
       <div className="row">
-        <label className="row">
-          <input type="checkbox" checked={f.repeat_weekly} onChange={(e) => set({ repeat_weekly: e.target.checked })} />
-          {c.repeatWeekly}
+        <label className="field">
+          <span>{c.repeat}</span>
+          <select
+            value={f.repeat_weekly ? (f.repeat_every ?? 'week') : ''}
+            onChange={(e) => {
+              const v = e.target.value as RepeatEvery | ''
+              set(v ? { repeat_weekly: true, repeat_every: v === 'week' ? null : v } : { repeat_weekly: false, repeat_every: null })
+            }}
+          >
+            <option value="">{c.repeatNo}</option>
+            {REPEAT_EVERY.map((r) => (
+              <option key={r} value={r}>
+                {c.repeatEvery[r]}
+              </option>
+            ))}
+          </select>
         </label>
         {f.repeat_weekly && (
           <label className="field">

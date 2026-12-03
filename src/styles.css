@@ -811,3 +811,9 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .reminders h3 { margin: 0.6rem 0 0; }
 
 .cal-item.reminder .cal-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+/* Calendar layers: an item on top of another keeps a thin outline so both read well; hover brings it to the front. */
+.wk-col > .cal-item, .tl-col > .cal-item { box-shadow: 0 0 0 1.5px var(--bg), 0 2px 5px rgba(15, 23, 42, 0.18); }
+.wk-col > .cal-item.deadline, .tl-col > .cal-item.deadline { box-shadow: inset 3px 0 0 var(--bad), 0 0 0 1.5px var(--bg), 0 2px 5px rgba(15, 23, 42, 0.18); }
+.wk-col > .cal-item:hover, .tl-col > .cal-item:hover, .wk-col > .cal-item:focus-visible, .tl-col > .cal-item:focus-visible { z-index: 100 !important; }
+.cal-item.one-line .cal-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }

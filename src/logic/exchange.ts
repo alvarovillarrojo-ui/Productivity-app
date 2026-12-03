@@ -731,7 +731,7 @@ export function buildBackup(data: AllData, exportedAt: string): BackupFile {
   return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data }
 }
 
-type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional'
+type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional'
 
 const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   cycles: {
@@ -783,10 +783,10 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
     id: 'id', name: 'text', notes: 'text', status: 'projectStatus', deadline: 'dateNull', subject_id: 'textNull', exam_id: 'textNull', tactic_id: 'textNull',
     manual_progress: 'numNull', sort_order: 'num', created_at: 'text', updated_at: 'text',
   },
-  routines: { id: 'id', title: 'text', tactic_id: 'textNull', weekday: 'numNull', start_time: 'timeNull', planned_hours: 'numNull', active: 'bool', created_at: 'text' },
+  routines: { id: 'id', title: 'text', tactic_id: 'textNull', weekday: 'numNull', start_time: 'timeNull', planned_hours: 'numNull', every: 'repeatEveryOptional', month_day: 'numOptional', start_week: 'textOptional', active: 'bool', created_at: 'text' },
   events: {
     id: 'id', title: 'text', date: 'date', start_time: 'timeNull', end_time: 'timeNull',
-    repeat_weekly: 'bool', repeat_until: 'dateNull', notes: 'text', ics_uid: 'textOptional', color: 'colorOptional', kind: 'eventKindOptional', category_id: 'textOptional', created_at: 'text', updated_at: 'text',
+    repeat_weekly: 'bool', repeat_until: 'dateNull', repeat_every: 'repeatEveryOptional', notes: 'text', ics_uid: 'textOptional', color: 'colorOptional', kind: 'eventKindOptional', category_id: 'textOptional', created_at: 'text', updated_at: 'text',
   },
 }
 
@@ -815,6 +815,7 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
     case 'weekdaysOptional':
       return v === undefined || v === null || (Array.isArray(v) && v.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
     case 'boolOptional': return v === undefined || v === null || typeof v === 'boolean'
+    case 'repeatEveryOptional': return v === undefined || v === null || v === 'week' || v === '2weeks' || v === 'month'
     case 'eventKindOptional': return v === undefined || v === null || v === 'class' || v === 'deadline' || v === 'other'
     case 'taskKindOptional': return v === undefined || v === null || v === 'block' || v === 'todo'
     case 'topicStatus': return v === 'todo' || v === 'progress' || v === 'mastered'

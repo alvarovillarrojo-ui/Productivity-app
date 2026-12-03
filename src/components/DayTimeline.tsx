@@ -6,7 +6,7 @@
 import { useNavigate } from 'react-router-dom'
 import type { CalendarEvent, Goal, ISODate, Tactic, Task } from '../data/types'
 import { useI18n } from '../i18n'
-import { calendarItems, layoutDay, type CalendarItem } from '../logic/calendar'
+import { calendarItems, layoutBox, layoutDay, type CalendarItem } from '../logic/calendar'
 import { isBlock, tasksInBlock } from '../logic/taskActions'
 import { projectIdOfEvent } from '../logic/projects'
 import CalendarItemButton from './CalendarItemButton'
@@ -113,8 +113,7 @@ export default function DayTimeline({ day, title, subtitle, isToday, events, tas
                   style={{
                     top: ((i.start - startHour * 60) / 60) * HOUR_PX,
                     height: Math.max(18, ((i.end - i.start) / 60) * HOUR_PX - 2),
-                    left: `${(lane.lane / lane.lanes) * 100}%`,
-                    width: `calc(${100 / lane.lanes}% - 2px)`,
+                    ...layoutBox(lane),
                   }}
                 />
               )
