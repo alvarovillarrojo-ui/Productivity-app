@@ -223,3 +223,9 @@ font bundled, indigo accent, CSS variables at the top.
 - The owner ticked "something else" for the Opening but never said what. Ask.
 - The owner's scoring differs from the app's (80% target with an amber band;
   the weekly total is the average of the 3 goals). Offered but not built.
+- **Next time (asked by the owner on 2026-12-03, not built yet):**
+  - Tasks and events that **repeat**: monthly, every 2 weeks, etc.
+  - **Calendar look:** a main event below and the events inside it stacked
+    on top, in layers, so overlaps are easy to read.
+  - A place for **notes on Home**. Ask how it differs from the Inbox
+    (quick notes that get sorted) — e.g. a free notepad that stays.
