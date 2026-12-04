@@ -8,6 +8,7 @@
 //     whether the task is done; stopping early saves the minutes done so far
 //   - today's sessions and totals
 // The timer itself runs in FocusRunner, so it keeps going on other screens.
+import { WeakPointInput } from '../components/StudyPhases'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
@@ -110,6 +111,8 @@ export default function FocusScreen() {
   const minutesToday = todaySessions.reduce((sum, s) => sum + s.minutes, 0)
   const minutesWeek = sessions.reduce((sum, s) => sum + s.minutes, 0)
   const finishedTask = state?.finished?.taskId ? weekTasks.find((x) => x.id === state.finished!.taskId) : undefined
+  // The topic being studied (of the task, or of the free pomodoro): weak points are noted for it.
+  const studyTopicId = task ? (task.topic_id ?? null) : state?.subjectId ? (state.topicId ?? null) : freeTarget.topic_id
 
   return (
     <section className="stack focus-screen">
@@ -204,6 +207,8 @@ export default function FocusScreen() {
           />
         </label>
       )}
+
+      {studyTopicId && <WeakPointNote topicId={studyTopicId} />}
 
       <div className={`focus-clock ${phase}${paused ? ' paused' : ''}`} style={{ ['--p' as string]: progress }}>
         <div className="focus-clock-inner">
@@ -338,5 +343,20 @@ export function FocusSettingsForm({ settings, open }: { settings: FocusSettings;
         {f.autoStart}
       </label>
     </details>
+  )
+}
+
+/** "Any weak point in this topic?": one line, Enter notes it in the topic. */
+function WeakPointNote({ topicId }: { topicId: string }) {
+  const { t } = useI18n()
+  const w = t.students.weak
+  const [added, setAdded] = useState(false)
+  return (
+    <div className="card-inset stack-tight">
+      <span className="small-text">
+        🔎 {w.focusTitle} {added && <span className="good">{w.added}</span>}
+      </span>
+      <WeakPointInput topicId={topicId} onAdded={() => setAdded(true)} />
+    </div>
   )
 }

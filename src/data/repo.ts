@@ -13,6 +13,7 @@ import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState } from '../logic/focus'
 import { addDays, todayISO, weekStart } from '../logic/weeks'
+import { DEFAULT_PHASE_NAMES, makePhases, topicStatus } from '../logic/examPlan'
 import type {
   AllData,
   CalendarEvent,
@@ -25,6 +26,8 @@ import type {
   FocusSession,
   Subject,
   Topic,
+  StudyPhase,
+  WeakPoint,
   CycleStatus,
   Goal,
   Habit,
@@ -700,6 +703,7 @@ export async function createSubject(name: string): Promise<Subject> {
     info: '',
     weekly_hours_target: null,
     archived: false,
+    phases: makePhases(DEFAULT_PHASE_NAMES, newId),
     sort_order: await db.subjects.count(),
     created_at: now(),
     updated_at: now(),
@@ -750,6 +754,66 @@ export async function updateTopic(id: string, changes: Partial<Omit<Topic, 'id' 
 
 export async function deleteTopic(id: string): Promise<void> {
   await db.topics.delete(id)
+}
+
+// ---------- exam period: phases and weak points ----------
+
+/**
+ * Sets a subject's phases (add, rename, reorder, delete). Topics forget the
+ * phases that no longer exist, and their status follows the phases.
+ */
+export async function setPhases(subjectId: string, phases: StudyPhase[]): Promise<void> {
+  await db.transaction('rw', db.subjects, db.topics, async () => {
+    await db.subjects.update(subjectId, { phases, updated_at: now() })
+    const ids = new Set(phases.map((p) => p.id))
+    const topics = await db.topics.where('subject_id').equals(subjectId).toArray()
+    for (const t of topics) {
+      const phases_done = (t.phases_done ?? []).filter((id) => ids.has(id))
+      // Without phases the status set by hand stays as it is.
+      const status = phases.length ? topicStatus({ ...t, phases_done }, phases) : t.status
+      await db.topics.update(t.id, { phases_done, status })
+    }
+  })
+}
+
+/** The default phases ("1ª vuelta", "Repaso", "Simulacro"), or a copy of another subject's (new ids). */
+export async function usePhases(subjectId: string, from: StudyPhase[] | null): Promise<void> {
+  const phases = from ? from.map((p) => ({ ...p, id: newId() })) : makePhases(DEFAULT_PHASE_NAMES, newId)
+  await setPhases(subjectId, phases)
+}
+
+/** Ticks or unticks a phase of a topic; its status follows. */
+export async function togglePhaseDone(topicId: string, phaseId: string): Promise<void> {
+  await db.transaction('rw', db.subjects, db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic) return
+    const phases = (await db.subjects.get(topic.subject_id))?.phases ?? []
+    const done = new Set(topic.phases_done ?? [])
+    if (done.has(phaseId)) done.delete(phaseId)
+    else done.add(phaseId)
+    const phases_done = phases.map((p) => p.id).filter((id) => done.has(id))
+    await db.topics.update(topicId, { phases_done, status: topicStatus({ ...topic, phases_done }, phases) })
+  })
+}
+
+export async function addWeakPoint(topicId: string, text: string): Promise<void> {
+  await db.transaction('rw', db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic || !text.trim()) return
+    const point: WeakPoint = { id: newId(), text: text.trim(), created_at: now(), resolved: false }
+    await db.topics.update(topicId, { weak_points: [...(topic.weak_points ?? []), point] })
+  })
+}
+
+/** Changes (e.g. resolves) or, with null, deletes a weak point. */
+export async function updateWeakPoint(topicId: string, pointId: string, changes: Partial<Omit<WeakPoint, 'id'>> | null): Promise<void> {
+  await db.transaction('rw', db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic) return
+    const list = topic.weak_points ?? []
+    const weak_points = changes === null ? list.filter((w) => w.id !== pointId) : list.map((w) => (w.id === pointId ? { ...w, ...changes } : w))
+    await db.topics.update(topicId, { weak_points })
+  })
 }
 
 /** All exams (or one subject's), soonest first. */

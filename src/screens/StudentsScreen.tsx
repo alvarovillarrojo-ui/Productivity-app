@@ -19,6 +19,7 @@ import {
   type FocusSession,
   type StudyLog,
   type Subject,
+  type StudyPhase,
   type Task,
   type Topic,
   type TopicStatus,
@@ -38,6 +39,8 @@ import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassW
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
+import { PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
+import { openWeakPoints, phasesOf, topicDone } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
 const UPCOMING_DAYS = 30
@@ -232,6 +235,7 @@ function SubjectCard({
   const next = nextExam(exams, today)
   const avg = subjectGrades(exams).average
   const hard = difficultTopics(topics).length
+  const weak = topics.reduce((n, x) => n + openWeakPoints(x), 0)
   const target = subject.weekly_hours_target
   const pct = target ? Math.min(1, hoursWeek / target) : 0
   return (
@@ -257,6 +261,7 @@ function SubjectCard({
           {s.average}: <strong>{avg === null ? s.noGrades : fmtGrade(avg)}</strong>
         </span>
         {hard > 0 && <span className="warn">⚠ {s.difficult(hard)}</span>}
+        {weak > 0 && <span className="warn">{s.weak.short(weak)}</span>}
       </div>
     </Link>
   )
@@ -352,7 +357,8 @@ function SubjectPage({ id }: { id: string }) {
       </div>
 
       <ExamsCard subjectId={id} exams={mine} today={today} />
-      <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} />
+      <PhasesCard subject={subject} subjects={subjects} />
+      <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
       <HoursCard
         subjectId={id}
         topics={myTopics}
@@ -504,13 +510,15 @@ function ExamRow({ exam, past }: { exam: Exam; past: boolean }) {
 
 // ---------- topics ----------
 
-function TopicsCard({ subjectId, topics, hours }: { subjectId: string; topics: Topic[]; hours: Map<string, number> }) {
+function TopicsCard({ subjectId, topics, hours, phases }: { subjectId: string; topics: Topic[]; hours: Map<string, number>; phases: StudyPhase[] }) {
   const { t } = useI18n()
   const s = t.students
   const [name, setName] = useState('')
   const [onlyHard, setOnlyHard] = useState(false)
   const shown = onlyHard ? topics.filter((x) => x.difficult) : topics
-  const progress = topicProgress(topics)
+  // With phases: the average of the topics' progress; without, the share mastered.
+  const progress = phases.length ? (topics.length ? topics.reduce((n, x) => n + topicDone(x, phases), 0) / topics.length : null) : topicProgress(topics)
+  const weak = topics.reduce((n, x) => n + openWeakPoints(x), 0)
 
   const add = (e: React.FormEvent) => {
     e.preventDefault()
@@ -523,7 +531,8 @@ function TopicsCard({ subjectId, topics, hours }: { subjectId: string; topics: T
     <div className="card stack">
       <div className="row spread">
         <h2>
-          {s.topics} {progress !== null && <span className="muted small-text">· {s.progress(formatPct(progress))}</span>}
+          {s.topics} {progress !== null && <span className="muted small-text">· {phases.length ? s.phases.done(formatPct(progress)) : s.progress(formatPct(progress))}</span>}
+          {weak > 0 && <span className="warn small-text"> · {s.weak.count(weak)}</span>}
         </h2>
         <label className="row small-text">
           <input type="checkbox" checked={onlyHard} onChange={(e) => setOnlyHard(e.target.checked)} />
@@ -538,7 +547,7 @@ function TopicsCard({ subjectId, topics, hours }: { subjectId: string; topics: T
       ) : (
         <ul className="topic-list">
           {shown.map((x) => (
-            <TopicRow key={x.id} topic={x} hours={hours.get(x.id) ?? 0} />
+            <TopicRow key={x.id} topic={x} hours={hours.get(x.id) ?? 0} phases={phases} />
           ))}
         </ul>
       )}
@@ -546,10 +555,12 @@ function TopicsCard({ subjectId, topics, hours }: { subjectId: string; topics: T
   )
 }
 
-function TopicRow({ topic, hours }: { topic: Topic; hours: number }) {
+function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phases: StudyPhase[] }) {
   const { t } = useI18n()
   const s = t.students
   const [open, setOpen] = useState(topic.notes !== '')
+  const [weakOpen, setWeakOpen] = useState(false)
+  const weak = openWeakPoints(topic)
   const save = (changes: Partial<Topic>) => repo.updateTopic(topic.id, changes)
   const statuses: TopicStatus[] = ['todo', 'progress', 'mastered']
   return (
@@ -558,19 +569,26 @@ function TopicRow({ topic, hours }: { topic: Topic; hours: number }) {
         <TextField className="topic-name grow" ariaLabel={s.topics} value={topic.name} required onSave={(name) => save({ name })} />
         <div className="row">
           {hours > 0 && <span className="muted small-text">⏱ {formatHours(hours)}</span>}
-          <div className="seg">
-            {statuses.map((st) => (
-              <button key={st} className={topic.status === st ? 'on' : undefined} aria-pressed={topic.status === st} onClick={() => save({ status: st })}>
-                {s.topicStatus[st]}
-              </button>
-            ))}
-          </div>
+          {phases.length ? (
+            <span className="muted small-text">{s.phases.done(formatPct(topicDone(topic, phases)))}</span>
+          ) : (
+            <div className="seg">
+              {statuses.map((st) => (
+                <button key={st} className={topic.status === st ? 'on' : undefined} aria-pressed={topic.status === st} onClick={() => save({ status: st })}>
+                  {s.topicStatus[st]}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             className={topic.difficult ? 'chip small hard on' : 'chip small hard'}
             aria-pressed={topic.difficult}
             onClick={() => save({ difficult: !topic.difficult })}
           >
             ⚠ {s.difficultFlag}
+          </button>
+          <button className={weak > 0 ? 'link small-text warn' : 'link small-text'} aria-expanded={weakOpen} title={s.weak.title} onClick={() => setWeakOpen(!weakOpen)}>
+            {weak > 0 ? s.weak.short(weak) : `🔎 ${s.weak.title}`}
           </button>
           <button className="link small-text" onClick={() => setOpen(!open)}>
             📝 {s.notes}
@@ -580,6 +598,8 @@ function TopicRow({ topic, hours }: { topic: Topic; hours: number }) {
           </button>
         </div>
       </div>
+      {phases.length > 0 && <PhaseTicks topic={topic} phases={phases} />}
+      {weakOpen && <WeakPoints topic={topic} />}
       {open && <TextField multiline rows={2} className="textarea" placeholder={s.notesPlaceholder} value={topic.notes} onSave={(notes) => save({ notes })} />}
     </li>
   )

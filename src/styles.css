@@ -817,3 +817,12 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .wk-col > .cal-item.deadline, .tl-col > .cal-item.deadline { box-shadow: inset 3px 0 0 var(--bad), 0 0 0 1.5px var(--bg), 0 2px 5px rgba(15, 23, 42, 0.18); }
 .wk-col > .cal-item:hover, .tl-col > .cal-item:hover, .wk-col > .cal-item:focus-visible, .tl-col > .cal-item:focus-visible { z-index: 100 !important; }
 .cal-item.one-line .cal-item-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+/* exam period: phases and weak points (Students) */
+.phase-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.phase-list li { flex-wrap: wrap; }
+.phase-weight .num { width: 4.2rem; }
+.phase-ticks { flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+.weak-points { margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--surface); }
+.weak-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.weak-list li.resolved span.grow { text-decoration: line-through; color: var(--muted); }
