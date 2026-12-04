@@ -40,7 +40,7 @@ import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSe
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
 import { PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
-import { openWeakPoints, phasesOf, topicDone } from '../logic/examPlan'
+import { examTopics, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
 const UPCOMING_DAYS = 30
@@ -356,7 +356,7 @@ function SubjectPage({ id }: { id: string }) {
         <TextField multiline rows={3} className="textarea" placeholder={s.infoPlaceholder} value={subject.info} onSave={(info) => save({ info })} />
       </div>
 
-      <ExamsCard subjectId={id} exams={mine} today={today} />
+      <ExamsCard subjectId={id} exams={mine} today={today} topics={myTopics} phases={phasesOf(subject)} />
       <PhasesCard subject={subject} subjects={subjects} />
       <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
       <HoursCard
@@ -377,7 +377,7 @@ function SubjectPage({ id }: { id: string }) {
 
 // ---------- exams ----------
 
-function ExamsCard({ subjectId, exams, today }: { subjectId: string; exams: Exam[]; today: string }) {
+function ExamsCard({ subjectId, exams, today, topics, phases }: { subjectId: string; exams: Exam[]; today: string; topics: Topic[]; phases: StudyPhase[] }) {
   const { t } = useI18n()
   const s = t.students
   const add = () => repo.createExam({ subject_id: subjectId, kind: 'final', title: '', date: today, start_time: null, weight: null, grade: null, notes: '' })
@@ -405,7 +405,7 @@ function ExamsCard({ subjectId, exams, today }: { subjectId: string; exams: Exam
             </thead>
             <tbody>
               {exams.map((e) => (
-                <ExamRow key={e.id} exam={e} past={e.date < today} />
+                <ExamRow key={e.id} exam={e} past={e.date < today} topics={topics} phases={phases} />
               ))}
             </tbody>
           </table>
@@ -415,7 +415,7 @@ function ExamsCard({ subjectId, exams, today }: { subjectId: string; exams: Exam
   )
 }
 
-function ExamRow({ exam, past }: { exam: Exam; past: boolean }) {
+function ExamRow({ exam, past, topics, phases }: { exam: Exam; past: boolean; topics: Topic[]; phases: StudyPhase[] }) {
   const { t } = useI18n()
   const s = t.students
   const save = (changes: Partial<repo.NewExam>) => repo.updateExam(exam.id, changes)
@@ -462,6 +462,13 @@ function ExamRow({ exam, past }: { exam: Exam; past: boolean }) {
           </button>
         </td>
       </tr>
+      {isStudyExam(exam) && !past && (
+        <tr className="deliverables-row">
+          <td colSpan={7}>
+            <ExamStudy exam={exam} topics={topics} phases={phases} />
+          </td>
+        </tr>
+      )}
       {hasDeliverables(exam.kind) && (
         <tr className="deliverables-row">
           <td colSpan={7}>
@@ -505,6 +512,66 @@ function ExamRow({ exam, past }: { exam: Exam; past: boolean }) {
         </tr>
       )}
     </Fragment>
+  )
+}
+
+/** An exam's study plan: ready N days before, the topics it covers, hours left and weak points. */
+function ExamStudy({ exam, topics, phases }: { exam: Exam; topics: Topic[]; phases: StudyPhase[] }) {
+  const { t, date } = useI18n()
+  const s = t.students
+  const p = s.plan
+  const [open, setOpen] = useState(false)
+  const covered = examTopics(exam, topics)
+  const all = covered.length === topics.length
+  const left = covered.reduce((n, x) => n + (topicHoursLeft(x, phases) ?? 0), 0)
+  const noEstimate = covered.filter((x) => x.estimated_hours == null && topicDone(x, phases) < 1).length
+  const weak = covered.reduce((n, x) => n + openWeakPoints(x), 0)
+  const ids = new Set(covered.map((x) => x.id))
+  const toggle = (id: string) => {
+    const next = new Set(ids)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    // All of them again = "all" (so new topics enter too).
+    void repo.updateExam(exam.id, { topic_ids: next.size === topics.length ? null : topics.filter((x) => next.has(x.id)).map((x) => x.id) })
+  }
+  return (
+    <div className="exam-study stack-tight small-text">
+      <div className="row">
+        <label className="row">
+          <span className="muted">{p.ready}</span>
+          <NumberField
+            className="num small"
+            value={exam.ready_days_before ?? DEFAULT_READY_DAYS}
+            ariaLabel={`${p.ready} · ${p.readyDays}`}
+            onChange={(v) => repo.updateExam(exam.id, { ready_days_before: v === null ? null : Math.round(v) })}
+          />
+          <span className="muted">
+            {p.readyDays} {p.readyOn(date(readyDate(exam)))}
+          </span>
+        </label>
+        {topics.length > 0 && (
+          <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {all ? p.topicsAll(topics.length) : p.topicsSome(covered.length, topics.length)} {open ? '▴' : '▾'}
+          </button>
+        )}
+        {left > 0 && <span>⏳ {p.left(formatHours(left))}</span>}
+        {noEstimate > 0 && <span className="warn">{p.noEstimate(noEstimate)}</span>}
+        {weak > 0 && <span className="warn">{s.weak.short(weak)}</span>}
+      </div>
+      {open && (
+        <div className="stack-tight">
+          <span className="muted">{p.topicsHint}</span>
+          <div className="row phase-ticks">
+            {topics.map((x) => (
+              <label key={x.id} className="row">
+                <input type="checkbox" checked={ids.has(x.id)} onChange={() => toggle(x.id)} />
+                {x.name}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -568,7 +635,6 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
       <div className="row spread">
         <TextField className="topic-name grow" ariaLabel={s.topics} value={topic.name} required onSave={(name) => save({ name })} />
         <div className="row">
-          {hours > 0 && <span className="muted small-text">⏱ {formatHours(hours)}</span>}
           {phases.length ? (
             <span className="muted small-text">{s.phases.done(formatPct(topicDone(topic, phases)))}</span>
           ) : (
@@ -599,9 +665,32 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
         </div>
       </div>
       {phases.length > 0 && <PhaseTicks topic={topic} phases={phases} />}
+      <TopicHours topic={topic} phases={phases} logged={hours} />
       {weakOpen && <WeakPoints topic={topic} />}
       {open && <TextField multiline rows={2} className="textarea" placeholder={s.notesPlaceholder} value={topic.notes} onSave={(notes) => save({ notes })} />}
     </li>
+  )
+}
+
+/** Estimated hours of a topic, what is left and what is already logged. */
+function TopicHours({ topic, phases, logged }: { topic: Topic; phases: StudyPhase[]; logged: number }) {
+  const { t } = useI18n()
+  const p = t.students.plan
+  const left = topicHoursLeft(topic, phases)
+  const est = topic.estimated_hours ?? null
+  return (
+    <div className="row small-text topic-hours">
+      <label className="row" title={p.estimatedHint}>
+        <span className="muted">{p.estimated}</span>
+        <NumberField className="num small" value={est} placeholder="–" ariaLabel={`${p.estimated} · ${topic.name}`} onChange={(v) => repo.updateTopic(topic.id, { estimated_hours: v })} />
+        <span className="muted">h</span>
+      </label>
+      {left !== null && <span>⏳ {p.left(formatHours(left))}</span>}
+      <span className={est !== null && logged > est ? 'warn' : 'muted'}>
+        · {p.logged(formatHours(logged))}
+        {est !== null && logged > est ? ` (${p.over})` : ''}
+      </span>
+    </div>
   )
 }
 

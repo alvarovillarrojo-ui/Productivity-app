@@ -826,3 +826,7 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .weak-points { margin-top: 0.4rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: var(--surface); }
 .weak-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
 .weak-list li.resolved span.grow { text-decoration: line-through; color: var(--muted); }
+/* an exam's study line stays in view while its table scrolls sideways */
+.exam-study { position: sticky; left: 0; max-width: min(100%, calc(100vw - 3.5rem)); flex-wrap: wrap; }
+.exam-study .row { flex-wrap: wrap; }
+.topic-hours { flex-wrap: wrap; margin-top: 0.3rem; }
