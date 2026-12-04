@@ -179,7 +179,9 @@ font bundled, indigo accent, CSS variables at the top.
   mini calendar (Home, planner) opens `TaskWindow` → "¿Qué harás en este
   bloque?": pick week tasks or write new ones, each with its OWN subject
   + topic/exam (a block mixes subjects; the subject picked stays for the
-  next line), tick them; "Más detalles…" opens the
+  next line), tick them. A switch "Dentro del bloque / Tarea aparte"
+  (default inside) makes a new line a normal task instead (same day and
+  goal, no time, not in the block); "Más detalles…" opens the
   task panel. A normal task opens `TaskDetail`. `QuickAdd` also has subject +
   topic/exam (the subject stays for the next task).
 - **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so

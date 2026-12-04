@@ -20,6 +20,9 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
   // The subject of the next task written here (stays for the one after; starts with the block's).
   const [subjectId, setSubjectId] = useState<string | null>(block.subject_id ?? null)
   const [target, setTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
+  // Where a new task goes: inside this block, or a normal task (same day and goal, not in the block).
+  const [where, setWhere] = useState<'inside' | 'apart'>('inside')
+  const [madeApart, setMadeApart] = useState<string | null>(null)
 
   if (!canAdd && inside.length === 0) return null
 
@@ -36,8 +39,9 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
       subject_id: subjectId,
       topic_id: subjectId ? target.topic_id : null,
       exam_id: subjectId ? target.exam_id : null,
-      block_id: block.id,
+      block_id: where === 'inside' ? block.id : null,
     })
+    setMadeApart(where === 'apart' ? name : null)
   }
 
   return (
@@ -79,6 +83,14 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
               ))}
             </select>
           )}
+          <div className="seg block-where" role="group" aria-label={b.whereLabel}>
+            <button type="button" className={where === 'inside' ? 'on' : ''} aria-pressed={where === 'inside'} onClick={() => setWhere('inside')}>
+              {b.whereInside}
+            </button>
+            <button type="button" className={where === 'apart' ? 'on' : ''} aria-pressed={where === 'apart'} onClick={() => setWhere('apart')}>
+              {b.whereApart}
+            </button>
+          </div>
           <form
             className="row"
             onSubmit={(e) => {
@@ -86,11 +98,12 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
               create()
             }}
           >
-            <input className="grow" value={title} placeholder={b.newInside} aria-label={b.newInside} onChange={(e) => setTitle(e.target.value)} />
+            <input className="grow" value={title} placeholder={where === 'inside' ? b.newInside : b.newApart} aria-label={where === 'inside' ? b.newInside : b.newApart} onChange={(e) => setTitle(e.target.value)} />
             <button className="btn" type="submit">
               + {t.common.add}
             </button>
           </form>
+          {madeApart && <p className="muted small-text">{b.madeApart(madeApart)}</p>}
           <div className="row small-text block-subject">
             <span className="muted">{b.subjectOfNew}</span>
             <SubjectSelect
