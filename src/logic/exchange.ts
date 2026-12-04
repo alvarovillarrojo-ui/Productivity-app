@@ -731,7 +731,7 @@ export function buildBackup(data: AllData, exportedAt: string): BackupFile {
   return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data }
 }
 
-type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional'
+type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional'
 
 const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   cycles: {
@@ -762,12 +762,16 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   habit_checks: { id: 'id', habit_id: 'id', date: 'date' },
   subjects: {
     id: 'id', name: 'text', color: 'colorOptional', info: 'text', weekly_hours_target: 'numNull', archived: 'bool',
-    sort_order: 'num', created_at: 'text', updated_at: 'text',
+    phases: 'phasesOptional', sort_order: 'num', created_at: 'text', updated_at: 'text',
   },
-  topics: { id: 'id', subject_id: 'id', name: 'text', status: 'topicStatus', difficult: 'bool', notes: 'text', sort_order: 'num' },
+  topics: {
+    id: 'id', subject_id: 'id', name: 'text', status: 'topicStatus', difficult: 'bool', notes: 'text', sort_order: 'num',
+    phases_done: 'idListOptional', estimated_hours: 'numOptional', weak_points: 'weakPointsOptional',
+  },
   exams: {
     id: 'id', subject_id: 'id', kind: 'examKind', title: 'text', date: 'date', start_time: 'timeNull', weight: 'numNull',
-    grade: 'numNull', notes: 'text', deliverables: 'deliverablesOptional', created_at: 'text', updated_at: 'text',
+    grade: 'numNull', notes: 'text', deliverables: 'deliverablesOptional',
+    topic_ids: 'idListOptional', ready_days_before: 'numOptional', created_at: 'text', updated_at: 'text',
   },
   days: {
     date: 'date', must_do: 'textNull', mode: 'modeNull', reflection: 'text', opened_at: 'textNull', closed_at: 'textNull',
@@ -815,6 +819,12 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
     case 'weekdaysOptional':
       return v === undefined || v === null || (Array.isArray(v) && v.every((d) => Number.isInteger(d) && d >= 1 && d <= 7))
     case 'boolOptional': return v === undefined || v === null || typeof v === 'boolean'
+    // Optional (exam period): [{ id, name, weight }]
+    case 'phasesOptional':
+      return v === undefined || v === null || (Array.isArray(v) && v.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && (p.weight === null || (typeof p.weight === 'number' && Number.isFinite(p.weight)))))
+    case 'idListOptional': return v === undefined || v === null || (Array.isArray(v) && v.every((x) => typeof x === 'string'))
+    case 'weakPointsOptional':
+      return v === undefined || v === null || (Array.isArray(v) && v.every((w) => isObj(w) && typeof w.id === 'string' && typeof w.text === 'string' && typeof w.created_at === 'string' && typeof w.resolved === 'boolean'))
     case 'repeatEveryOptional': return v === undefined || v === null || v === 'week' || v === '2weeks' || v === 'month'
     case 'eventKindOptional': return v === undefined || v === null || v === 'class' || v === 'deadline' || v === 'other'
     case 'taskKindOptional': return v === undefined || v === null || v === 'block' || v === 'todo'

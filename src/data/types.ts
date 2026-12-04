@@ -304,9 +304,31 @@ export interface Subject {
   weekly_hours_target: number | null
   /** Finished subjects can be archived (hidden from the overview). */
   archived: boolean
+  /**
+   * How this subject is studied, in order (e.g. "1ª vuelta", "Repaso",
+   * "Simulacro"). Each topic ticks the phases it has done (logic/examPlan.ts).
+   * Missing/empty = no phases: the topic's status is set by hand.
+   */
+  phases?: StudyPhase[] | null
   sort_order: number
   created_at: string
   updated_at: string
+}
+
+/** One phase of studying a subject's topics. */
+export interface StudyPhase {
+  id: string
+  name: string
+  /** Share of a topic's work, in % (null = the phases without one share what is left equally). */
+  weight: number | null
+}
+
+/** Something still weak in a topic, jotted down while studying. */
+export interface WeakPoint {
+  id: string
+  text: string
+  created_at: string
+  resolved: boolean
 }
 
 export type TopicStatus = 'todo' | 'progress' | 'mastered'
@@ -321,6 +343,12 @@ export interface Topic {
   difficult: boolean
   notes: string
   sort_order: number
+  /** Ids of the subject's phases already done (unknown ids are ignored). */
+  phases_done?: string[] | null
+  /** Hours you think the whole topic needs, all phases included. */
+  estimated_hours?: number | null
+  /** Weak points of this topic. */
+  weak_points?: WeakPoint[] | null
 }
 
 export const EXAM_KINDS = ['quiz', 'midterm', 'final', 'assignment', 'project', 'group', 'other'] as const
@@ -353,6 +381,10 @@ export interface Exam {
    * the report, then present it). Each shows in the calendar and the radar.
    */
   deliverables?: Deliverable[]
+  /** The topics this exam covers (missing/empty = all the subject's topics). */
+  topic_ids?: string[] | null
+  /** Be ready this many days before the exam (missing = 3). */
+  ready_days_before?: number | null
   created_at: string
   updated_at: string
 }
@@ -483,9 +515,24 @@ export interface SettingValues {
   studyRange: 'week' | 'cycle' | 'all'
   /** Hours shown in the calendar's week view (widened if something is earlier/later). */
   calendarHours: { start: number; end: number }
+  /** The exam period: hours you can study (logic/examPlan.ts). */
+  examPeriod: ExamPeriod
   upcomingFilter: { range: number | null; types: ('exam' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null }
 }
 export type SettingKey = keyof SettingValues
+
+/** The exam period settings (Students → Exam period). */
+export interface ExamPeriod {
+  /** From this day on you study for exams (null = from today). */
+  start: ISODate | null
+  /** Study hours a day, Monday–Friday and Saturday–Sunday. */
+  weekday_hours: number
+  weekend_hours: number
+  /** Days with other hours, e.g. { "2026-12-24": 0 }. */
+  exceptions: Record<ISODate, number>
+  /** Share of planned hours you really study, 0–1 (null = from your execution). */
+  margin: number | null
+}
 
 /** The end-of-pomodoro sound (components/sound.ts). */
 export type SoundTone = 'chime' | 'bell' | 'soft' | 'digital' | 'off'
