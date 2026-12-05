@@ -1,0 +1,48 @@
+{
+  "format": "12wt-subjects",
+  "version": "1.0",
+  "subjects": [
+    {
+      "name": "Financial Economics",
+      "info": "Made-up example. Final 60%, Python assignment 40%.",
+      "weekly_hours_target": null,
+      "phases": ["Teoría", { "name": "Ejercicios Python", "weight": 40 }, "Exámenes antiguos"],
+      "topics": [
+        {
+          "name": "1. Portfolio theory",
+          "notes": "Mean-variance, efficient frontier",
+          "estimated_hours": 8,
+          "phases_done": ["Teoría"],
+          "weak_points": ["Tangency portfolio with a risk-free asset"]
+        },
+        { "name": "2. CAPM", "estimated_hours": 6 },
+        { "name": "3. Factor models", "estimated_hours": 10 }
+      ],
+      "exams": [
+        {
+          "kind": "final",
+          "title": "Final exam",
+          "date": "2027-01-18",
+          "time": "09:00",
+          "weight": 60,
+          "notes": "All topics",
+          "ready_days_before": 3
+        },
+        {
+          "kind": "midterm",
+          "title": "Partial",
+          "date": "2027-01-11",
+          "time": null,
+          "weight": null,
+          "notes": "",
+          "topics": ["1. Portfolio theory", "2. CAPM"]
+        }
+      ]
+    },
+    {
+      "name": "Macroeconomics",
+      "topics": ["IS-LM", "AD-AS"],
+      "exams": [{ "kind": "final", "title": "Final", "date": "2027-01-21", "time": "16:00", "weight": 100, "notes": "" }]
+    }
+  ]
+}

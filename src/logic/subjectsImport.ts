@@ -6,15 +6,21 @@
 //   { "format": "12wt-subjects", "version": "1.0" (also read as "schema_version"
 //     or "schemaVersion"; it may be left out),
 //     "subjects": [ { "name", "info"?, "weekly_hours_target"?,
-//       "topics"?: [ "Topic name" | { "name", "notes"? } ],
+//       "phases"?: [ "Phase name" | { "name", "weight"? } ],
+//       "topics"?: [ "Topic name" | { "name", "notes"?, "estimated_hours"?,
+//                    "phases_done"?: ["Phase name"], "weak_points"?: ["text"] } ],
 //       "exams"?: [ { "kind", "title"?, "date", "time"?, "weight"?, "notes"?,
+//                     "topics"?: ["Topic name"], "ready_days_before"?,
 //                     "deliverables"?: [ { "title", "date", "time"? } ] } ] } ] }
 //
-// Importing only ADDS. A subject whose name already exists is not changed,
-// but its new topics and exams are added. Topics and exams that already exist
-// (same name, ignoring capitals) are skipped, so importing twice is harmless.
+// Importing never deletes or duplicates. New subjects, topics and exams are
+// added; ones that already exist (same name, ignoring capitals) are UPDATED
+// only with what the file gives for the exam period: phases (by name, so the
+// ticks stay), estimated hours, phases done (added, never unticked), weak
+// points (new texts added), the exam's topics and its "ready" days. Their
+// other fields (info, notes, dates…) are not touched.
 // Pure functions (no database), tested in subjectsImport.test.ts.
-import { EXAM_KINDS, type Exam, type ExamKind, type ISODate, type Subject, type Topic } from '../data/types'
+import { EXAM_KINDS, type Exam, type ExamKind, type ISODate, type StudyPhase, type Subject, type Topic, type WeakPoint } from '../data/types'
 import { nameKey, SUBJECTS_FORMAT, type DataIssue } from './exchange'
 import { isValidDate } from './weeks'
 import { isValidTime } from './calendar'
@@ -25,6 +31,16 @@ export const SUBJECTS_VERSION = '1.0'
 export interface FileTopic {
   name: string
   notes: string
+  /** undefined = not in the file (keep what the app has). */
+  estimated_hours?: number | null
+  /** Names of the phases already done. */
+  phases_done?: string[]
+  weak_points?: string[]
+}
+
+export interface FilePhase {
+  name: string
+  weight: number | null
 }
 
 export interface FileExam {
@@ -35,12 +51,17 @@ export interface FileExam {
   weight: number | null
   notes: string
   deliverables: { title: string; date: ISODate; time: string | null }[]
+  /** Names of the topics it covers (undefined = not in the file). */
+  topics?: string[]
+  ready_days_before?: number | null
 }
 
 export interface FileSubject {
   name: string
   info: string
   weekly_hours_target: number | null
+  /** undefined = not in the file. */
+  phases?: FilePhase[]
   topics: FileTopic[]
   exams: FileExam[]
 }
@@ -104,6 +125,15 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
     return v
   }
 
+  /** A list of names/texts (or undefined when the key is missing). */
+  const names = (v: unknown, path: string): string[] | undefined => {
+    if (v === undefined || v === null) return undefined
+    if (!Array.isArray(v)) return (add('list', path), undefined)
+    return v.flatMap((x, k) => (typeof x === 'string' && x.trim() ? [x.trim()] : (add('text', `${path}[${k}]`), [])))
+  }
+  /** Only set when the key is in the file. */
+  const opt = <K extends string, V>(key: K, v: V | undefined): { [k in K]?: V } => (v === undefined ? {} : ({ [key]: v } as { [k in K]?: V }))
+
   const subjects: FileSubject[] = []
   const seen = new Set<string>()
   input.subjects.forEach((raw, i) => {
@@ -116,7 +146,15 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
       const tPath = `${p}.topics[${j}]`
       if (typeof tp === 'string') return tp.trim() ? [{ name: tp.trim(), notes: '' }] : (add('required', tPath), [])
       if (!isObj(tp)) return (add('notObject', tPath), [])
-      return [{ name: text(tp.name, `${tPath}.name`, true), notes: text(tp.notes, `${tPath}.notes`) }]
+      return [
+        {
+          name: text(tp.name, `${tPath}.name`, true),
+          notes: text(tp.notes, `${tPath}.notes`),
+          ...opt('estimated_hours', 'estimated_hours' in tp ? num(tp.estimated_hours, `${tPath}.estimated_hours`) : undefined),
+          ...opt('phases_done', names(tp.phases_done, `${tPath}.phases_done`)),
+          ...opt('weak_points', names(tp.weak_points, `${tPath}.weak_points`)),
+        },
+      ]
     })
     const exams = list(raw.exams, `${p}.exams`).flatMap((ex, j): FileExam[] => {
       const ePath = `${p}.exams[${j}]`
@@ -137,13 +175,25 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
           weight: num(ex.weight, `${ePath}.weight`, 100),
           notes: text(ex.notes, `${ePath}.notes`),
           deliverables,
+          ...opt('topics', names(ex.topics, `${ePath}.topics`)),
+          ...opt('ready_days_before', 'ready_days_before' in ex ? num(ex.ready_days_before, `${ePath}.ready_days_before`, 60) : undefined),
         },
       ]
     })
+    const phases =
+      raw.phases === undefined || raw.phases === null
+        ? undefined
+        : list(raw.phases, `${p}.phases`).flatMap((ph, j): FilePhase[] => {
+            const phPath = `${p}.phases[${j}]`
+            if (typeof ph === 'string') return ph.trim() ? [{ name: ph.trim(), weight: null }] : (add('required', phPath), [])
+            if (!isObj(ph)) return (add('notObject', phPath), [])
+            return [{ name: text(ph.name, `${phPath}.name`, true), weight: num(ph.weight, `${phPath}.weight`, 100) }]
+          })
     subjects.push({
       name,
       info: text(raw.info, `${p}.info`),
       weekly_hours_target: num(raw.weekly_hours_target, `${p}.weekly_hours_target`),
+      ...opt('phases', phases),
       topics,
       exams,
     })
@@ -156,18 +206,33 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
 export interface SubjectsPlan {
   /** Subjects that don't exist yet (with all their topics and exams). */
   newSubjects: FileSubject[]
-  /** Subjects that exist already: only their new topics and exams are added. */
-  additions: { subject: Subject; topics: FileTopic[]; exams: FileExam[] }[]
-  /** Topics and exams skipped because they already exist. */
+  /** Subjects that exist already: their new topics and exams are added, and what exists is updated. */
+  additions: {
+    subject: Subject
+    topics: FileTopic[]
+    exams: FileExam[]
+    /** The file's phases (undefined = keep the app's). */
+    phases?: FilePhase[]
+    /** Topics / exams that exist, with what the file says about them. */
+    topicUpdates: { topic: Topic; file: FileTopic }[]
+    examUpdates: { exam: Exam; file: FileExam }[]
+  }[]
+  /** Topics and exams already there with nothing new for them. */
   skipped: number
+  /** Topics and exams already there that get updated. */
+  updated: number
 }
+
+/** Does the file say anything for the exam period about this topic / exam? */
+const hasTopicPlan = (t: FileTopic) => t.estimated_hours !== undefined || t.phases_done !== undefined || t.weak_points !== undefined
+const hasExamPlan = (e: FileExam) => e.topics !== undefined || e.ready_days_before !== undefined
 
 /** How an exam is recognised: its title, or (without a title) its type and date. */
 const examKey = (e: { kind: ExamKind; title: string; date: ISODate }) => (e.title.trim() ? nameKey(e.title) : `${e.kind}|${e.date}`)
 
 /** Compares the file with what the app has, by name. Nothing is changed or deleted. */
 export function planSubjectsImport(file: FileSubject[], existing: { subjects: Subject[]; topics: Topic[]; exams: Exam[] }): SubjectsPlan {
-  const plan: SubjectsPlan = { newSubjects: [], additions: [], skipped: 0 }
+  const plan: SubjectsPlan = { newSubjects: [], additions: [], skipped: 0, updated: 0 }
   const byName = new Map(existing.subjects.map((s) => [nameKey(s.name), s]))
   for (const fs of file) {
     const subject = byName.get(nameKey(fs.name))
@@ -179,12 +244,19 @@ export function planSubjectsImport(file: FileSubject[], existing: { subjects: Su
       plan.newSubjects.push({ ...fs, topics: uniqTopics, exams: uniqExams })
       continue
     }
-    const haveTopics = new Set(existing.topics.filter((t) => t.subject_id === subject.id).map((t) => nameKey(t.name)))
-    const haveExams = new Set(existing.exams.filter((e) => e.subject_id === subject.id).map(examKey))
-    const topics = uniqueBy(fs.topics, (t) => nameKey(t.name)).filter((t) => !haveTopics.has(nameKey(t.name)))
-    const exams = uniqueBy(fs.exams, examKey).filter((e) => !haveExams.has(examKey(e)))
-    plan.skipped += fs.topics.length - topics.length + fs.exams.length - exams.length
-    if (topics.length || exams.length) plan.additions.push({ subject, topics, exams })
+    const haveTopics = new Map(existing.topics.filter((t) => t.subject_id === subject.id).map((t) => [nameKey(t.name), t]))
+    const haveExams = new Map(existing.exams.filter((e) => e.subject_id === subject.id).map((e) => [examKey(e), e]))
+    const fileTopics = uniqueBy(fs.topics, (t) => nameKey(t.name))
+    const fileExams = uniqueBy(fs.exams, examKey)
+    const topics = fileTopics.filter((t) => !haveTopics.has(nameKey(t.name)))
+    const exams = fileExams.filter((e) => !haveExams.has(examKey(e)))
+    const topicUpdates = fileTopics.filter((t) => haveTopics.has(nameKey(t.name)) && hasTopicPlan(t)).map((file) => ({ topic: haveTopics.get(nameKey(file.name))!, file }))
+    const examUpdates = fileExams.filter((e) => haveExams.has(examKey(e)) && hasExamPlan(e)).map((file) => ({ exam: haveExams.get(examKey(file))!, file }))
+    plan.updated += topicUpdates.length + examUpdates.length
+    plan.skipped += fs.topics.length - topics.length + fs.exams.length - exams.length - topicUpdates.length - examUpdates.length
+    if (topics.length || exams.length || topicUpdates.length || examUpdates.length || fs.phases !== undefined) {
+      plan.additions.push({ subject, topics, exams, ...(fs.phases !== undefined ? { phases: fs.phases } : {}), topicUpdates, examUpdates })
+    }
   }
   return plan
 }
@@ -200,11 +272,62 @@ function uniqueBy<T>(list: T[], key: (x: T) => string): T[] {
 }
 
 /** Counts for the preview. */
-export function planCounts(plan: SubjectsPlan): { subjects: number; topics: number; exams: number } {
+export function planCounts(plan: SubjectsPlan): { subjects: number; topics: number; exams: number; updated: number } {
   const all = [...plan.newSubjects, ...plan.additions]
   return {
     subjects: plan.newSubjects.length,
     topics: all.reduce((s, x) => s + x.topics.length, 0),
     exams: all.reduce((s, x) => s + x.exams.length, 0),
+    updated: plan.updated,
   }
+}
+
+// ---------- merging what the file says into what the app has ----------
+
+/**
+ * The file's phases, keeping the id of phases with the same name (so topics
+ * keep their ticks). Phases not in the file are dropped.
+ */
+export function mergePhases(current: StudyPhase[], file: FilePhase[], newId: () => string): StudyPhase[] {
+  const byName = new Map(current.map((p) => [nameKey(p.name), p]))
+  return uniqueBy(file, (p) => nameKey(p.name)).map((p) => ({ id: byName.get(nameKey(p.name))?.id ?? newId(), name: p.name, weight: p.weight }))
+}
+
+/** Phase names → ids of this subject's phases (unknown names are ignored). */
+export function phaseIdsOf(names: string[], phases: StudyPhase[]): string[] {
+  const byName = new Map(phases.map((p) => [nameKey(p.name), p.id]))
+  return names.flatMap((n) => byName.get(nameKey(n)) ?? [])
+}
+
+/** Topic names → ids of this subject's topics (unknown names are ignored). */
+export function topicIdsOf(names: string[], topics: Pick<Topic, 'id' | 'name'>[]): string[] {
+  const byName = new Map(topics.map((t) => [nameKey(t.name), t.id]))
+  return [...new Set(names.flatMap((n) => byName.get(nameKey(n)) ?? []))]
+}
+
+/**
+ * What changes in a topic: estimated hours (when given), phases done added
+ * (never unticked) and new weak points (texts it doesn't have yet).
+ */
+export function topicChanges(
+  topic: Pick<Topic, 'phases_done' | 'weak_points'>,
+  file: FileTopic,
+  phases: StudyPhase[],
+  newId: () => string,
+  now: string,
+): Partial<Topic> {
+  const changes: Partial<Topic> = {}
+  if (file.estimated_hours !== undefined) changes.estimated_hours = file.estimated_hours
+  if (file.phases_done !== undefined) {
+    const done = new Set([...(topic.phases_done ?? []), ...phaseIdsOf(file.phases_done, phases)])
+    changes.phases_done = phases.map((p) => p.id).filter((id) => done.has(id))
+  }
+  if (file.weak_points !== undefined) {
+    const have = new Set((topic.weak_points ?? []).map((w) => nameKey(w.text)))
+    const added: WeakPoint[] = uniqueBy(file.weak_points, nameKey)
+      .filter((text) => !have.has(nameKey(text)))
+      .map((text) => ({ id: newId(), text, created_at: now, resolved: false }))
+    if (added.length) changes.weak_points = [...(topic.weak_points ?? []), ...added]
+  }
+  return changes
 }

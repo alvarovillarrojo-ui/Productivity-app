@@ -14,6 +14,7 @@ import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState } from '../logic/focus'
 import { addDays, todayISO, weekStart } from '../logic/weeks'
 import { DEFAULT_PHASE_NAMES, makePhases, topicStatus } from '../logic/examPlan'
+import { mergePhases, topicChanges, topicIdsOf } from '../logic/subjectsImport'
 import type {
   AllData,
   CalendarEvent,
@@ -851,17 +852,26 @@ export async function listStudyTasks(): Promise<Task[]> {
 // ---------- import subjects (from a subjects file) ----------
 
 /**
- * Adds what `planSubjectsImport` found: new subjects with their topics and
- * exams, and new topics/exams for subjects that already exist. Nothing is
- * changed or deleted. One transaction: all or nothing.
+ * Applies what `planSubjectsImport` found: new subjects with their topics and
+ * exams; for subjects that exist, new topics/exams plus the exam-period
+ * updates (phases, estimated hours, phases done, weak points, an exam's
+ * topics and ready days). Nothing is deleted. One transaction: all or nothing.
  */
 export async function importSubjects(plan: SubjectsPlan): Promise<void> {
   await db.transaction('rw', db.subjects, db.topics, db.exams, async () => {
-    const addTo = async (subjectId: string, topics: FileTopic[], exams: FileExam[]) => {
+    const stamp = now()
+    const examFields = (e: FileExam, topics: Topic[]): Partial<Exam> => ({
+      ...(e.topics !== undefined ? { topic_ids: e.topics.length ? topicIdsOf(e.topics, topics) : null } : {}),
+      ...(e.ready_days_before !== undefined ? { ready_days_before: e.ready_days_before } : {}),
+    })
+    const addTo = async (subjectId: string, phases: StudyPhase[], topics: FileTopic[], exams: FileExam[]) => {
       let order = await db.topics.where('subject_id').equals(subjectId).count()
       for (const tp of topics) {
-        await db.topics.add({ id: newId(), subject_id: subjectId, name: tp.name, status: 'todo', difficult: false, notes: tp.notes, sort_order: order++ })
+        const base: Topic = { id: newId(), subject_id: subjectId, name: tp.name, status: 'todo', difficult: false, notes: tp.notes, sort_order: order++ }
+        const topic = { ...base, ...topicChanges(base, tp, phases, newId, stamp) }
+        await db.topics.add({ ...topic, status: phases.length ? topicStatus(topic, phases) : 'todo' })
       }
+      const all = await db.topics.where('subject_id').equals(subjectId).toArray()
       for (const e of exams) {
         await db.exams.add({
           id: newId(),
@@ -874,14 +884,16 @@ export async function importSubjects(plan: SubjectsPlan): Promise<void> {
           grade: null,
           notes: e.notes,
           ...(e.deliverables.length ? { deliverables: e.deliverables.map((d) => ({ id: newId(), title: d.title, date: d.date, start_time: d.time })) } : {}),
-          created_at: now(),
-          updated_at: now(),
+          ...examFields(e, all),
+          created_at: stamp,
+          updated_at: stamp,
         })
       }
     }
     let order = await db.subjects.count()
     for (const fs of plan.newSubjects) {
       const id = newId()
+      const phases = fs.phases !== undefined ? mergePhases([], fs.phases, newId) : makePhases(DEFAULT_PHASE_NAMES, newId)
       await db.subjects.add({
         id,
         name: fs.name,
@@ -889,13 +901,34 @@ export async function importSubjects(plan: SubjectsPlan): Promise<void> {
         info: fs.info,
         weekly_hours_target: fs.weekly_hours_target,
         archived: false,
+        phases,
         sort_order: order++,
-        created_at: now(),
-        updated_at: now(),
+        created_at: stamp,
+        updated_at: stamp,
       })
-      await addTo(id, fs.topics, fs.exams)
+      await addTo(id, phases, fs.topics, fs.exams)
     }
-    for (const a of plan.additions) await addTo(a.subject.id, a.topics, a.exams)
+    for (const a of plan.additions) {
+      const subject = (await db.subjects.get(a.subject.id))!
+      let phases = subject.phases ?? []
+      if (a.phases !== undefined) {
+        phases = mergePhases(phases, a.phases, newId)
+        await db.subjects.update(subject.id, { phases, updated_at: stamp })
+      }
+      // Every topic: forget deleted phases, apply the file's changes, status from the phases.
+      const updates = new Map(a.topicUpdates.map((u) => [u.topic.id, u.file]))
+      const ids = new Set(phases.map((p) => p.id))
+      for (const t of await db.topics.where('subject_id').equals(subject.id).toArray()) {
+        const file = updates.get(t.id)
+        if (!file && a.phases === undefined) continue
+        const kept = { ...t, phases_done: (t.phases_done ?? []).filter((id) => ids.has(id)) }
+        const next = { ...kept, ...(file ? topicChanges(kept, file, phases, newId, stamp) : {}) }
+        await db.topics.update(t.id, { phases_done: next.phases_done, estimated_hours: next.estimated_hours ?? null, weak_points: next.weak_points ?? null, status: phases.length ? topicStatus(next, phases) : t.status })
+      }
+      await addTo(subject.id, phases, a.topics, a.exams)
+      const all = await db.topics.where('subject_id').equals(subject.id).toArray()
+      for (const u of a.examUpdates) await db.exams.update(u.exam.id, { ...examFields(u.file, all), updated_at: stamp })
+    }
   })
 }
 

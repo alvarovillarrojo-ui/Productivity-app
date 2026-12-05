@@ -368,6 +368,8 @@ export const en = {
       addTo: (name: string, topics: number, exams: number) => `${name} (already in the app): +${topics} topic(s), +${exams} exam(s)`,
       totals: (topics: number, exams: number) => `In total: ${topics} topic(s) and ${exams} exam(s)/project(s) to add.`,
       skipped: (n: number) => `${n} topic(s)/exam(s) already exist and are left as they are.`,
+      updated: (n: number) => `${n} topic(s)/exam(s) you already have get updated (estimated hours, phases done, weak points, exam topics, ready days). Nothing is deleted.`,
+      phasesSet: (n: number) => `The phases of ${n} subject(s) are replaced by the file’s (phases with the same name keep your ticks).`,
       nothingNew: 'Everything in this file is already in the app.',
       button: 'Import subjects',
       done: 'Subjects imported.',

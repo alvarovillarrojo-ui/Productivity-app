@@ -367,6 +367,8 @@ export const es: Dict = {
       addTo: (name: string, topics: number, exams: number) => `${name} (ya está en la app): +${topics} tema(s), +${exams} examen(es)`,
       totals: (topics: number, exams: number) => `En total: ${topics} tema(s) y ${exams} examen(es)/proyecto(s) para añadir.`,
       skipped: (n: number) => `${n} tema(s)/examen(es) ya existen y se quedan como están.`,
+      updated: (n: number) => `${n} tema(s)/examen(es) que ya tienes se actualizan (horas estimadas, fases hechas, puntos flojos, temas del examen, días de margen). No se borra nada.`,
+      phasesSet: (n: number) => `Las fases de ${n} asignatura(s) se cambian por las del archivo (las fases con el mismo nombre conservan lo que marcaste).`,
       nothingNew: 'Todo lo de este archivo ya está en la app.',
       button: 'Importar asignaturas',
       done: 'Asignaturas importadas.',

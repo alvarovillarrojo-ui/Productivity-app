@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import type { Exam, Subject, Topic } from '../data/types'
 import { parseBackup, parseImport, parseJson } from './exchange'
-import { parseSubjectsFile, planCounts, planSubjectsImport } from './subjectsImport'
+import { mergePhases, parseSubjectsFile, planCounts, planSubjectsImport, topicChanges, topicIdsOf } from './subjectsImport'
 import { buildSubjectsPrompt, SUBJECTS_EXAMPLE } from './subjectsPrompt'
 
 const file = (subjects: unknown[]) => ({ format: '12wt-subjects', version: '1.0', subjects })
@@ -82,8 +83,9 @@ describe('only adds what is new', () => {
     expect(plan.additions[0].subject.id).toBe('s1')
     expect(plan.additions[0].topics.map((t) => t.name)).toEqual(['1. Time value of money', '3. Capital structure'])
     expect(plan.additions[0].exams.map((e) => e.title)).toEqual(['Valuation project', 'Final exam'])
-    expect(plan.skipped).toBe(3) // WACC, the midterm, and the repeated IS-LM
-    expect(planCounts(plan)).toEqual({ subjects: 1, topics: 3, exams: 2 })
+    expect(plan.skipped).toBe(1) // the repeated IS-LM
+    expect(plan.updated).toBe(2) // WACC (estimated hours) and the midterm (its topics)
+    expect(planCounts(plan)).toEqual({ subjects: 1, topics: 3, exams: 2, updated: 2 })
   })
   it('importing the same file again adds nothing', () => {
     const { subjects } = parseSubjectsFile(file([{ name: 'Macro', topics: ['IS-LM'], exams: [{ kind: 'quiz', date: '2027-02-01' }] }]))
@@ -96,5 +98,61 @@ describe('only adds what is new', () => {
     expect(plan.newSubjects).toEqual([])
     expect(plan.additions).toEqual([])
     expect(plan.skipped).toBe(2)
+  })
+})
+
+describe('exam period in the subjects file (updates, never duplicates)', () => {
+  const subject: Subject = {
+    id: 's1', name: 'Finance', color: null, info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '',
+    phases: [{ id: 'p1', name: 'Teoría', weight: null }, { id: 'p2', name: 'Ejercicios', weight: null }],
+  }
+  const topic: Topic = { id: 't1', subject_id: 's1', name: 'DCF', status: 'progress', difficult: false, notes: '', sort_order: 0, phases_done: ['p1'], weak_points: [{ id: 'w1', text: 'Beta', created_at: 'x', resolved: true }] }
+  const exam: Exam = { id: 'e1', subject_id: 's1', kind: 'final', title: 'Final', date: '2027-01-14', start_time: null, weight: null, grade: null, notes: '', created_at: '', updated_at: '' }
+  const read = (s: unknown) => parseSubjectsFile(file([s])).subjects!
+
+  it('reads phases, estimates, phases done, weak points, exam topics and ready days', () => {
+    const [s] = read({
+      name: 'Finance', phases: ['Teoría', { name: 'Simulacro', weight: 40 }],
+      topics: [{ name: 'DCF', estimated_hours: 8, phases_done: ['Teoría'], weak_points: ['WACC'] }, 'Bonds'],
+      exams: [{ kind: 'final', title: 'Final', date: '2027-01-14', topics: ['DCF'], ready_days_before: 4 }],
+    })
+    expect(s.phases).toEqual([{ name: 'Teoría', weight: null }, { name: 'Simulacro', weight: 40 }])
+    expect(s.topics[0]).toEqual({ name: 'DCF', notes: '', estimated_hours: 8, phases_done: ['Teoría'], weak_points: ['WACC'] })
+    expect(s.topics[1]).toEqual({ name: 'Bonds', notes: '' }) // nothing given: nothing to update
+    expect(s.exams[0]).toMatchObject({ topics: ['DCF'], ready_days_before: 4 })
+    expect(parseSubjectsFile(file([{ name: 'X', topics: [{ name: 'a', estimated_hours: -2, weak_points: 'no' }] }])).issues.map((i) => i.path)).toEqual([
+      'subjects[0].topics[0].estimated_hours',
+      'subjects[0].topics[0].weak_points',
+    ])
+  })
+  it('an existing topic/exam with exam-period data is updated, not added again', () => {
+    const [s] = read({ name: 'finance', topics: [{ name: 'dcf', estimated_hours: 8 }, 'New one'], exams: [{ kind: 'final', title: 'final', date: '2027-01-14', ready_days_before: 2 }] })
+    const plan = planSubjectsImport([s], { subjects: [subject], topics: [topic], exams: [exam] })
+    expect(plan.additions[0].topics.map((t) => t.name)).toEqual(['New one'])
+    expect(plan.additions[0].topicUpdates.map((u) => u.topic.id)).toEqual(['t1'])
+    expect(plan.additions[0].examUpdates.map((u) => u.exam.id)).toEqual(['e1'])
+    expect(planCounts(plan)).toMatchObject({ topics: 1, exams: 0, updated: 2 })
+    expect(plan.skipped).toBe(0)
+  })
+  it('phases are matched by name, so the ticks stay; others are dropped', () => {
+    let n = 0
+    const merged = mergePhases(subject.phases!, [{ name: 'teoría', weight: 50 }, { name: 'Simulacro', weight: null }], () => `new${++n}`)
+    expect(merged).toEqual([{ id: 'p1', name: 'teoría', weight: 50 }, { id: 'new1', name: 'Simulacro', weight: null }])
+  })
+  it('a topic gets phases done added (never unticked) and only new weak points', () => {
+    const changes = topicChanges(topic, { name: 'DCF', notes: '', phases_done: ['Ejercicios', 'Unknown'], weak_points: ['beta', 'Duration'] }, subject.phases!, () => 'w2', 'now')
+    expect(changes.phases_done).toEqual(['p1', 'p2'])
+    expect(changes.weak_points!.map((w) => w.text)).toEqual(['Beta', 'Duration'])
+    expect(changes.estimated_hours).toBeUndefined()
+    expect(topicIdsOf(['dcf', 'gone', 'DCF'], [topic])).toEqual(['t1'])
+  })
+})
+
+describe('examples/sample_subjects.json', () => {
+  it('is a valid subjects file', () => {
+    const json = JSON.parse(readFileSync(new URL('../../examples/sample_subjects.json', import.meta.url), 'utf8'))
+    const r = parseSubjectsFile(json)
+    expect(r.issues).toEqual([])
+    expect(r.subjects!.map((s) => [s.name, s.topics.length, s.exams.length])).toEqual([['Financial Economics', 3, 2], ['Macroeconomics', 2, 1]])
   })
 })

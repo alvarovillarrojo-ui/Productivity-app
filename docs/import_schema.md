@@ -4,15 +4,16 @@ The app reads and writes plain JSON files. This page describes them so you can
 write an import file by hand (or with a spreadsheet or an AI assistant) and
 know exactly what an export contains.
 
-There are three kinds of file:
+There are four kinds of file:
 
 | File | Made by | Read by | What it does |
 | --- | --- | --- | --- |
 | **Import file** | you | Data → Import | **Adds** goals, tactics and tasks |
 | **Week report** (`week_XX_report.json`) | Data → Export a week | Data → Import | Summary of one week; can be imported again |
 | **Backup** (`12wt-backup-YYYY-MM-DD.json`) | Data → Backup | Data → Restore | **Replaces** all data |
+| **Subjects file** | you (or Claude, from your syllabi) | Data → Import subjects | **Adds** subjects, topics and exams; **updates** the exam-period data of ones you have |
 
-A ready-to-use example is in [`examples/sample_import.json`](../examples/sample_import.json).
+Ready-to-use examples: [`examples/sample_import.json`](../examples/sample_import.json) and [`examples/sample_subjects.json`](../examples/sample_subjects.json).
 
 ---
 
@@ -175,3 +176,55 @@ Restoring **replaces everything**; device settings (backup folder, language)
 are kept.
 
 Backups are not meant to be edited by hand. To add data, use an import file.
+
+---
+
+## 4. Subjects file
+
+Your subjects, their topics and exams, usually written by Claude from your
+course guides (Data → "Import subjects with Claude" gives the instructions to
+paste). Example: [`examples/sample_subjects.json`](../examples/sample_subjects.json).
+
+```json
+{
+  "format": "12wt-subjects",
+  "version": "1.0",
+  "subjects": [
+    {
+      "name": "Corporate Finance",
+      "info": "Prof., class times, grading…",
+      "weekly_hours_target": null,
+      "phases": ["Theory", { "name": "Exercises", "weight": 50 }, "Past exams"],
+      "topics": [
+        { "name": "1. Time value of money", "notes": "NPV, IRR", "estimated_hours": 6,
+          "phases_done": ["Theory"], "weak_points": ["Growing annuities"] },
+        "2. Cost of capital (WACC)"
+      ],
+      "exams": [
+        { "kind": "final", "title": "Final", "date": "2027-01-14", "time": "16:00", "weight": 60,
+          "notes": "", "topics": ["1. Time value of money"], "ready_days_before": 3 }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `name` | yes | Subject name (matched ignoring capitals) |
+| `info`, `weekly_hours_target` | no | Practical summary; study hours per week you aim for |
+| `phases` | no | How you study its topics, in order. A name, or `{ "name", "weight" }` (weight = % of a topic’s work; phases without one share what is left). Missing: a new subject gets “1ª vuelta”, “Repaso”, “Simulacro”; an existing one keeps its phases |
+| `topics[]` | no | A name, or `{ "name", "notes"?, "estimated_hours"?, "phases_done"?, "weak_points"? }` |
+| `topics[].estimated_hours` | no | Hours the whole topic needs (all phases) |
+| `topics[].phases_done` | no | Names of the phases already done |
+| `topics[].weak_points` | no | Short texts of what is still weak |
+| `exams[]` | no | `{ "kind", "title"?, "date", "time"?, "weight"?, "notes"?, "deliverables"?, "topics"?, "ready_days_before"? }` — `kind` is `quiz`, `midterm`, `final`, `assignment`, `project`, `group` or `other` |
+| `exams[].topics` | no | Names of the topics it covers (missing = all) |
+| `exams[].ready_days_before` | no | Be ready this many days before (default 3) |
+
+**Importing again never duplicates or deletes.** Subjects and topics are
+matched by name, exams by title (or type + date). For ones you already have,
+only the exam-period data is updated: phases (same name keeps your ticks;
+phases not in the file are removed), estimated hours, phases done (added,
+never unticked), weak points (new texts added), an exam’s topics and ready
+days. Everything else (info, notes, dates, grades) stays as it is.

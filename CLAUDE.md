@@ -198,6 +198,23 @@ font bundled, indigo accent, CSS variables at the top.
     subject page shows hours by topic and exam (`studyBreakdown`).
   - A "Ver horas" selector (this week / this cycle / all, `studyRange`
     setting, default all, `studyRangeFor`) sets which hours the tab shows.
+- **Exam period** (logic/examPlan.ts, components/StudyPhases.tsx), built for
+  the owner's January finals:
+  - Each subject has editable **phases** (`Subject.phases`, `{id, name,
+    weight}`; new subjects get "1ª vuelta / Repaso / Simulacro"; old ones get
+    a button or copy another's). Phases without weight share what is left.
+    Topics tick `phases_done`; progress = weights done. With phases the
+    topic `status` is DERIVED (none/some/all, kept in sync by
+    `repo.setPhases`/`togglePhaseDone`); without phases it is set by hand.
+  - Topics: `estimated_hours` (left = estimate × (1 − progress), shown next
+    to hours logged) and `weak_points` (text, date, resolved; also added from
+    Focus when a topic is chosen). Exams: `topic_ids` (missing = all) and
+    `ready_days_before` (default 3) → ready date; risk is measured against it.
+  - The subjects file (`subjectsImport.ts`, docs/import_schema.md §4,
+    examples/sample_subjects.json) carries phases, estimates, phases done,
+    weak points, exam topics and ready days; re-importing UPDATES by name
+    (phases matched by name, ticks only added, new weak points added),
+    never duplicates or deletes.
 - **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
   text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
   Made on Home (`RemindersCard`); also shown in Day → Opening and Closing

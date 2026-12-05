@@ -646,7 +646,8 @@ function SubjectsPreview({ result, onImport }: { result: SubjectsCheck; onImport
   const m = t.data.subjects
   const plan = result.plan
   const counts = plan ? planCounts(plan) : null
-  const nothingNew = counts && counts.subjects + counts.topics + counts.exams === 0
+  const phasesChanged = plan ? plan.additions.filter((a) => a.phases !== undefined).length : 0
+  const nothingNew = counts && counts.subjects + counts.topics + counts.exams + counts.updated + phasesChanged === 0
   return (
     <>
       {result.issues.length > 0 && <Issues title={t.data.import.problems} issues={result.issues} />}
@@ -658,6 +659,8 @@ function SubjectsPreview({ result, onImport }: { result: SubjectsCheck; onImport
               <li key={a.subject.id}>{m.addTo(a.subject.name, a.topics.length, a.exams.length)}</li>
             ))}
             <li>{m.totals(counts.topics, counts.exams)}</li>
+            {counts.updated > 0 && <li>{m.updated(counts.updated)}</li>}
+            {phasesChanged > 0 && <li>{m.phasesSet(phasesChanged)}</li>}
             {plan.skipped > 0 && <li className="muted">{m.skipped(plan.skipped)}</li>}
           </ul>
           {nothingNew ? (
