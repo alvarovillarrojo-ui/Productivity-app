@@ -1,6 +1,7 @@
 // The tasks placed inside a block of the plan: what you will actually do in
 // that session (e.g. block "Study 2h" → "Finish DCF exercise"). They can be
 // ticked here; with `canAdd`, tasks can also be added, created or taken out.
+import { TimeInput } from './DateTimeInput'
 import { useState } from 'react'
 import * as repo from '../data/repo'
 import type { Tactic, Task } from '../data/types'
@@ -23,6 +24,8 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
   // Where a new task goes: inside this block, or a normal task (same day and goal, not in the block).
   const [where, setWhere] = useState<'inside' | 'apart'>('inside')
   const [madeApart, setMadeApart] = useState<string | null>(null)
+  // A separate task can have its own time, so it shows at that time in the calendar.
+  const [time, setTime] = useState('')
 
   if (!canAdd && inside.length === 0) return null
 
@@ -40,6 +43,7 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
       topic_id: subjectId ? target.topic_id : null,
       exam_id: subjectId ? target.exam_id : null,
       block_id: where === 'inside' ? block.id : null,
+      ...(where === 'apart' && block.planned_date && time ? { start_time: time } : {}),
     })
     setMadeApart(where === 'apart' ? name : null)
   }
@@ -99,6 +103,7 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
             }}
           >
             <input className="grow" value={title} placeholder={where === 'inside' ? b.newInside : b.newApart} aria-label={where === 'inside' ? b.newInside : b.newApart} onChange={(e) => setTitle(e.target.value)} />
+            {where === 'apart' && block.planned_date && <TimeInput aria-label={t.tasks.timeOptional} title={t.tasks.timeOptional} value={time} onChange={setTime} />}
             <button className="btn" type="submit">
               + {t.common.add}
             </button>

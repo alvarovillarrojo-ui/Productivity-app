@@ -172,7 +172,8 @@ font bundled, indigo accent, CSS variables at the top.
     a free time is suggested (`suggestTime`), then "Colocar";
   - ② tasks inside the placed blocks (`placedBlocks` → `BlocksToFill`);
   - ③ day-to-day tasks (`looseTasks`): move last week's open ones ("→ Semana
-    N": they lose day/time/block), add, give each a day with chips;
+    N": they lose day/time/block), add, give each a day with chips and,
+    once it has a day, an optional time (it then shows at its hour);
   - "Semana planificada", then the previous week's review, folded (execution
     by goal, fail causes + a tip, study hours, pomodoros, a reflection).
 - **Filling blocks (most important for the owner):** tapping a block in a
@@ -181,7 +182,8 @@ font bundled, indigo accent, CSS variables at the top.
   + topic/exam (a block mixes subjects; the subject picked stays for the
   next line), tick them. A switch "Dentro del bloque / Tarea aparte"
   (default inside) makes a new line a normal task instead (same day and
-  goal, no time, not in the block); "Más detalles…" opens the
+  goal, not in the block, with an optional time so it shows at its hour
+  in the calendar instead of "Todo el día"); "Más detalles…" opens the
   task panel. A normal task opens `TaskDetail`. `QuickAdd` also has subject +
   topic/exam (the subject stays for the next task).
 - **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so
@@ -215,6 +217,15 @@ font bundled, indigo accent, CSS variables at the top.
     weak points, exam topics and ready days; re-importing UPDATES by name
     (phases matched by name, ticks only added, new weak points added),
     never duplicates or deletes.
+  - **"Periodo de exámenes" tab** in Estudios (`?tab=period`,
+    screens/ExamPeriodTab.tsx, `useExamPlan`): settings (`examPeriod`
+    setting: start, weekday/weekend hours, exceptions by date, margin) →
+    available hours × margin (execution of the last 4 weeks clamped 50–95 %,
+    or by hand) up to each ready date. Traffic light (EDF, shared topics
+    count once in the earliest exam): green ≥ 115 % of hours left, amber
+    100–115 %, red below. A weekly split per subject creates "📚 Subject"
+    blocks (≤ 2 h, no day) for the planner. Home shows `ExamWarning` while
+    something is amber/red; the week report has an `exams` block.
 - **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
   text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
   Made on Home (`RemindersCard`); also shown in Day → Opening and Closing

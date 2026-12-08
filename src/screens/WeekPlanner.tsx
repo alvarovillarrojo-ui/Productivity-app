@@ -199,6 +199,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
                     <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
                     <li className="week-move">
                       <DayChips value={x.planned_date} days={days} onPick={(d) => repo.updateTask(x.id, d ? { planned_date: d } : { planned_date: null, start_time: null })} />
+                      {x.planned_date && <TimeInput aria-label={t.tasks.timeOptional} title={t.tasks.timeOptional} value={x.start_time ?? ''} onChange={(v) => repo.updateTask(x.id, { start_time: v || null })} />}
                     </li>
                   </Fragment>
                 ))}
