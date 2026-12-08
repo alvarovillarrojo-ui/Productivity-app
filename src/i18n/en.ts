@@ -552,6 +552,16 @@ export const en = {
     tasks: 'Tasks',
     planned: 'planned',
     noTasks: 'No tasks this week.',
+    exams: 'Exam period',
+    examMargin: (used: string, exec: string | null) =>
+      `Hours available = planned hours × ${used}${exec ? ` (your execution over the last weeks: ${exec})` : ''}.`,
+    exam: 'Exam',
+    readyDate: 'Ready on',
+    hoursLeft: 'Left',
+    hoursAvailable: 'Available',
+    progress: 'Progress',
+    weakPoints: 'Weak',
+    noEstimate: (n: number) => `${n} not estimated`,
     vision: 'Vision',
   },
 

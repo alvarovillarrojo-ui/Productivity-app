@@ -138,8 +138,9 @@ Data → Export a week downloads two files for the chosen week:
 | `summary.execution` | `overall` and `by_goal`: `pct` (0–100 or `null`), `done`, `missed`, `overdue`, `upcoming` |
 | `summary.hours` | Per goal: `actual`, `target`, `minimum`, `level` (`target` / `minimum` / `below`) |
 | `summary.other_hours` | Hours logged on tasks without a tactic |
+| `exams` | Only when exams lie ahead (Students → Exam period): `margin` (`factor_pct` used, `source` `execution`/`manual`/`fallback`, `execution_pct`) and `list`: per exam `subject`, `exam`, `date`, `ready_date`, `light` (`green`/`amber`/`red`/`done`), `hours_left`, `hours_available`, `progress_pct`, `weak_points_open`, `topics_without_estimate` |
 
-`summary` is ignored when the file is imported.
+`summary` and `exams` are ignored when the file is imported.
 
 **Execution %** = (done + ½ × partial) ÷ (done + partial + missed + overdue), where *overdue* means open
 tasks whose date has passed, or any open task once the week has ended. Tasks

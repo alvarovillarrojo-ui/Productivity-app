@@ -4,6 +4,7 @@
 //   3. Export   – one week as JSON + Markdown report
 //   4. Import   – add goals/tactics/tasks from a JSON file, after a preview
 // Links like #/data?action=import (from the welcome screen) jump to a section.
+import { useExamPlan } from '../components/useExamPlan'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
@@ -16,6 +17,7 @@ import {
   backupFileName,
   buildBackup,
   buildWeekReport,
+  examReport,
   isSubjectsFile,
   parseBackup,
   parseImport,
@@ -198,6 +200,7 @@ function ExportSection({ cycle }: { cycle: Cycle }) {
   const completed = lastCompletedWeek(cycle, today)
   const [week, setWeek] = useState(completed ?? defaultWeek(cycle, today))
   const [includeVision, setIncludeVision] = useState(false)
+  const examData = useExamPlan()
   const [message, setMessage] = useState('')
 
   const download = async (ext: 'json' | 'md') => {
@@ -210,6 +213,7 @@ function ExportSection({ cycle }: { cycle: Cycle }) {
       today,
       includeVision,
       exportedAt: new Date().toISOString(),
+      exams: examReport(examData.rows, examData.subjects, examData.margin),
     })
     const name = weekReportFileName(week, ext)
     if (ext === 'json') downloadFile(name, JSON.stringify(report, null, 2), 'application/json')

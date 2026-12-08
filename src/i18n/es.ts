@@ -550,6 +550,16 @@ export const es: Dict = {
     tasks: 'Tareas',
     planned: 'previstas',
     noTasks: 'No hay tareas esta semana.',
+    exams: 'Periodo de exámenes',
+    examMargin: (used: string, exec: string | null) =>
+      `Horas disponibles = horas planificadas × ${used}${exec ? ` (tu ejecución de las últimas semanas: ${exec})` : ''}.`,
+    exam: 'Examen',
+    readyDate: 'Listo el',
+    hoursLeft: 'Quedan',
+    hoursAvailable: 'Disponibles',
+    progress: 'Avance',
+    weakPoints: 'Flojos',
+    noEstimate: (n: number) => `${n} sin estimar`,
     vision: 'Visión',
   },
 

@@ -15,6 +15,8 @@
 //    The private vision is only included when the user ticks "include vision".
 //
 // 3. Backup — every record with its id, restored as-is (replaces everything).
+import type { ExamRow, Light, Margin } from './examPlan'
+import type { Subject } from '../data/types'
 import type { Dict } from '../i18n/en'
 import { EXAM_KINDS, HABIT_CATEGORIES, MISS_CAUSES, type ExamKind, type MissCause, type AllData, type Cycle, type Goal, type HabitCategory, type ISODate, type Tactic, type Task, type TaskStatus } from '../data/types'
 import {
@@ -554,6 +556,46 @@ export interface WeekReport {
     hours: { goal: string; actual: number; target: number; minimum: number | null; level: HoursLevel }[]
     other_hours: number
   }
+  /** The exam period (Students → Exam period), when there are exams ahead. */
+  exams?: {
+    margin: { factor_pct: number; source: Margin['source']; execution_pct: number | null }
+    list: {
+      subject: string
+      exam: string
+      date: ISODate
+      ready_date: ISODate
+      light: Light
+      hours_left: number
+      hours_available: number
+      progress_pct: number | null
+      weak_points_open: number
+      topics_without_estimate: number
+    }[]
+  }
+}
+
+const pct1 = (x: number) => Math.round(x * 1000) / 10
+
+/** The exam period part of the week report (exams not yet past). */
+export function examReport(rows: ExamRow[], subjects: Pick<Subject, 'id' | 'name'>[], margin: Margin): NonNullable<WeekReport['exams']> | undefined {
+  const ahead = rows.filter((r) => r.light !== 'past')
+  if (ahead.length === 0) return undefined
+  const name = (id: string) => subjects.find((s) => s.id === id)?.name ?? '?'
+  return {
+    margin: { factor_pct: pct1(margin.factor), source: margin.source, execution_pct: margin.execution === null ? null : pct1(margin.execution) },
+    list: ahead.map((r) => ({
+      subject: name(r.exam.subject_id),
+      exam: r.exam.title || r.exam.kind,
+      date: r.exam.date,
+      ready_date: r.ready,
+      light: r.light,
+      hours_left: r.hoursLeft,
+      hours_available: r.available,
+      progress_pct: r.progress === null ? null : pct1(r.progress),
+      weak_points_open: r.openWeak,
+      topics_without_estimate: r.missingEstimates,
+    })),
+  }
 }
 
 const summarise = (e: Execution): ExecutionSummary => ({
@@ -575,6 +617,8 @@ export function buildWeekReport(input: {
   today: ISODate
   includeVision: boolean
   exportedAt: string
+  /** The exam period block (see examReport). */
+  exams?: WeekReport['exams']
 }): WeekReport {
   const { cycle, week, goals, tactics, weekTasks, today } = input
   const goalById = new Map(goals.map((g) => [g.id, g]))
@@ -641,6 +685,7 @@ export function buildWeekReport(input: {
       other_hours: hours.other,
     },
   }
+  if (input.exams) report.exams = input.exams
   // The vision is private: only included when explicitly asked.
   if (input.includeVision) report.cycle.vision = cycle.vision
   return report
@@ -705,6 +750,22 @@ export function weekReportMarkdown(report: WeekReport, t: Dict, formatDate: (d: 
   if (report.tasks.length === 0) {
     lines.push('')
     lines.push(m.noTasks)
+  }
+
+  if (report.exams) {
+    const icon = { green: '🟢', amber: '🟡', red: '🔴', done: '✅', past: '⏹' } as const
+    lines.push('')
+    lines.push(`## ${m.exams}`)
+    lines.push('')
+    lines.push(m.examMargin(`${report.exams.margin.factor_pct}%`, report.exams.margin.execution_pct === null ? null : `${report.exams.margin.execution_pct}%`))
+    lines.push('')
+    lines.push(`| | ${m.exam} | ${m.readyDate} | ${m.hoursLeft} | ${m.hoursAvailable} | ${m.progress} | ${m.weakPoints} |`)
+    lines.push('| --- | --- | --- | ---: | ---: | ---: | ---: |')
+    for (const x of report.exams.list) {
+      const progress = x.progress_pct === null ? '–' : `${x.progress_pct}%`
+      const missing = x.topics_without_estimate ? ` (${m.noEstimate(x.topics_without_estimate)})` : ''
+      lines.push(`| ${icon[x.light]} | ${x.subject} · ${x.exam} (${formatDate(x.date)}) | ${formatDate(x.ready_date)} | ${formatHours(x.hours_left)}${missing} | ${formatHours(x.hours_available)} | ${progress} | ${x.weak_points_open} |`)
+    }
   }
 
   if (report.cycle.vision) {

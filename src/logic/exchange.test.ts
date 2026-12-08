@@ -5,6 +5,7 @@ import {
   backupFileName,
   buildBackup,
   buildWeekReport,
+  examReport,
   parseBackup,
   parseImport,
   parseJson,
@@ -184,6 +185,20 @@ describe('week report', () => {
     expect(md).toContain('- [✗] Read ch. 4')
     expect(md).toContain('### Other')
     expect(md).not.toContain('Vision')
+  })
+
+  it('adds the exam period: one line per exam ahead, also in Markdown and still importable', () => {
+    const exam = { id: 'e', subject_id: 's', kind: 'final' as const, title: 'Final', date: '2027-01-20', start_time: null, weight: null, grade: null, notes: '', created_at: '', updated_at: '' }
+    const row = { exam, ready: '2027-01-17', daysToReady: 10, hoursLeft: 12, missingEstimates: 1, available: 30, progress: 0.25, openWeak: 2, cumLeft: 12, cumAvailable: 30, ratio: 2.5, light: 'green' as const, short: 0 }
+    const past = { ...row, exam: { ...exam, id: 'old' }, light: 'past' as const }
+    const exams = examReport([row, past], [{ id: 's', name: 'Finance' }], { factor: 0.68, source: 'execution', execution: 0.68, weeks: 4 })!
+    expect(exams.list).toEqual([{ subject: 'Finance', exam: 'Final', date: '2027-01-20', ready_date: '2027-01-17', light: 'green', hours_left: 12, hours_available: 30, progress_pct: 25, weak_points_open: 2, topics_without_estimate: 1 }])
+    expect(examReport([past], [], { factor: 0.8, source: 'fallback', execution: null, weeks: 0 })).toBeUndefined()
+    const r = buildWeekReport({ cycle, week: 2, goals, tactics, weekTasks, today: '2026-11-25', includeVision: false, exportedAt: 'x', exams })
+    const md = weekReportMarkdown(r, en, (d) => d)
+    expect(md).toContain('## Exam period')
+    expect(md).toContain('| 🟢 | Finance · Final (2027-01-20) | 2027-01-17 | 12 h (1 not estimated) | 30 h | 25% | 2 |')
+    expect(parseImport(JSON.parse(JSON.stringify(r)), null).issues).toEqual([])
   })
 
   it('names files so git ignores them', () => {
