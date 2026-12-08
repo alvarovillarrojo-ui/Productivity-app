@@ -3,7 +3,7 @@ import type { Exam, ExamPeriod, Subject, Topic } from '../data/types'
 import type { Execution } from './metrics'
 import {
   byRisk, examPlan, examTopics, firstShort, marginFactor, openWeakPoints, phaseShares, plannedHours, plannedHoursOn,
-  readyDate, topicDone, topicHoursLeft, topicStatus, weekSplit,
+  readyDate, studyBlocksPlanned, studyBlocksToCreate, topicDone, topicHoursLeft, topicStatus, weekSplit,
 } from './examPlan'
 
 const P = (id: string, weight: number | null = null) => ({ id, name: id, weight })
@@ -143,5 +143,20 @@ describe('weekSplit', () => {
     expect(Object.fromEntries(split)).toEqual({ s: 12, s2: 14 })
     const tight = weekSplit(rows, '2027-01-04', '2027-01-10', period({ weekday_hours: 2, weekend_hours: 2 }), 1, today)
     expect([...tight.values()].reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(14)
+  })
+})
+
+describe('study blocks for the planner', () => {
+  it('counts the hours already in study blocks of the week', () => {
+    const planned = studyBlocksPlanned([
+      { kind: 'block', title: '📚 Fin', subject_id: 's', planned_hours: 2 },
+      { kind: 'block', title: 'Gym', subject_id: 's', planned_hours: 1 },
+      { kind: 'todo', title: '📚 Fin', subject_id: 's', planned_hours: 1 },
+    ])
+    expect(Object.fromEntries(planned)).toEqual({ s: 2 })
+  })
+  it('cuts what is left into sessions of 2 h, minus what is planned', () => {
+    const blocks = studyBlocksToCreate(new Map([['s', 7], ['m', 1.5], ['done', 2]]), new Map([['s', 2], ['done', 2]]))
+    expect(blocks.map((b) => [b.subject_id, b.hours])).toEqual([['s', 2], ['s', 2], ['s', 1], ['m', 1.5]])
   })
 })

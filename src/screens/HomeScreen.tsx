@@ -6,6 +6,7 @@
 //   - what's coming (exams, works, projects, deadlines) with filters
 //   - this week's execution % (overall and per goal, with the 85% target)
 //     and hours against target
+import ExamWarning from '../components/ExamWarning'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
@@ -109,6 +110,8 @@ function HomeForCycle({ cycle }: { cycle: Cycle }) {
           </Link>
         </div>
       )}
+
+      <ExamWarning />
 
       {position.phase === 'after' && (
         <div className="warn-box row spread">

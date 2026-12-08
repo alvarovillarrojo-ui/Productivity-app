@@ -6,7 +6,8 @@
 //                    study tasks
 // Exams also appear in the Calendar and in Day → deadlines radar.
 import { Fragment, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import ExamPeriodTab from './ExamPeriodTab'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
@@ -101,6 +102,8 @@ function Overview() {
   const { subjects, topics, exams, tasks, sessions, logs, today, inWeek, range, inRange } = useStudyData()
   const goal = useLive(async () => (await repo.getSetting('gradeGoal')) ?? DEFAULT_GRADE_GOAL, [], DEFAULT_GRADE_GOAL)
   const [showArchived, setShowArchived] = useState(false)
+  const [params] = useSearchParams()
+  const tab = params.get('tab') === 'period' ? 'period' : 'subjects'
 
   const active = subjects.filter((x) => !x.archived)
   const archived = subjects.filter((x) => x.archived)
@@ -132,6 +135,11 @@ function Overview() {
         </button>
       </div>
 
+      <StudiesTabs />
+      {tab === 'period' ? (
+        <ExamPeriodTab />
+      ) : (
+        <>
       <StudyRangePicker value={range} />
 
       <div className="study-kpis">
@@ -206,7 +214,25 @@ function Overview() {
           </ul>
         </details>
       )}
+        </>
+      )}
     </section>
+  )
+}
+
+/** "Subjects | Exam period" switch at the top of the Students tab. */
+function StudiesTabs() {
+  const { t } = useI18n()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') === 'period' ? 'period' : 'subjects'
+  return (
+    <div className="seg studies-tabs" role="tablist">
+      {(['subjects', 'period'] as const).map((k) => (
+        <button key={k} role="tab" className={tab === k ? 'on' : undefined} aria-selected={tab === k} onClick={() => setParams(k === 'period' ? { tab: 'period' } : {})}>
+          {t.students.tabs[k]}
+        </button>
+      ))}
+    </div>
   )
 }
 

@@ -16,7 +16,7 @@
 //     ready date, the hours available up to each one must cover the hours
 //     left of it and of every earlier one. A topic in two exams counts once,
 //     in the earliest. Light: green ≥ 115 %, amber 100–115 %, red below.
-import type { Exam, ExamPeriod, ISODate, StudyPhase, Subject, Topic, TopicStatus } from '../data/types'
+import type { Exam, ExamPeriod, ISODate, StudyPhase, Subject, Task, Topic, TopicStatus } from '../data/types'
 import type { Execution } from './metrics'
 import { sumExecution } from './metrics'
 import { isClassWork } from './study'
@@ -254,4 +254,35 @@ export function weekSplit(rows: ExamRow[], weekFrom: ISODate, weekTo: ISODate, p
 /** New phases for a subject, from names (ids are made by `newId`). */
 export function makePhases(names: string[], newId: () => string): StudyPhase[] {
   return names.map((name) => ({ id: newId(), name, weight: null }))
+}
+
+/** Title start of the study blocks created from the exam period. */
+export const STUDY_BLOCK_MARK = '📚 '
+
+/** Hours per subject already in study blocks of a week (created from here). */
+export function studyBlocksPlanned(weekTasks: Pick<Task, 'kind' | 'title' | 'subject_id' | 'planned_hours'>[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const t of weekTasks) {
+    if (t.kind !== 'block' || !t.subject_id || !t.title.startsWith(STUDY_BLOCK_MARK)) continue
+    out.set(t.subject_id, (out.get(t.subject_id) ?? 0) + (t.planned_hours ?? 0))
+  }
+  return out
+}
+
+/**
+ * The study blocks still to create: for each subject, the suggested hours
+ * minus what is already planned, cut into sessions of at most `session`
+ * hours (the last one shorter; nothing under ½ h).
+ */
+export function studyBlocksToCreate(split: Map<string, number>, planned: Map<string, number>, session = 2): { subject_id: string; hours: number }[] {
+  const out: { subject_id: string; hours: number }[] = []
+  for (const [subject_id, hours] of split) {
+    let left = Math.round((hours - (planned.get(subject_id) ?? 0)) * 2) / 2
+    while (left >= 0.5) {
+      const h = Math.min(session, left)
+      out.push({ subject_id, hours: h })
+      left = Math.round((left - h) * 2) / 2
+    }
+  }
+  return out
 }
