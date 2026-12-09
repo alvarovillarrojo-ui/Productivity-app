@@ -6,8 +6,10 @@
 //   { "format": "12wt-subjects", "version": "1.0" (also read as "schema_version"
 //     or "schemaVersion"; it may be left out),
 //     "subjects": [ { "name", "info"?, "weekly_hours_target"?,
-//       "phases"?: [ "Phase name" | { "name", "weight"? } ],
+//       "phases"?: [ "Phase name" | { "name", "weight"?, "description"? } ],
 //       "topics"?: [ "Topic name" | { "name", "notes"?, "estimated_hours"?,
+//                    "phase_hours"?: { "Phase name": hours },
+//                    "phase_notes"?: { "Phase name": "text" },
 //                    "phases_done"?: ["Phase name"], "weak_points"?: ["text"] } ],
 //       "exams"?: [ { "kind", "title"?, "date", "time"?, "weight"?, "notes"?,
 //                     "topics"?: ["Topic name"], "ready_days_before"?,
@@ -16,7 +18,9 @@
 // Importing never deletes or duplicates. New subjects, topics and exams are
 // added; ones that already exist (same name, ignoring capitals) are UPDATED
 // only with what the file gives for the exam period: phases (by name, so the
-// ticks stay), estimated hours, phases done (added, never unticked), weak
+// ticks stay; a description given replaces the old one), estimated hours,
+// hours and notes per phase (the phases named are replaced, the others
+// kept), phases done (added, never unticked), weak
 // points (new texts added), the exam's topics and its "ready" days. Their
 // other fields (info, notes, dates…) are not touched.
 // Pure functions (no database), tested in subjectsImport.test.ts.
@@ -36,11 +40,17 @@ export interface FileTopic {
   /** Names of the phases already done. */
   phases_done?: string[]
   weak_points?: string[]
+  /** Expected hours per phase, by phase name. */
+  phase_hours?: Record<string, number>
+  /** Notes per phase, by phase name. */
+  phase_notes?: Record<string, string>
 }
 
 export interface FilePhase {
   name: string
   weight: number | null
+  /** undefined = not in the file (keep the app's). */
+  description?: string
 }
 
 export interface FileExam {
@@ -131,6 +141,17 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
     if (!Array.isArray(v)) return (add('list', path), undefined)
     return v.flatMap((x, k) => (typeof x === 'string' && x.trim() ? [x.trim()] : (add('text', `${path}[${k}]`), [])))
   }
+  /** { "Phase name": value } (or undefined when the key is missing). */
+  const byPhase = <V>(v: unknown, path: string, value: (x: unknown, p: string) => V | undefined): Record<string, V> | undefined => {
+    if (v === undefined || v === null) return undefined
+    if (!isObj(v)) return (add('notObject', path), undefined)
+    const out: Record<string, V> = {}
+    for (const [k, x] of Object.entries(v)) {
+      const val = value(x, `${path}.${k}`)
+      if (k.trim() && val !== undefined) out[k.trim()] = val
+    }
+    return out
+  }
   /** Only set when the key is in the file. */
   const opt = <K extends string, V>(key: K, v: V | undefined): { [k in K]?: V } => (v === undefined ? {} : ({ [key]: v } as { [k in K]?: V }))
 
@@ -153,6 +174,8 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
           ...opt('estimated_hours', 'estimated_hours' in tp ? num(tp.estimated_hours, `${tPath}.estimated_hours`) : undefined),
           ...opt('phases_done', names(tp.phases_done, `${tPath}.phases_done`)),
           ...opt('weak_points', names(tp.weak_points, `${tPath}.weak_points`)),
+          ...opt('phase_hours', byPhase(tp.phase_hours, `${tPath}.phase_hours`, (x, q) => num(x, q) ?? undefined)),
+          ...opt('phase_notes', byPhase(tp.phase_notes, `${tPath}.phase_notes`, (x, q) => text(x, q) || undefined)),
         },
       ]
     })
@@ -187,7 +210,13 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
             const phPath = `${p}.phases[${j}]`
             if (typeof ph === 'string') return ph.trim() ? [{ name: ph.trim(), weight: null }] : (add('required', phPath), [])
             if (!isObj(ph)) return (add('notObject', phPath), [])
-            return [{ name: text(ph.name, `${phPath}.name`, true), weight: num(ph.weight, `${phPath}.weight`, 100) }]
+            return [
+              {
+                name: text(ph.name, `${phPath}.name`, true),
+                weight: num(ph.weight, `${phPath}.weight`, 100),
+                ...opt('description', 'description' in ph ? text(ph.description, `${phPath}.description`) : undefined),
+              },
+            ]
           })
     subjects.push({
       name,
@@ -224,7 +253,8 @@ export interface SubjectsPlan {
 }
 
 /** Does the file say anything for the exam period about this topic / exam? */
-const hasTopicPlan = (t: FileTopic) => t.estimated_hours !== undefined || t.phases_done !== undefined || t.weak_points !== undefined
+const hasTopicPlan = (t: FileTopic) =>
+  t.estimated_hours !== undefined || t.phases_done !== undefined || t.weak_points !== undefined || t.phase_hours !== undefined || t.phase_notes !== undefined
 const hasExamPlan = (e: FileExam) => e.topics !== undefined || e.ready_days_before !== undefined
 
 /** How an exam is recognised: its title, or (without a title) its type and date. */
@@ -290,7 +320,11 @@ export function planCounts(plan: SubjectsPlan): { subjects: number; topics: numb
  */
 export function mergePhases(current: StudyPhase[], file: FilePhase[], newId: () => string): StudyPhase[] {
   const byName = new Map(current.map((p) => [nameKey(p.name), p]))
-  return uniqueBy(file, (p) => nameKey(p.name)).map((p) => ({ id: byName.get(nameKey(p.name))?.id ?? newId(), name: p.name, weight: p.weight }))
+  return uniqueBy(file, (p) => nameKey(p.name)).map((p) => {
+    const old = byName.get(nameKey(p.name))
+    const description = p.description !== undefined ? p.description || null : (old?.description ?? null)
+    return { id: old?.id ?? newId(), name: p.name, weight: p.weight, ...(description ? { description } : {}) }
+  })
 }
 
 /** Phase names → ids of this subject's phases (unknown names are ignored). */
@@ -306,11 +340,12 @@ export function topicIdsOf(names: string[], topics: Pick<Topic, 'id' | 'name'>[]
 }
 
 /**
- * What changes in a topic: estimated hours (when given), phases done added
+ * What changes in a topic: estimated hours (when given), hours and notes per
+ * phase (the phases named), phases done added
  * (never unticked) and new weak points (texts it doesn't have yet).
  */
 export function topicChanges(
-  topic: Pick<Topic, 'phases_done' | 'weak_points'>,
+  topic: Pick<Topic, 'phases_done' | 'weak_points' | 'phase_hours' | 'phase_notes'>,
   file: FileTopic,
   phases: StudyPhase[],
   newId: () => string,
@@ -318,6 +353,14 @@ export function topicChanges(
 ): Partial<Topic> {
   const changes: Partial<Topic> = {}
   if (file.estimated_hours !== undefined) changes.estimated_hours = file.estimated_hours
+  // Per phase (by name): the phases named are replaced, the others kept.
+  const perPhase = <V>(have: Record<string, V> | null | undefined, given: Record<string, V>): Record<string, V> => {
+    const next = { ...(have ?? {}) }
+    for (const [name, v] of Object.entries(given)) for (const id of phaseIdsOf([name], phases)) next[id] = v
+    return next
+  }
+  if (file.phase_hours !== undefined) changes.phase_hours = perPhase(topic.phase_hours, file.phase_hours)
+  if (file.phase_notes !== undefined) changes.phase_notes = perPhase(topic.phase_notes, file.phase_notes)
   if (file.phases_done !== undefined) {
     const done = new Set([...(topic.phases_done ?? []), ...phaseIdsOf(file.phases_done, phases)])
     changes.phases_done = phases.map((p) => p.id).filter((id) => done.has(id))

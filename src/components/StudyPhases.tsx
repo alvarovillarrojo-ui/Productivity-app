@@ -1,11 +1,12 @@
 // Exam period pieces of the Students tab: a subject's phases (edit, order,
-// weights, copy), the phase ticks of a topic, and a topic's weak points.
+// weights, description, copy), the phase ticks of a topic, its hours and
+// notes per phase, "how am I doing" by phase, and a topic's weak points.
 import { useState } from 'react'
 import * as repo from '../data/repo'
 import type { StudyPhase, Subject, Topic } from '../data/types'
 import { useI18n } from '../i18n'
-import { phaseShares } from '../logic/examPlan'
-import { formatPct } from '../logic/metrics'
+import { phaseProgress, phaseShares } from '../logic/examPlan'
+import { formatHours, formatPct } from '../logic/metrics'
 import NumberField from './NumberField'
 import TextField from './TextField'
 
@@ -35,7 +36,8 @@ export function PhasesCard({ subject, subjects }: { subject: Subject; subjects: 
       {phases.length > 0 && (
         <ul className="phase-list">
           {phases.map((ph, i) => (
-            <li key={ph.id} className="row">
+            <li key={ph.id} className="stack-tight">
+              <div className="row">
               <TextField className="grow" ariaLabel={p.name} value={ph.name} required onSave={(n) => set(phases.map((x) => (x.id === ph.id ? { ...x, name: n } : x)))} />
               <label className="row small-text phase-weight">
                 <NumberField
@@ -56,6 +58,14 @@ export function PhasesCard({ subject, subjects }: { subject: Subject; subjects: 
               <button className="link danger" aria-label={t.common.delete} onClick={() => confirm(p.confirmDelete(ph.name)) && set(phases.filter((x) => x.id !== ph.id))}>
                 ✕
               </button>
+              </div>
+              <TextField
+                className="phase-desc small-text"
+                ariaLabel={`${p.description} · ${ph.name}`}
+                placeholder={p.description}
+                value={ph.description ?? ''}
+                onSave={(d) => set(phases.map((x) => (x.id === ph.id ? { ...x, description: d.trim() || null } : x)))}
+              />
             </li>
           ))}
         </ul>
@@ -118,11 +128,119 @@ export function PhaseTicks({ topic, phases }: { topic: Topic; phases: StudyPhase
       {phases.map((ph) => {
         const on = done.has(ph.id)
         return (
-          <button key={ph.id} className={on ? 'chip small on' : 'chip small'} aria-pressed={on} title={p.tick(ph.name, on)} onClick={() => repo.togglePhaseDone(topic.id, ph.id)}>
+          <button
+            key={ph.id}
+            className={on ? 'chip small on' : 'chip small'}
+            aria-pressed={on}
+            title={[p.tick(ph.name, on), ph.description].filter(Boolean).join(' · ')}
+            onClick={() => repo.togglePhaseDone(topic.id, ph.id)}
+          >
             {on ? '☑' : '☐'} {ph.name}
+            {topic.phase_notes?.[ph.id] ? <span aria-label={p.hasNote}> 📝</span> : null}
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** Per phase of a topic: what the phase is, expected hours and notes. */
+export function PhaseDetails({ topic, phases }: { topic: Topic; phases: StudyPhase[] }) {
+  const { t } = useI18n()
+  const p = t.students.phases
+  const done = new Set(topic.phases_done ?? [])
+  return (
+    <ul className="phase-details">
+      {phases.map((ph) => (
+        <li key={ph.id} className="stack-tight">
+          <div className="row">
+            <strong className="small-text grow">
+              {done.has(ph.id) ? '☑' : '☐'} {ph.name}
+              {ph.description ? <span className="muted"> · {ph.description}</span> : null}
+            </strong>
+            <label className="row small-text" title={p.hoursHint}>
+              <NumberField
+                className="num small"
+                value={topic.phase_hours?.[ph.id] ?? null}
+                placeholder="–"
+                ariaLabel={`${p.hours} · ${ph.name}`}
+                onChange={(h) => repo.setPhaseDetail(topic.id, ph.id, { hours: h })}
+              />
+              <span className="muted">{p.hours}</span>
+            </label>
+          </div>
+          <TextField
+            multiline
+            rows={1}
+            className="textarea small-text"
+            ariaLabel={`${p.note} · ${ph.name}`}
+            placeholder={p.note}
+            value={topic.phase_notes?.[ph.id] ?? ''}
+            onSave={(note) => repo.setPhaseDetail(topic.id, ph.id, { note })}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** "How am I doing": expected vs done hours per phase, and hours logged. */
+export function PhaseProgressCard({ topics, phases, logged }: { topics: Topic[]; phases: StudyPhase[]; logged: number }) {
+  const { t } = useI18n()
+  const g = t.students.howAmI
+  const r = phaseProgress(topics, phases)
+  if (phases.length === 0 || topics.length === 0) return null
+  const pct = (a: number, b: number) => (b > 0 ? formatPct(a / b) : '–')
+  return (
+    <div className="card stack">
+      <h2>{g.title}</h2>
+      <p className="muted small-text">{g.hint}</p>
+      {r.expected === 0 ? (
+        <p className="muted">{g.none}</p>
+      ) : (
+        <>
+          <table className="phase-progress">
+            <thead>
+              <tr>
+                <th>{g.phase}</th>
+                <th className="num">{g.expected}</th>
+                <th className="num">{g.done}</th>
+                <th>%</th>
+                <th className="num">{g.topics}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.rows.map((x) => (
+                <tr key={x.phase.id}>
+                  <td title={x.phase.description ?? undefined}>{x.phase.name}</td>
+                  <td className="num">{formatHours(x.expected)}</td>
+                  <td className="num">{formatHours(x.done)}</td>
+                  <td>
+                    <div className="bar" aria-hidden>
+                      <span style={{ width: x.expected > 0 ? `${Math.min(100, (x.done / x.expected) * 100)}%` : 0 }} />
+                    </div>
+                    <span className="small-text">{pct(x.done, x.expected)}</span>
+                  </td>
+                  <td className="num">
+                    {x.topicsDone}/{x.topics}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>{g.total}</th>
+                <th className="num">{formatHours(r.expected)}</th>
+                <th className="num">{formatHours(r.done)}</th>
+                <th>{pct(r.done, r.expected)}</th>
+                <th />
+              </tr>
+            </tfoot>
+          </table>
+          <p className={logged > r.expected ? 'warn small-text' : 'small-text'}>{g.logged(formatHours(logged), formatHours(r.expected))}</p>
+          {r.missing > 0 && <p className="warn small-text">{g.missing(r.missing)}</p>}
+        </>
+      )}
     </div>
   )
 }

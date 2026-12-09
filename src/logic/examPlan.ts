@@ -71,10 +71,90 @@ export function topicStatus(topic: Pick<Topic, 'status' | 'phases_done'>, phases
   return done === 0 ? 'todo' : done >= phases.length ? 'mastered' : 'progress'
 }
 
-/** Hours still needed for a topic (null = no estimate). */
-export function topicHoursLeft(topic: Pick<Topic, 'status' | 'phases_done' | 'estimated_hours'>, phases: StudyPhase[]): number | null {
-  if (topic.estimated_hours === null || topic.estimated_hours === undefined) return null
-  return round1(topic.estimated_hours * (1 - topicDone(topic, phases)))
+type TopicHoursFields = Pick<Topic, 'status' | 'phases_done' | 'estimated_hours' | 'phase_hours'>
+
+/**
+ * Expected hours of each phase of a topic: the hours given for that phase
+ * (phase_hours), else its share of the topic's estimate; null = unknown.
+ */
+export function phaseExpected(topic: Pick<Topic, 'estimated_hours' | 'phase_hours'>, phases: StudyPhase[]): Map<string, number | null> {
+  const shares = phaseShares(phases)
+  const own = topic.phase_hours ?? {}
+  const est = topic.estimated_hours ?? null
+  const result = new Map<string, number | null>()
+  for (const p of phases) {
+    const given = own[p.id]
+    result.set(p.id, typeof given === 'number' ? given : est === null ? null : Math.round(est * (shares.get(p.id) ?? 0) * 100) / 100)
+  }
+  return result
+}
+
+/** Does the topic have hours given per phase? */
+export const hasPhaseHours = (topic: Pick<Topic, 'phase_hours'>, phases: StudyPhase[]): boolean =>
+  phases.some((p) => typeof topic.phase_hours?.[p.id] === 'number')
+
+/** Hours the whole topic needs (null = no estimate): the sum of its phases, or estimated_hours. */
+export function topicEstimate(topic: Pick<Topic, 'estimated_hours' | 'phase_hours'>, phases: StudyPhase[]): number | null {
+  if (!hasPhaseHours(topic, phases)) return topic.estimated_hours ?? null
+  let sum = 0
+  for (const h of phaseExpected(topic, phases).values()) sum += h ?? 0
+  return round1(sum)
+}
+
+/** Hours still needed for a topic (null = no estimate): the expected hours of the phases not done yet. */
+export function topicHoursLeft(topic: TopicHoursFields, phases: StudyPhase[]): number | null {
+  if (phases.length === 0 || !hasPhaseHours(topic, phases)) {
+    if (topic.estimated_hours === null || topic.estimated_hours === undefined) return null
+    return round1(topic.estimated_hours * (1 - topicDone(topic, phases)))
+  }
+  const done = new Set(topic.phases_done ?? [])
+  let left = 0
+  for (const [id, h] of phaseExpected(topic, phases)) if (!done.has(id)) left += h ?? 0
+  return round1(left)
+}
+
+/** A topic's phase data without the phases that no longer exist. */
+export function keepPhases(topic: Pick<Topic, 'phases_done' | 'phase_hours' | 'phase_notes'>, ids: Set<string>): Pick<Topic, 'phases_done' | 'phase_hours' | 'phase_notes'> {
+  const pick = <V>(r: Record<string, V> | null | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([id]) => ids.has(id))) : (r ?? null))
+  return { phases_done: (topic.phases_done ?? []).filter((id) => ids.has(id)), phase_hours: pick(topic.phase_hours), phase_notes: pick(topic.phase_notes) }
+}
+
+export interface PhaseRow {
+  phase: StudyPhase
+  /** Expected hours of this phase over all the topics (known ones). */
+  expected: number
+  /** Expected hours of the topics where this phase is ticked. */
+  done: number
+  /** Topics with this phase ticked, out of all. */
+  topicsDone: number
+  topics: number
+  /** Topics with no hours known for this phase. */
+  missing: number
+}
+
+/** "How am I doing" by phase for a subject: expected vs done, and the totals. */
+export function phaseProgress(topics: TopicHoursFields[], phases: StudyPhase[]): { rows: PhaseRow[]; expected: number; done: number; missing: number } {
+  const rows: PhaseRow[] = phases.map((phase) => ({ phase, expected: 0, done: 0, topicsDone: 0, topics: topics.length, missing: 0 }))
+  for (const t of topics) {
+    const exp = phaseExpected(t, phases)
+    const done = new Set(t.phases_done ?? [])
+    for (const r of rows) {
+      const h = exp.get(r.phase.id) ?? null
+      const ticked = done.has(r.phase.id)
+      if (ticked) r.topicsDone++
+      if (h === null) r.missing++
+      else {
+        r.expected += h
+        if (ticked) r.done += h
+      }
+    }
+  }
+  for (const r of rows) {
+    r.expected = round1(r.expected)
+    r.done = round1(r.done)
+  }
+  const missing = topics.filter((t) => topicEstimate(t, phases) === null).length
+  return { rows, expected: round1(rows.reduce((s, r) => s + r.expected, 0)), done: round1(rows.reduce((s, r) => s + r.done, 0)), missing }
 }
 
 /** Open (not resolved) weak points of a topic. */

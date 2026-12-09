@@ -13,7 +13,7 @@ import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState } from '../logic/focus'
 import { addDays, todayISO, weekStart } from '../logic/weeks'
-import { DEFAULT_PHASE_NAMES, makePhases, topicStatus } from '../logic/examPlan'
+import { DEFAULT_PHASE_NAMES, makePhases, topicStatus, keepPhases } from '../logic/examPlan'
 import { mergePhases, topicChanges, topicIdsOf } from '../logic/subjectsImport'
 import type {
   AllData,
@@ -774,10 +774,11 @@ export async function setPhases(subjectId: string, phases: StudyPhase[]): Promis
     const ids = new Set(phases.map((p) => p.id))
     const topics = await db.topics.where('subject_id').equals(subjectId).toArray()
     for (const t of topics) {
-      const phases_done = (t.phases_done ?? []).filter((id) => ids.has(id))
+      // Deleted phases are forgotten (ticks, hours and notes).
+      const kept = keepPhases(t, ids)
       // Without phases the status set by hand stays as it is.
-      const status = phases.length ? topicStatus({ ...t, phases_done }, phases) : t.status
-      await db.topics.update(t.id, { phases_done, status })
+      const status = phases.length ? topicStatus({ ...t, ...kept }, phases) : t.status
+      await db.topics.update(t.id, { ...kept, status })
     }
   })
 }
@@ -786,6 +787,28 @@ export async function setPhases(subjectId: string, phases: StudyPhase[]): Promis
 export async function usePhases(subjectId: string, from: StudyPhase[] | null): Promise<void> {
   const phases = from ? from.map((p) => ({ ...p, id: newId() })) : makePhases(DEFAULT_PHASE_NAMES, newId)
   await setPhases(subjectId, phases)
+}
+
+/** Sets (or clears, with null/empty) a topic's expected hours or notes for one phase. */
+export async function setPhaseDetail(topicId: string, phaseId: string, changes: { hours?: number | null; note?: string | null }): Promise<void> {
+  await db.transaction('rw', db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic) return
+    const patch: Partial<Topic> = {}
+    if (changes.hours !== undefined) {
+      const next = { ...(topic.phase_hours ?? {}) }
+      if (changes.hours === null) delete next[phaseId]
+      else next[phaseId] = changes.hours
+      patch.phase_hours = Object.keys(next).length ? next : null
+    }
+    if (changes.note !== undefined) {
+      const next = { ...(topic.phase_notes ?? {}) }
+      if (!changes.note?.trim()) delete next[phaseId]
+      else next[phaseId] = changes.note.trim()
+      patch.phase_notes = Object.keys(next).length ? next : null
+    }
+    await db.topics.update(topicId, patch)
+  })
 }
 
 /** Ticks or unticks a phase of a topic; its status follows. */
@@ -926,9 +949,16 @@ export async function importSubjects(plan: SubjectsPlan): Promise<void> {
       for (const t of await db.topics.where('subject_id').equals(subject.id).toArray()) {
         const file = updates.get(t.id)
         if (!file && a.phases === undefined) continue
-        const kept = { ...t, phases_done: (t.phases_done ?? []).filter((id) => ids.has(id)) }
+        const kept = { ...t, ...keepPhases(t, ids) }
         const next = { ...kept, ...(file ? topicChanges(kept, file, phases, newId, stamp) : {}) }
-        await db.topics.update(t.id, { phases_done: next.phases_done, estimated_hours: next.estimated_hours ?? null, weak_points: next.weak_points ?? null, status: phases.length ? topicStatus(next, phases) : t.status })
+        await db.topics.update(t.id, {
+          phases_done: next.phases_done,
+          estimated_hours: next.estimated_hours ?? null,
+          weak_points: next.weak_points ?? null,
+          phase_hours: next.phase_hours ?? null,
+          phase_notes: next.phase_notes ?? null,
+          status: phases.length ? topicStatus(next, phases) : t.status,
+        })
       }
       await addTo(subject.id, phases, a.topics, a.exams)
       const all = await db.topics.where('subject_id').equals(subject.id).toArray()

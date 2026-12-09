@@ -139,6 +139,26 @@ describe('exam period in the subjects file (updates, never duplicates)', () => {
     const merged = mergePhases(subject.phases!, [{ name: 'teoría', weight: 50 }, { name: 'Simulacro', weight: null }], () => `new${++n}`)
     expect(merged).toEqual([{ id: 'p1', name: 'teoría', weight: 50 }, { id: 'new1', name: 'Simulacro', weight: null }])
   })
+  it('reads a phase description and hours/notes per phase (by phase name)', () => {
+    const [s] = read({
+      name: 'Finance', phases: [{ name: 'Teoría', description: 'Leer y subrayar' }, 'Ejercicios'],
+      topics: [{ name: 'DCF', phase_hours: { Teoría: 3, Ejercicios: 2 }, phase_notes: { Ejercicios: 'Tema 4 del libro' } }],
+    })
+    expect(s.phases).toEqual([{ name: 'Teoría', weight: null, description: 'Leer y subrayar' }, { name: 'Ejercicios', weight: null }])
+    expect(s.topics[0]).toMatchObject({ phase_hours: { Teoría: 3, Ejercicios: 2 }, phase_notes: { Ejercicios: 'Tema 4 del libro' } })
+    expect(parseSubjectsFile(file([{ name: 'X', topics: [{ name: 'a', phase_hours: { A: -1 } }] }])).issues.map((i) => i.path)).toEqual(['subjects[0].topics[0].phase_hours.A'])
+  })
+  it('hours and notes per phase replace only the phases named; a description is kept when the file gives none', () => {
+    const t = { ...topic, phase_hours: { p1: 1, p2: 1 }, phase_notes: { p1: 'mine' } }
+    const changes = topicChanges(t, { name: 'DCF', notes: '', phase_hours: { ejercicios: 5, Unknown: 9 }, phase_notes: { Teoría: 'from file' } }, subject.phases!, () => 'x', 'now')
+    expect(changes.phase_hours).toEqual({ p1: 1, p2: 5 })
+    expect(changes.phase_notes).toEqual({ p1: 'from file' })
+    const withDesc = [{ id: 'p1', name: 'Teoría', weight: null, description: 'Old' }]
+    expect(mergePhases(withDesc, [{ name: 'Teoría', weight: null }], () => 'n')[0].description).toBe('Old')
+    expect(mergePhases(withDesc, [{ name: 'Teoría', weight: null, description: 'New' }], () => 'n')[0].description).toBe('New')
+    const [s] = read({ name: 'finance', topics: [{ name: 'dcf', phase_notes: { Teoría: 'x' } }] })
+    expect(planSubjectsImport([s], { subjects: [subject], topics: [topic], exams: [] }).updated).toBe(1)
+  })
   it('a topic gets phases done added (never unticked) and only new weak points', () => {
     const changes = topicChanges(topic, { name: 'DCF', notes: '', phases_done: ['Ejercicios', 'Unknown'], weak_points: ['beta', 'Duration'] }, subject.phases!, () => 'w2', 'now')
     expect(changes.phases_done).toEqual(['p1', 'p2'])

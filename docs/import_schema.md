@@ -214,9 +214,11 @@ paste). Example: [`examples/sample_subjects.json`](../examples/sample_subjects.j
 | --- | --- | --- |
 | `name` | yes | Subject name (matched ignoring capitals) |
 | `info`, `weekly_hours_target` | no | Practical summary; study hours per week you aim for |
-| `phases` | no | How you study its topics, in order. A name, or `{ "name", "weight" }` (weight = % of a topic’s work; phases without one share what is left). Missing: a new subject gets “1ª vuelta”, “Repaso”, “Simulacro”; an existing one keeps its phases |
-| `topics[]` | no | A name, or `{ "name", "notes"?, "estimated_hours"?, "phases_done"?, "weak_points"? }` |
+| `phases` | no | How you study its topics, in order. A name, or `{ "name", "weight"?, "description"? }` (weight = % of a topic’s work; phases without one share what is left; description = what the phase is). Missing: a new subject gets “1ª vuelta”, “Repaso”, “Simulacro”; an existing one keeps its phases |
+| `topics[]` | no | A name, or `{ "name", "notes"?, "estimated_hours"?, "phase_hours"?, "phase_notes"?, "phases_done"?, "weak_points"? }` |
 | `topics[].estimated_hours` | no | Hours the whole topic needs (all phases) |
+| `topics[].phase_hours` | no | Expected hours per phase, `{ "Phase name": hours }`. A phase given here overrides its share of `estimated_hours`; the topic's estimate is then the sum. Studies → subject → "Cómo voy" compares them with what is done |
+| `topics[].phase_notes` | no | Notes per phase, `{ "Phase name": "text" }` |
 | `topics[].phases_done` | no | Names of the phases already done |
 | `topics[].weak_points` | no | Short texts of what is still weak |
 | `exams[]` | no | `{ "kind", "title"?, "date", "time"?, "weight"?, "notes"?, "deliverables"?, "topics"?, "ready_days_before"? }` — `kind` is `quiz`, `midterm`, `final`, `assignment`, `project`, `group` or `other` |
@@ -226,6 +228,8 @@ paste). Example: [`examples/sample_subjects.json`](../examples/sample_subjects.j
 **Importing again never duplicates or deletes.** Subjects and topics are
 matched by name, exams by title (or type + date). For ones you already have,
 only the exam-period data is updated: phases (same name keeps your ticks;
-phases not in the file are removed), estimated hours, phases done (added,
+phases not in the file are removed; a description given replaces the old
+one), estimated hours, hours and notes per phase (the phases named are
+replaced, the others kept), phases done (added,
 never unticked), weak points (new texts added), an exam’s topics and ready
 days. Everything else (info, notes, dates, grades) stays as it is.

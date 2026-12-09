@@ -226,9 +226,9 @@ describe('backup', () => {
       minutes: 25, completed: true,
     }],
     days: [{ date: '2026-11-10', must_do: 'k1', mode: 'planned', reflection: 'Good day', opened_at: 'x', closed_at: null }],
-    subjects: [{ id: 's1', name: 'Corporate Finance', color: null, info: 'Prof. X', weekly_hours_target: 4, archived: false, phases: [{ id: 'ph1', name: 'Repaso', weight: 40 }, { id: 'ph2', name: 'Simulacro', weight: null }], sort_order: 0, created_at: 'x', updated_at: 'x' }],
+    subjects: [{ id: 's1', name: 'Corporate Finance', color: null, info: 'Prof. X', weekly_hours_target: 4, archived: false, phases: [{ id: 'ph1', name: 'Repaso', weight: 40, description: 'Past exams' }, { id: 'ph2', name: 'Simulacro', weight: null }], sort_order: 0, created_at: 'x', updated_at: 'x' }],
     topics: [{ id: 'tp1', subject_id: 's1', name: 'WACC', status: 'progress', difficult: true, notes: 'Review betas', sort_order: 0,
-      phases_done: ['ph1'], estimated_hours: 6, weak_points: [{ id: 'w1', text: 'Unlevered beta', created_at: 'x', resolved: false }] }],
+      phases_done: ['ph1'], estimated_hours: 6, phase_hours: { ph1: 2.5 }, phase_notes: { ph2: 'Mock of 2025' }, weak_points: [{ id: 'w1', text: 'Unlevered beta', created_at: 'x', resolved: false }] }],
     exams: [{ id: 'ex1', subject_id: 's1', kind: 'final', title: 'Final', date: '2027-01-14', start_time: '18:30', weight: 60, grade: null, notes: '', topic_ids: ['tp1'], ready_days_before: 4, created_at: 'x', updated_at: 'x' },
       { id: 'ex2', subject_id: 's1', kind: 'group', title: 'Case', date: '2027-01-20', start_time: null, weight: 30, grade: null, notes: '', deliverables: [{ id: 'dl1', title: 'Presentation', date: '2027-01-10', start_time: '10:00' }], created_at: 'x', updated_at: 'x' }],
     categories: [{ id: 'cat1', name: 'Uni', color: '#2a78d6', sort_order: 0, fixed: 'uni' }, { id: 'cat2', name: 'Gym', color: '#008300', sort_order: 1 }],
@@ -278,6 +278,8 @@ describe('backup', () => {
   it('checks phases and weak points', () => {
     const bad = buildBackup({ ...data, topics: [{ id: 'tp1', subject_id: 's1', name: 'WACC', status: 'todo', difficult: false, notes: '', sort_order: 0, weak_points: [{ id: 'w', text: 'x' }] as never }] }, 'x')
     expect(parseBackup(bad).issues[0]).toEqual({ code: 'record', path: 'data.topics[0].weak_points' })
+    const badHours = buildBackup({ ...data, topics: [{ id: 'tp1', subject_id: 's1', name: 'WACC', status: 'todo', difficult: false, notes: '', sort_order: 0, phase_hours: { ph1: 'two' } as never }] }, 'x')
+    expect(parseBackup(badHours).issues[0]).toEqual({ code: 'record', path: 'data.topics[0].phase_hours' })
   })
 
   it('rejects a project date that is not a date', () => {

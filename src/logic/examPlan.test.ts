@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Exam, ExamPeriod, Subject, Topic } from '../data/types'
 import type { Execution } from './metrics'
 import {
-  byRisk, examPlan, examTopics, firstShort, marginFactor, openWeakPoints, phaseShares, plannedHours, plannedHoursOn,
+  byRisk, examPlan, examTopics, firstShort, keepPhases, marginFactor, openWeakPoints, phaseExpected, phaseProgress, phaseShares, plannedHours, plannedHoursOn, topicEstimate,
   readyDate, studyBlocksPlanned, studyBlocksToCreate, topicDone, topicHoursLeft, topicStatus, weekSplit,
 } from './examPlan'
 
@@ -48,6 +48,40 @@ describe('phases', () => {
   it('hours left = estimate × what is not done; no estimate → null', () => {
     expect(topicHoursLeft(topic({ estimated_hours: 9, phases_done: ['a'] }), [P('a'), P('b'), P('c')])).toBe(6)
     expect(topicHoursLeft(topic(), [P('a')])).toBeNull()
+  })
+  it('hours per phase: given ones override the share of the estimate, the rest keep it', () => {
+    const phases = [P('a'), P('b'), P('c')]
+    const t = topic({ estimated_hours: 9, phase_hours: { a: 5 } })
+    expect([...phaseExpected(t, phases).values()]).toEqual([5, 3, 3])
+    expect(topicEstimate(t, phases)).toBe(11)
+    expect(topicEstimate(topic({ phase_hours: { a: 2, b: 1 } }), phases)).toBe(3) // no estimate: only the phases given
+    expect(topicEstimate(topic({ estimated_hours: 4 }), phases)).toBe(4)
+    expect(topicEstimate(topic({ phase_hours: { gone: 9 } }), phases)).toBeNull() // a deleted phase doesn't count
+  })
+  it('with hours per phase, hours left = the phases not ticked', () => {
+    const phases = [P('a'), P('b'), P('c')]
+    expect(topicHoursLeft(topic({ phase_hours: { a: 4, b: 2, c: 1 }, phases_done: ['a'] }), phases)).toBe(3)
+    expect(topicHoursLeft(topic({ phase_hours: { a: 4, b: 2, c: 1 }, phases_done: ['a', 'b', 'c'] }), phases)).toBe(0)
+  })
+  it('forgets the ticks, hours and notes of deleted phases', () => {
+    const kept = keepPhases(topic({ phases_done: ['a', 'x'], phase_hours: { a: 1, x: 2 }, phase_notes: { x: 'old', a: 'keep' } }), new Set(['a']))
+    expect(kept).toEqual({ phases_done: ['a'], phase_hours: { a: 1 }, phase_notes: { a: 'keep' } })
+  })
+  it('"how am I doing" by phase: expected, done (ticked) and topics', () => {
+    const phases = [P('a'), P('b')]
+    const r = phaseProgress(
+      [
+        topic({ id: '1', phase_hours: { a: 4, b: 2 }, phases_done: ['a'] }),
+        topic({ id: '2', estimated_hours: 6, phases_done: ['a', 'b'] }),
+        topic({ id: '3' }), // nothing known
+      ],
+      phases,
+    )
+    expect(r.rows.map((x) => [x.phase.id, x.expected, x.done, x.topicsDone, x.missing])).toEqual([
+      ['a', 7, 7, 2, 1],
+      ['b', 5, 3, 1, 1],
+    ])
+    expect([r.expected, r.done, r.missing]).toEqual([12, 10, 1])
   })
   it('counts open weak points', () => {
     expect(openWeakPoints(topic({ weak_points: [{ id: '1', text: 'x', created_at: '', resolved: false }, { id: '2', text: 'y', created_at: '', resolved: true }] }))).toBe(1)

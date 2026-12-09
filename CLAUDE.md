@@ -208,6 +208,13 @@ font bundled, indigo accent, CSS variables at the top.
   - Each subject has editable **phases** (`Subject.phases`, `{id, name,
     weight}`; new subjects get "1ª vuelta / Repaso / Simulacro"; old ones get
     a button or copy another's). Phases without weight share what is left.
+    A phase can have a `description` (what it is). Per topic, "⏱ Fases"
+    opens `PhaseDetails`: expected hours (`phase_hours`, phase id → h) and
+    notes (`phase_notes`) per phase. A phase with hours overrides its share
+    of `estimated_hours`; the topic estimate is then the sum and hours left =
+    hours of the phases not ticked (`phaseExpected`, `topicEstimate`).
+    "Cómo voy" (`PhaseProgressCard`, `phaseProgress`) on the subject page:
+    expected vs done (ticked) hours per phase, total, hours logged.
     Topics tick `phases_done`; progress = weights done. With phases the
     topic `status` is DERIVED (none/some/all, kept in sync by
     `repo.setPhases`/`togglePhaseDone`); without phases it is set by hand.
@@ -216,7 +223,8 @@ font bundled, indigo accent, CSS variables at the top.
     Focus when a topic is chosen). Exams: `topic_ids` (missing = all) and
     `ready_days_before` (default 3) → ready date; risk is measured against it.
   - The subjects file (`subjectsImport.ts`, docs/import_schema.md §4,
-    examples/sample_subjects.json) carries phases, estimates, phases done,
+    examples/sample_subjects.json) carries phases (+ description), estimates,
+    hours and notes per phase (`phase_hours`, `phase_notes` by phase name), phases done,
     weak points, exam topics and ready days; re-importing UPDATES by name
     (phases matched by name, ticks only added, new weak points added),
     never duplicates or deletes.

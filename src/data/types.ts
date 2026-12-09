@@ -321,6 +321,8 @@ export interface StudyPhase {
   name: string
   /** Share of a topic's work, in % (null = the phases without one share what is left equally). */
   weight: number | null
+  /** What this phase is (e.g. "read and underline"); missing = nothing written. */
+  description?: string | null
 }
 
 /** Something still weak in a topic, jotted down while studying. */
@@ -347,6 +349,10 @@ export interface Topic {
   phases_done?: string[] | null
   /** Hours you think the whole topic needs, all phases included. */
   estimated_hours?: number | null
+  /** Expected hours per phase (phase id → hours); a phase listed here overrides its share of estimated_hours. */
+  phase_hours?: Record<string, number> | null
+  /** Notes per phase (phase id → text). */
+  phase_notes?: Record<string, string> | null
   /** Weak points of this topic. */
   weak_points?: WeakPoint[] | null
 }

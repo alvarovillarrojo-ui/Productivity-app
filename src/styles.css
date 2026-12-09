@@ -841,3 +841,19 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .exam-nums { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
 .period-fields { flex-wrap: wrap; align-items: flex-start; gap: 0.8rem; }
 .card.bad { border-left: 4px solid var(--bad); }
+
+/* Phases: description, per-topic hours and notes, "how am I doing" */
+.phase-desc { width: 100%; }
+.phase-details { list-style: none; padding: 0.4rem 0.6rem; margin: 0.3rem 0 0; display: flex; flex-direction: column; gap: 0.5rem; background: var(--surface); border-radius: 8px; }
+.phase-details textarea { width: 100%; }
+.phase-progress { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.phase-progress th, .phase-progress td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.phase-progress .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.phase-progress tfoot th { border-bottom: none; }
+.phase-progress .bar { display: inline-block; vertical-align: middle; width: 4rem; height: 0.5rem; margin-right: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.phase-progress .bar span { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 600px) {
+  .phase-progress { font-size: 0.8rem; }
+  .phase-progress th, .phase-progress td { padding: 0.25rem 0.2rem; }
+  .phase-progress .bar { display: none; }
+}

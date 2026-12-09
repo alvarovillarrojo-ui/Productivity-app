@@ -792,7 +792,7 @@ export function buildBackup(data: AllData, exportedAt: string): BackupFile {
   return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data }
 }
 
-type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional'
+type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional' | 'numMapOptional' | 'textMapOptional'
 
 const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   cycles: {
@@ -828,6 +828,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   topics: {
     id: 'id', subject_id: 'id', name: 'text', status: 'topicStatus', difficult: 'bool', notes: 'text', sort_order: 'num',
     phases_done: 'idListOptional', estimated_hours: 'numOptional', weak_points: 'weakPointsOptional',
+    phase_hours: 'numMapOptional', phase_notes: 'textMapOptional',
   },
   exams: {
     id: 'id', subject_id: 'id', kind: 'examKind', title: 'text', date: 'date', start_time: 'timeNull', weight: 'numNull',
@@ -882,7 +883,10 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
     case 'boolOptional': return v === undefined || v === null || typeof v === 'boolean'
     // Optional (exam period): [{ id, name, weight }]
     case 'phasesOptional':
-      return v === undefined || v === null || (Array.isArray(v) && v.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && (p.weight === null || (typeof p.weight === 'number' && Number.isFinite(p.weight)))))
+      return v === undefined || v === null || (Array.isArray(v) && v.every((p) => isObj(p) && typeof p.id === 'string' && typeof p.name === 'string' && (p.weight === null || (typeof p.weight === 'number' && Number.isFinite(p.weight))) && (p.description === undefined || p.description === null || typeof p.description === 'string')))
+    // Optional: { "<phase id>": hours } / { "<phase id>": "text" }
+    case 'numMapOptional': return v === undefined || v === null || (isObj(v) && Object.values(v).every((x) => typeof x === 'number' && Number.isFinite(x) && x >= 0))
+    case 'textMapOptional': return v === undefined || v === null || (isObj(v) && Object.values(v).every((x) => typeof x === 'string'))
     case 'idListOptional': return v === undefined || v === null || (Array.isArray(v) && v.every((x) => typeof x === 'string'))
     case 'weakPointsOptional':
       return v === undefined || v === null || (Array.isArray(v) && v.every((w) => isObj(w) && typeof w.id === 'string' && typeof w.text === 'string' && typeof w.created_at === 'string' && typeof w.resolved === 'boolean'))

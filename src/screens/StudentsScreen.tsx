@@ -40,8 +40,8 @@ import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassW
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
-import { PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
-import { examTopics, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
+import { PhaseDetails, PhaseProgressCard, PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
+import { examTopics, hasPhaseHours, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicEstimate, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
 const UPCOMING_DAYS = 30
@@ -384,6 +384,7 @@ function SubjectPage({ id }: { id: string }) {
 
       <ExamsCard subjectId={id} exams={mine} today={today} topics={myTopics} phases={phasesOf(subject)} />
       <PhasesCard subject={subject} subjects={subjects} />
+      <PhaseProgressCard topics={myTopics} phases={phasesOf(subject)} logged={breakdown.total} />
       <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
       <HoursCard
         subjectId={id}
@@ -550,7 +551,7 @@ function ExamStudy({ exam, topics, phases }: { exam: Exam; topics: Topic[]; phas
   const covered = examTopics(exam, topics)
   const all = covered.length === topics.length
   const left = covered.reduce((n, x) => n + (topicHoursLeft(x, phases) ?? 0), 0)
-  const noEstimate = covered.filter((x) => x.estimated_hours == null && topicDone(x, phases) < 1).length
+  const noEstimate = covered.filter((x) => topicEstimate(x, phases) === null && topicDone(x, phases) < 1).length
   const weak = covered.reduce((n, x) => n + openWeakPoints(x), 0)
   const ids = new Set(covered.map((x) => x.id))
   const toggle = (id: string) => {
@@ -653,6 +654,7 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
   const s = t.students
   const [open, setOpen] = useState(topic.notes !== '')
   const [weakOpen, setWeakOpen] = useState(false)
+  const [phasesOpen, setPhasesOpen] = useState(false)
   const weak = openWeakPoints(topic)
   const save = (changes: Partial<Topic>) => repo.updateTopic(topic.id, changes)
   const statuses: TopicStatus[] = ['todo', 'progress', 'mastered']
@@ -682,6 +684,11 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
           <button className={weak > 0 ? 'link small-text warn' : 'link small-text'} aria-expanded={weakOpen} title={s.weak.title} onClick={() => setWeakOpen(!weakOpen)}>
             {weak > 0 ? s.weak.short(weak) : `🔎 ${s.weak.title}`}
           </button>
+          {phases.length > 0 && (
+            <button className="link small-text" aria-expanded={phasesOpen} title={s.phases.details} aria-label={s.phases.details} onClick={() => setPhasesOpen(!phasesOpen)}>
+              ⏱ {s.phases.detailsShort}
+            </button>
+          )}
           <button className="link small-text" onClick={() => setOpen(!open)}>
             📝 {s.notes}
           </button>
@@ -691,6 +698,7 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
         </div>
       </div>
       {phases.length > 0 && <PhaseTicks topic={topic} phases={phases} />}
+      {phasesOpen && <PhaseDetails topic={topic} phases={phases} />}
       <TopicHours topic={topic} phases={phases} logged={hours} />
       {weakOpen && <WeakPoints topic={topic} />}
       {open && <TextField multiline rows={2} className="textarea" placeholder={s.notesPlaceholder} value={topic.notes} onSave={(notes) => save({ notes })} />}
@@ -703,14 +711,21 @@ function TopicHours({ topic, phases, logged }: { topic: Topic; phases: StudyPhas
   const { t } = useI18n()
   const p = t.students.plan
   const left = topicHoursLeft(topic, phases)
-  const est = topic.estimated_hours ?? null
+  const est = topicEstimate(topic, phases)
+  const byPhases = hasPhaseHours(topic, phases)
   return (
     <div className="row small-text topic-hours">
-      <label className="row" title={p.estimatedHint}>
-        <span className="muted">{p.estimated}</span>
-        <NumberField className="num small" value={est} placeholder="–" ariaLabel={`${p.estimated} · ${topic.name}`} onChange={(v) => repo.updateTopic(topic.id, { estimated_hours: v })} />
-        <span className="muted">h</span>
-      </label>
+      {byPhases ? (
+        <span title={p.estimatedHint}>
+          <span className="muted">{p.estimated}</span> {formatHours(est ?? 0)} <span className="muted">({p.byPhases})</span>
+        </span>
+      ) : (
+        <label className="row" title={p.estimatedHint}>
+          <span className="muted">{p.estimated}</span>
+          <NumberField className="num small" value={est} placeholder="–" ariaLabel={`${p.estimated} · ${topic.name}`} onChange={(v) => repo.updateTopic(topic.id, { estimated_hours: v })} />
+          <span className="muted">h</span>
+        </label>
+      )}
       {left !== null && <span>⏳ {p.left(formatHours(left))}</span>}
       <span className={est !== null && logged > est ? 'warn' : 'muted'}>
         · {p.logged(formatHours(logged))}
