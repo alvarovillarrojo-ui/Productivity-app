@@ -69,10 +69,15 @@ describe('exams and topics', () => {
     expect(difficultTopics(topics).map((t) => t.name)).toEqual(['WACC'])
     expect(topicProgress(topics)).toBe(0.5)
   })
+  it('puts the type first in an exam event, then the subject and the title', () => {
+    const subject: Subject = { id: 's', name: 'Finanzas', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
+    const [ev] = examEvents([exam({ id: 'p', kind: 'project', title: 'Entrega 1' })], [subject], () => 'Proyecto', () => '#000')
+    expect(ev.title).toBe('Proyecto · Finanzas · Entrega 1')
+  })
   it('turns exams into one-off calendar events', () => {
     const subject: Subject = { id: 's', name: 'Corporate Finance', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
     const [ev] = examEvents([exam({ id: 'e1', title: '', start_time: '18:30' })], [subject], () => 'Final', () => '#e34948')
-    expect(ev).toMatchObject({ id: 'exam:e1', title: 'Corporate Finance · Final', start_time: '18:30', end_time: '19:30', repeat_weekly: false, color: '#e34948' })
+    expect(ev).toMatchObject({ id: 'exam:e1', title: 'Final · Corporate Finance', start_time: '18:30', end_time: '19:30', repeat_weekly: false, color: '#e34948' })
   })
 })
 
@@ -92,9 +97,9 @@ describe('projects with several dates', () => {
   it('each deliverable is its own calendar event, linked back to the project', () => {
     const evs = examEvents([group], [subject], () => 'Group work', (_e, d) => (d ? 'deliverable' : 'final'))
     expect(evs.map((e) => [e.id, e.title, e.date])).toEqual([
-      ['exam:g1:d1', 'Strategy · Group work — Report', '2026-12-01'],
-      ['exam:g1:d2', 'Strategy · Group work — Presentation', '2026-12-10'],
-      ['exam:g1', 'Strategy · Group work', '2026-12-15'],
+      ['exam:g1:d1', 'Group work · Strategy — Report', '2026-12-01'],
+      ['exam:g1:d2', 'Group work · Strategy — Presentation', '2026-12-10'],
+      ['exam:g1', 'Group work · Strategy', '2026-12-15'],
     ])
     expect(evs.map((e) => e.color)).toEqual(['deliverable', 'deliverable', 'final'])
     expect(evs.every((e) => e.kind === 'deadline')).toBe(true)

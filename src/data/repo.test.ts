@@ -716,7 +716,7 @@ describe('tasks inside a block', () => {
 })
 
 describe('colour areas', () => {
-  const names = { uni: 'Uni', daily: 'Día a día', travel: 'Viajes', exam: 'Exámenes', deadline: 'Entregas' }
+  const names = { uni: 'Uni', daily: 'Día a día', travel: 'Viajes', exam: 'Exámenes', deadline: 'Deadlines' }
   it('creates the fixed areas once, adopting one you already had, and never deletes them', async () => {
     await db.categories.clear()
     const mine = await repo.createCategory('uni', '#123456')
@@ -724,11 +724,17 @@ describe('colour areas', () => {
     await repo.ensureFixedAreas(names) // a second time adds nothing
     const all = await repo.listCategories()
     expect(all.map((c) => [c.name, c.fixed])).toEqual([
-      ['uni', 'uni'], ['Día a día', 'daily'], ['Viajes', 'travel'], ['Exámenes', 'exam'], ['Entregas', 'deadline'],
+      ['uni', 'uni'], ['Día a día', 'daily'], ['Viajes', 'travel'], ['Deadlines', 'deadline'],
     ])
     expect(all[0]).toMatchObject({ id: mine.id, color: '#123456' })
     await repo.deleteCategory(mine.id)
-    expect(await repo.listCategories()).toHaveLength(5)
+    expect(await repo.listCategories()).toHaveLength(4)
+  })
+  it('renames the old "Entregas" area to Deadlines, keeping its colour', async () => {
+    await db.categories.clear()
+    await db.categories.add({ id: 'd', name: 'Entregas', color: '#111111', sort_order: 0, fixed: 'deadline' })
+    await repo.ensureFixedAreas(names)
+    expect(await db.categories.get('d')).toMatchObject({ name: 'Deadlines', color: '#111111' })
   })
 })
 

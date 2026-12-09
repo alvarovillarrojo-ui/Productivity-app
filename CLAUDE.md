@@ -123,9 +123,12 @@ font bundled, indigo accent, CSS variables at the top.
   and goal (`upcomingFilter` setting). There is no add-task box on Home.
 - **Colours** (logic/areas.ts): tasks and blocks take their goal's colour.
   Events take their area's colour (`categories` table). The fixed areas are
-  Uni (also `class` events), Día a día, Viajes, Exámenes (all exams) and
-  Entregas (deliverables, projects, group work, `deadline` events). They have
-  `fixed` set, are created at start, and can't be deleted. The user can add more.
+  Uni (also `class` events), Día a día, Viajes and **Deadlines** (all exams,
+  quizzes, projects, group work, deliverables and `deadline` events; the old
+  "Entregas" is renamed, the old "Exámenes" area is hidden and no longer
+  created). They have `fixed` set, are created at start, and can't be
+  deleted. The user can add more. Exam events read "Type · Subject · title"
+  ("Proyecto · Finanzas · Entrega 1").
 - **Calendar create window:** tapping an empty slot opens one form with a
   **"Del ciclo"** switch (only inside the active cycle): on = a cycle task
   (goal/tactic, priority, day, time, hours, subject, notes); off = an event.

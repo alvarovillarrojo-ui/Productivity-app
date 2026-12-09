@@ -8,9 +8,14 @@
 //     colour, so they stand out. All subjects share Uni; the title names it.
 // Areas are stored as event categories; a fixed one has `fixed` set.
 // Pure functions, tested in areas.test.ts.
-import type { CalendarEvent, EventCategory, Exam, FixedArea } from '../data/types'
+import type { CalendarEvent, EventCategory, FixedArea } from '../data/types'
 
-export const FIXED_AREAS: FixedArea[] = ['uni', 'daily', 'travel', 'exam', 'deadline']
+/**
+ * The fixed areas created at start. "exam" is no longer created: exams,
+ * quizzes, projects and deliverables all go to "deadline" (shown as
+ * "Deadlines"). An old "exam" area stays in the data but is hidden.
+ */
+export const FIXED_AREAS: FixedArea[] = ['uni', 'daily', 'travel', 'deadline']
 export type { FixedArea }
 
 /** Default colours, chosen apart from the first goal colours (blue, orange, green). */
@@ -43,12 +48,6 @@ export function resolveEventColor(event: CalendarEvent, categories: EventCategor
   if (event.kind === 'class') return areas.uni
   if (event.kind === 'deadline') return areas.deadline
   return null
-}
-
-/** Exams are "exam"; anything handed in (and each extra date of a project) is "deadline". */
-export function examArea(exam: Pick<Exam, 'kind'>, isDeliverable: boolean): 'exam' | 'deadline' {
-  if (isDeliverable) return 'deadline'
-  return exam.kind === 'assignment' || exam.kind === 'project' || exam.kind === 'group' ? 'deadline' : 'exam'
 }
 
 /** The fixed areas that are missing (to be created, e.g. on first start). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, EventCategory } from '../data/types'
-import { AREA_DEFAULT_COLORS, areaColors, examArea, groupOfItem, isPickableArea, missingFixedAreas, resolveEventColor } from './areas'
+import { AREA_DEFAULT_COLORS, areaColors, groupOfItem, isPickableArea, missingFixedAreas, resolveEventColor } from './areas'
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e', title: 'x', date: '2026-12-01', start_time: null, end_time: null, repeat_weekly: false, repeat_until: null, notes: '', created_at: '', updated_at: '', ...over,
@@ -23,13 +23,8 @@ describe('calendar colours', () => {
     expect(resolveEventColor(event({ kind: 'class' }), [])).toBe(AREA_DEFAULT_COLORS.uni)
     expect(resolveEventColor(event({ category_id: 'gone' }), [])).toBeNull()
   })
-  it('separates exams from things to hand in', () => {
-    expect(['quiz', 'midterm', 'final', 'other'].map((k) => examArea({ kind: k as never }, false))).toEqual(['exam', 'exam', 'exam', 'exam'])
-    expect(['assignment', 'project', 'group'].map((k) => examArea({ kind: k as never }, false))).toEqual(['deadline', 'deadline', 'deadline'])
-    expect(examArea({ kind: 'final' }, true)).toBe('deadline') // an extra date (presentation, draft)
-  })
   it('knows which fixed areas are missing, and which can be picked for an event', () => {
-    expect(missingFixedAreas([uni, gym, deadlines])).toEqual(['daily', 'travel', 'exam'])
+    expect(missingFixedAreas([uni, gym, deadlines])).toEqual(['daily', 'travel'])
     expect([uni, gym, deadlines].filter(isPickableArea).map((c) => c.name)).toEqual(['Uni', 'Gym'])
   })
 })

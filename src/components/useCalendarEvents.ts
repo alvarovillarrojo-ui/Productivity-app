@@ -9,7 +9,7 @@ import { projectDeadlineEvents } from '../logic/projects'
 import { useI18n } from '../i18n'
 import { examEvents, examIdOfEvent } from '../logic/study'
 import { goalColor, REMINDER_COLOR } from './colors'
-import { areaColors, examArea, resolveEventColor } from '../logic/areas'
+import { areaColors, resolveEventColor } from '../logic/areas'
 
 export const subjectColorOf = (s: Subject, index: number): string => s.color ?? goalColor(index)
 
@@ -30,7 +30,7 @@ export function useCalendarEvents(): {
     exams.filter((e) => !subjects.find((s) => s.id === e.subject_id)?.archived),
     subjects,
     (k) => t.students.kinds[k],
-    (exam, isDeliverable) => areas[examArea(exam, isDeliverable)],
+    () => areas.deadline,
   )
   const subjectOfEvent = (id: string) => {
     const examId = examIdOfEvent(id)

@@ -179,7 +179,7 @@ export default function CalendarScreen() {
         groups={[
           ...goals.map((g, i) => ({ key: `goal:${g.id}` as CalendarGroup, name: g.name, color: goalColorOf(g, i) })),
           { key: 'uni', name: c.groupUni, color: areaColors(categories).uni },
-          { key: 'exams', name: c.groupExams, color: areaColors(categories).exam },
+          { key: 'exams', name: c.groupExams, color: areaColors(categories).deadline },
           { key: 'rest', name: c.groupRest, color: OTHER_COLOR },
         ]}
         hidden={hidden}

@@ -219,7 +219,8 @@ export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Ex
   return examDates(exams).flatMap(({ exam: e, date, start_time, deliverable }) => {
     const subject = byId.get(e.subject_id)
     if (!subject) return []
-    const name = `${subject.name} · ${e.title || kindLabel(e.kind)}`
+    // The type always goes first: "Proyecto · Finanzas · Entrega 1".
+    const name = [kindLabel(e.kind), subject.name, e.title].filter(Boolean).join(' · ')
     return [
       {
         id: examEventId(e.id, deliverable?.id),

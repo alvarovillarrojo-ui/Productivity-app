@@ -1,4 +1,4 @@
-// Colour areas of the calendar (Uni, Día a día, Viajes, Exámenes, Entregas
+// Colour areas of the calendar (Uni, Día a día, Viajes, Deadlines
 // and your own): rename, recolour, add, delete. Changing an area's colour
 // changes every event in it at once. Used in Options and in the calendar's
 // "Colores y áreas" window.
@@ -10,8 +10,10 @@ import ColorPicker from './ColorPicker'
 import TextField from './TextField'
 import { goalColorOf, PICKER_COLORS } from './colors'
 
-export default function AreasEditor({ categories, goals }: { categories: EventCategory[]; goals: Goal[] }) {
+export default function AreasEditor({ categories: all, goals }: { categories: EventCategory[]; goals: Goal[] }) {
   const { t } = useI18n()
+  // The old "Exámenes" area is no longer used (exams go to Deadlines).
+  const categories = all.filter((x) => x.fixed !== 'exam')
   const c = t.calendar
   const [name, setName] = useState('')
   const add = async () => {

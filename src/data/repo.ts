@@ -560,9 +560,14 @@ export async function updateCategory(id: string, changes: Partial<Omit<EventCate
  * A category you already called e.g. "Uni" becomes the fixed one (it keeps its colour).
  * `names`: their names in your language, used only when one is created.
  */
+const OLD_DEADLINE_NAMES = ['Entregas']
+
 export async function ensureFixedAreas(names: Record<FixedArea, string>): Promise<void> {
   await db.transaction('rw', db.categories, async () => {
     const all = await db.categories.toArray()
+    // "Entregas" became "Deadlines" (it now holds exams too).
+    const deadlines = all.find((c) => c.fixed === 'deadline')
+    if (deadlines && OLD_DEADLINE_NAMES.includes(deadlines.name) && deadlines.name !== names.deadline) await db.categories.update(deadlines.id, { name: names.deadline })
     for (const area of missingFixedAreas(all)) {
       const same = all.find((c) => !c.fixed && nameKey(c.name) === nameKey(names[area]))
       if (same) {
