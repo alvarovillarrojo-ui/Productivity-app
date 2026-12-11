@@ -833,7 +833,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   exams: {
     id: 'id', subject_id: 'id', kind: 'examKind', title: 'text', date: 'date', start_time: 'timeNull', weight: 'numNull',
     grade: 'numNull', notes: 'text', deliverables: 'deliverablesOptional',
-    topic_ids: 'idListOptional', ready_days_before: 'numOptional', created_at: 'text', updated_at: 'text',
+    topic_ids: 'idListOptional', ready_days_before: 'numOptional', duration_hours: 'numOptional', created_at: 'text', updated_at: 'text',
   },
   days: {
     date: 'date', must_do: 'textNull', mode: 'modeNull', reflection: 'text', opened_at: 'textNull', closed_at: 'textNull',
@@ -911,7 +911,8 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
               typeof d.title === 'string' &&
               typeof d.date === 'string' &&
               isValidDate(d.date) &&
-              (d.start_time === null || (typeof d.start_time === 'string' && isValidTime(d.start_time))),
+              (d.start_time === null || (typeof d.start_time === 'string' && isValidTime(d.start_time))) &&
+              (d.duration_hours === undefined || d.duration_hours === null || (typeof d.duration_hours === 'number' && Number.isFinite(d.duration_hours) && d.duration_hours >= 0)),
           ))
       )
     case 'examKind': return EXAM_KINDS.includes(v as ExamKind)

@@ -24,6 +24,7 @@ export const es: Dict = {
   },
 
   common: {
+    customColor: 'Otro color…',
     back: 'Atrás',
     next: 'Siguiente',
     save: 'Guardar',
@@ -703,6 +704,9 @@ export const es: Dict = {
     longEvery: 'Descanso largo cada … rondas',
     open: (title: string) => `Enfocarse en «${title}»`,
     badge: (clock: string, phase: string) => `⏱ ${clock} · ${phase}`,
+    floatOpen: 'Ventana flotante',
+    floatHint: 'Un mini temporizador siempre encima, aunque cambies de programa o de pestaña.',
+    floatIdle: 'Sin pomodoro en marcha',
   },
 
   students: {
@@ -862,6 +866,8 @@ export const es: Dict = {
     kinds: { quiz: 'Quiz', midterm: 'Parcial', final: 'Examen final', assignment: 'Entrega', project: 'Proyecto', group: 'Trabajo en grupo', other: 'Otro' },
     date: 'Fecha',
     time: 'Hora',
+    duration: 'Min',
+    durationHint: 'Duración en minutos (vacío = 60). Así ocupa su sitio en el calendario.',
     weight: 'Peso %',
     grade: 'Nota /10',
     confirmDeleteExam: '¿Borrar este examen?',
@@ -1319,6 +1325,10 @@ export const es: Dict = {
       detailTitle: 'Tarea',
       open: (title: string) => `Abrir «${title}»`,
       hasNotes: 'Tiene notas',
+      notesOf: (title: string) => `Notas de «${title}»`,
+      editNotes: (title: string) => `Cambiar las notas de «${title}»`,
+      addNote: (title: string) => `Añadir una nota a «${title}»`,
+      addNoteShort: '+ nota',
       notesPlaceholder: 'Detalles, enlaces, qué hacer exactamente…',
       subject: 'Asignatura',
     },

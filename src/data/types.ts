@@ -367,6 +367,8 @@ export interface Deliverable {
   date: ISODate
   /** "HH:MM", or null = no time. */
   start_time: string | null
+  /** How long it lasts in the calendar, in hours (missing = 1 h). */
+  duration_hours?: number | null
 }
 
 /** An exam or graded deliverable of a subject. Shown in the calendar. */
@@ -391,6 +393,8 @@ export interface Exam {
   topic_ids?: string[] | null
   /** Be ready this many days before the exam (missing = 3). */
   ready_days_before?: number | null
+  /** How long it lasts in the calendar, in hours (missing = 1 h). */
+  duration_hours?: number | null
   created_at: string
   updated_at: string
 }

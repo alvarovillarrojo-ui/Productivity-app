@@ -8,6 +8,7 @@
 //     whether the task is done; stopping early saves the minutes done so far
 //   - today's sessions and totals
 // The timer itself runs in FocusRunner, so it keeps going on other screens.
+import { canFloat, openFloatingTimer } from '../components/FloatingTimer'
 import { WeakPointInput } from '../components/StudyPhases'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -119,6 +120,18 @@ export default function FocusScreen() {
       <h1>{f.title}</h1>
       <p className="muted">{f.intro}</p>
 
+      <label className="row small-text">
+        <span className="muted">{f.showLabel}</span>
+        <select value={show} disabled={!between} onChange={(e) => setShow(e.target.value)}>
+          <option value="all">{f.showAll}</option>
+          <option value="study">{f.showStudy}</option>
+          {goals.map((g) => (
+            <option key={g.id} value={`goal:${g.id}`}>
+              🎯 {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="field">
         <span>{f.task}</span>
         <select
@@ -154,18 +167,6 @@ export default function FocusScreen() {
               ))}
             </optgroup>
           )}
-        </select>
-      </label>
-      <label className="row small-text">
-        <span className="muted">{f.showLabel}</span>
-        <select value={show} disabled={!between} onChange={(e) => setShow(e.target.value)}>
-          <option value="all">{f.showAll}</option>
-          <option value="study">{f.showStudy}</option>
-          {goals.map((g) => (
-            <option key={g.id} value={`goal:${g.id}`}>
-              🎯 {g.name}
-            </option>
-          ))}
         </select>
       </label>
       {task && (
@@ -240,6 +241,14 @@ export default function FocusScreen() {
       )}
       {(phase === 'short' || phase === 'long') && <p className="muted">☕ {f.breakTip}</p>}
 
+      {canFloat() && (
+        <p className="row small-text floating-open">
+          <button className="btn" onClick={() => void openFloatingTimer()}>
+            🗔 {f.floatOpen}
+          </button>
+          <span className="muted">{f.floatHint}</span>
+        </p>
+      )}
       <div className="row focus-buttons">
         {(state === null || phase === 'ready') && (
           <button className="btn primary big" onClick={start}>

@@ -9,6 +9,7 @@ import { SubjectTag } from './SubjectSelect'
 import { useI18n } from '../i18n'
 import { formatHours } from '../logic/metrics'
 import TaskDetail, { PriorityDot } from './TaskDetail'
+import TaskNotes from './TaskNotes'
 
 interface Props {
   task: Task
@@ -44,12 +45,8 @@ export default function TaskRow({ task, context, showDate = true, overdue, minim
         <button type="button" className="task-title task-open" aria-label={t.tasks.edit.open(task.title)} onClick={openDetail}>
           <PriorityDot priority={task.priority} />
           {task.title}
-          {task.notes.trim() && (
-            <span className="has-notes" role="img" aria-label={t.tasks.edit.hasNotes} title={t.tasks.edit.hasNotes}>
-              {' '}📝
-            </span>
-          )}
         </button>
+        <TaskNotes task={task} />
         <span className="task-meta">
           {showDate && task.planned_date && (
             <span className={overdue ? 'bad' : undefined}>{date(task.planned_date)} · </span>

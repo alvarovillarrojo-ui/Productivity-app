@@ -12,9 +12,10 @@ interface Props {
   placeholder?: string
   ariaLabel?: string
   className?: string
+  autoFocus?: boolean
 }
 
-export default function TextField({ value, onSave, required, multiline, rows = 3, placeholder, ariaLabel, className }: Props) {
+export default function TextField({ value, onSave, required, multiline, rows = 3, placeholder, ariaLabel, className, autoFocus }: Props) {
   const [text, setText] = useState(value)
   useEffect(() => setText(value), [value])
 
@@ -29,6 +30,7 @@ export default function TextField({ value, onSave, required, multiline, rows = 3
     placeholder,
     'aria-label': ariaLabel,
     className,
+    autoFocus,
     onBlur: commit,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setText(e.target.value),
   }

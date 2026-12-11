@@ -11,6 +11,7 @@ import StatusButtons from './StatusButtons'
 import SubjectSelect, { SubjectTag } from './SubjectSelect'
 import StudyTargetSelect, { type StudyTarget } from './StudyTargetSelect'
 import { minimumOf } from './TacticSelect'
+import TaskNotes from './TaskNotes'
 
 export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: Task; tasks: Task[]; tactics: Tactic[]; canAdd?: boolean }) {
   const { t } = useI18n()
@@ -59,8 +60,11 @@ export default function BlockTasks({ block, tasks, tactics, canAdd }: { block: T
           {inside.map((x) => (
             <li key={x.id} className={`status-${x.status}`}>
               <StatusButtons task={x} minimum={minimumOf(x.tactic_id, tactics)} />
-              <span className="grow">
-                {x.title} {x.subject_id && <SubjectTag id={x.subject_id} />}
+              <span className="grow stack-tight">
+                <span>
+                  {x.title} {x.subject_id && <SubjectTag id={x.subject_id} />}
+                </span>
+                <TaskNotes task={x} compact={!canAdd} />
               </span>
               {canAdd && (
                 <button className="link" aria-label={b.takeOut(x.title)} title={b.takeOut(x.title)} onClick={() => repo.updateTask(x.id, { block_id: null })}>

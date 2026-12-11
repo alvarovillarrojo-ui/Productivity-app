@@ -425,6 +425,7 @@ function ExamsCard({ subjectId, exams, today, topics, phases }: { subjectId: str
                 <th>{s.examTitle}</th>
                 <th>{s.date}</th>
                 <th>{s.time}</th>
+                <th className="num-col" title={s.durationHint}>{s.duration}</th>
                 <th className="num-col">{s.weight}</th>
                 <th className="num-col">{s.grade}</th>
                 <th />
@@ -471,6 +472,9 @@ function ExamRow({ exam, past, topics, phases }: { exam: Exam; past: boolean; to
           <TimeInput value={exam.start_time ?? ''} onChange={(v) => save({ start_time: v || null })} />
         </td>
         <td className="num-col">
+          <MinutesField hours={exam.duration_hours} placeholder="60" ariaLabel={s.duration} onChange={(h) => save({ duration_hours: h })} />
+        </td>
+        <td className="num-col">
           <NumberField className="num small" step={5} max={100} value={exam.weight} placeholder="–" onChange={(v) => save({ weight: v })} />
         </td>
         <td className="num-col">
@@ -491,14 +495,14 @@ function ExamRow({ exam, past, topics, phases }: { exam: Exam; past: boolean; to
       </tr>
       {isStudyExam(exam) && !past && (
         <tr className="deliverables-row">
-          <td colSpan={7}>
+          <td colSpan={8}>
             <ExamStudy exam={exam} topics={topics} phases={phases} />
           </td>
         </tr>
       )}
       {hasDeliverables(exam.kind) && (
         <tr className="deliverables-row">
-          <td colSpan={7}>
+          <td colSpan={8}>
             <div className="deliverables stack-tight">
               <span className="small-text">
                 <strong>{s.deliverables}</strong> <span className="muted">· {s.deliverablesHint}</span>
@@ -520,6 +524,8 @@ function ExamRow({ exam, past, topics, phases }: { exam: Exam; past: boolean; to
                       value={d.start_time ?? ''}
                       onChange={(v) => change(d.id, { start_time: v || null })}
                     />
+                    <MinutesField hours={d.duration_hours} placeholder="60" ariaLabel={s.duration} onChange={(h) => change(d.id, { duration_hours: h })} />
+                    <span className="muted small-text">min</span>
                     <button
                       className="link danger"
                       aria-label={t.common.delete}

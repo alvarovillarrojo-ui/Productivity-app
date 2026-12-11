@@ -8,8 +8,19 @@ export const EVENT_COLOR = '#64748b'
 export const REMINDER_COLOR = '#d97706'
 export const goalColor = (i: number): string => GOAL_COLORS[i % GOAL_COLORS.length]
 
-/** Colours offered in the pickers (goals and calendar events). */
-export const PICKER_COLORS = [...GOAL_COLORS, '#0891b2', '#64748b', '#1f2937']
+/**
+ * Colours offered in the pickers (goals, subjects, areas, calendar events):
+ * the goal colours first, then more shades. Any other colour can be picked
+ * with the "custom colour" button.
+ */
+export const PICKER_COLORS = [
+  ...GOAL_COLORS,
+  '#0891b2', '#64748b', '#1f2937',
+  // more shades
+  '#93c5fd', '#1e3a8a', '#06b6d4', '#14b8a6', '#86efac', '#65a30d', '#facc15', '#f59e0b',
+  '#fdba74', '#c2410c', '#fca5a5', '#991b1b', '#f472b6', '#be185d', '#c4b5fd', '#7c3aed',
+  '#a16207', '#78350f', '#94a3b8', '#000000',
+]
 
 /** A goal's colour: the one chosen, or the automatic one by its order. */
 export const goalColorOf = (goal: { color?: string | null }, index: number): string => goal.color ?? goalColor(index)

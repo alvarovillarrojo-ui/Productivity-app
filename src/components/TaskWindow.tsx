@@ -10,6 +10,7 @@ import { isBlock } from '../logic/taskActions'
 import BlockTasks from './BlockTasks'
 import Modal from './Modal'
 import TaskDetail from './TaskDetail'
+import TaskNotes from './TaskNotes'
 
 export default function TaskWindow({ task, tasks, tactics, onClose }: { task: Task; tasks: Task[]; tactics: Tactic[]; onClose: () => void }) {
   const { t, date } = useI18n()
@@ -23,6 +24,7 @@ export default function TaskWindow({ task, tasks, tactics, onClose }: { task: Ta
         <strong>{task.title}</strong>
         {when && <span className="muted"> · {when}</span>}
       </p>
+      <TaskNotes task={task} />
       <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
       <div className="row spread">
         <button className="btn primary" onClick={onClose}>

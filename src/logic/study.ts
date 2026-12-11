@@ -11,6 +11,14 @@
 //   - EXAMS also appear in the calendar and the deadlines radar, as events.
 import type { CalendarEvent, Cycle, Deliverable, Exam, FocusSession, ISODate, StudyLog, Subject, Task, Topic } from '../data/types'
 import { addDays, cycleEnd, daysBetween, defaultWeek, mondayOf } from './weeks'
+import { fromMinutes, toMinutes } from './calendar'
+
+/** How long an exam or deliverable lasts when none is set: 1 h. */
+export const DEFAULT_EXAM_HOURS = 1
+
+/** When an exam (or one of its dates) ends: its start + its duration (same day at most). */
+export const examEndTime = (start: string | null, hours: number | null | undefined): string | null =>
+  start ? fromMinutes(toMinutes(start) + Math.max(5, Math.round((hours ?? DEFAULT_EXAM_HOURS) * 60))) : null
 
 export interface GradeSummary {
   /** Weighted average 0–10, or null when nothing is graded yet. */
@@ -215,7 +223,6 @@ export const examIdOfEvent = (eventId: string): string | null =>
 /** `color(exam, isDeliverable)`: e.g. the Exams or Deadlines colour (logic/areas.ts). */
 export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Exam['kind']) => string, color: (exam: Exam, isDeliverable: boolean) => string): CalendarEvent[] {
   const byId = new Map(subjects.map((s) => [s.id, s]))
-  const endOf = (start: string | null) => (start ? `${String(Math.min(23, Number(start.slice(0, 2)) + 1)).padStart(2, '0')}${start.slice(2)}` : null)
   return examDates(exams).flatMap(({ exam: e, date, start_time, deliverable }) => {
     const subject = byId.get(e.subject_id)
     if (!subject) return []
@@ -227,7 +234,7 @@ export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Ex
         title: deliverable ? `${name} — ${deliverable.title || '…'}` : name,
         date,
         start_time,
-        end_time: endOf(start_time),
+        end_time: examEndTime(start_time, deliverable ? deliverable.duration_hours : e.duration_hours),
         repeat_weekly: false,
         kind: 'deadline' as const,
         repeat_until: null,

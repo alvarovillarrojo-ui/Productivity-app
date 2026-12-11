@@ -1,4 +1,6 @@
-// A row of colour swatches to choose from. `null` = the automatic colour.
+// A row of colour swatches to choose from, plus "custom colour" (any colour).
+// `null` = the automatic colour.
+import { useI18n } from '../i18n'
 import { PICKER_COLORS } from './colors'
 
 export default function ColorPicker({
@@ -18,6 +20,8 @@ export default function ColorPicker({
   /** Don't offer the automatic colour (a colour must be chosen). */
   hideAuto?: boolean
 }) {
+  const { t } = useI18n()
+  const custom = value !== null && !PICKER_COLORS.includes(value)
   return (
     <div className="color-picker" role="radiogroup" aria-label={label}>
       {!hideAuto && (
@@ -47,6 +51,10 @@ export default function ColorPicker({
           onClick={() => onChange(c)}
         />
       ))}
+      <label className={custom ? 'swatch-btn custom on' : 'swatch-btn custom'} title={t.common.customColor} style={custom ? { background: value! } : undefined}>
+        <input type="color" aria-label={t.common.customColor} value={value ?? auto} onChange={(e) => onChange(e.target.value)} />
+        {custom ? '' : '+'}
+      </label>
     </div>
   )
 }

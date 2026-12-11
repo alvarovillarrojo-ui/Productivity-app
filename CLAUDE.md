@@ -159,6 +159,20 @@ font bundled, indigo accent, CSS variables at the top.
   - Only deadlines and subject exams reach the **deadlines radar** (3 weeks;
     shown in Day → Opening; Home uses "Lo que se acerca" instead).
   - The `.ics` import asks for the type.
+  - Exams and their extra dates have `duration_hours` (typed in minutes in
+    the exams table, empty = 60 min; `examEndTime`).
+- **Focus screen:** the "Mostrar" filter sits above the task picker.
+  **Floating timer** (components/FloatingTimer.tsx, Document
+  Picture-in-Picture, Chrome/Edge on a computer only): "Ventana flotante"
+  opens a mini window always on top with the sidebar badge + pause/resume;
+  `FloatingTimerHost` is mounted in App so it works on any screen.
+- **Colours:** `PICKER_COLORS` (components/colors.ts) has 31 colours, and
+  `ColorPicker` adds "Otro color…" (native colour input, any #rrggbb).
+- **Task notes** show under the title (`TaskNotes`: 2 lines, tap to edit
+  in place, "+ nota" when empty) in task lists, inside blocks and in the
+  block window.
+- Phone notifications: discussed, the owner cancelled them for now
+  ("centrarnos en el ordenador").
 - **Habits** (Atomic Habits + the 7 Habits categories) and **Focus**
   (pomodoros) have their own numbers and don't change execution %.
 - **Hours** are always shown as hours and minutes ("55 min", "1 h 30 min"):

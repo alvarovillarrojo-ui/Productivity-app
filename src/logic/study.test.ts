@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -73,6 +73,16 @@ describe('exams and topics', () => {
     const subject: Subject = { id: 's', name: 'Finanzas', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
     const [ev] = examEvents([exam({ id: 'p', kind: 'project', title: 'Entrega 1' })], [subject], () => 'Proyecto', () => '#000')
     expect(ev.title).toBe('Proyecto · Finanzas · Entrega 1')
+  })
+  it('an exam or one of its dates lasts its duration in the calendar (1 h if none)', () => {
+    const subject: Subject = { id: 's', name: 'Fin', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
+    const evs = examEvents(
+      [exam({ id: 'x', kind: 'group', start_time: '09:00', duration_hours: 2.5, deliverables: [{ id: 'd', title: 'Talk', date: '2026-12-01', start_time: '16:00', duration_hours: 0.25 }] })],
+      [subject], () => 'G', () => '#000',
+    )
+    expect(evs.map((e) => [e.start_time, e.end_time])).toEqual([['16:00', '16:15'], ['09:00', '11:30']])
+    expect(examEndTime('23:30', 2)).toBe('23:59') // never past midnight
+    expect(examEndTime(null, 2)).toBeNull()
   })
   it('turns exams into one-off calendar events', () => {
     const subject: Subject = { id: 's', name: 'Corporate Finance', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }

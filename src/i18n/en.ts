@@ -28,6 +28,7 @@ export const en = {
   },
 
   common: {
+    customColor: 'Other colour…',
     back: 'Back',
     next: 'Next',
     save: 'Save',
@@ -706,6 +707,9 @@ export const en = {
     longEvery: 'Long break every … rounds',
     open: (title: string) => `Focus on “${title}”`,
     badge: (clock: string, phase: string) => `⏱ ${clock} · ${phase}`,
+    floatOpen: 'Floating window',
+    floatHint: 'A mini timer always on top, even when you switch program or tab.',
+    floatIdle: 'No pomodoro running',
   },
 
   students: {
@@ -866,6 +870,8 @@ export const en = {
     kinds: { quiz: 'Quiz', midterm: 'Midterm', final: 'Final exam', assignment: 'Assignment', project: 'Project', group: 'Group work', other: 'Other' },
     date: 'Date',
     time: 'Time',
+    duration: 'Min',
+    durationHint: 'Length in minutes (empty = 60), so it takes its place in the calendar.',
     weight: 'Weight %',
     grade: 'Grade /10',
     confirmDeleteExam: 'Delete this exam?',
@@ -1328,6 +1334,10 @@ export const en = {
       detailTitle: 'Task',
       open: (title: string) => `Open “${title}”`,
       hasNotes: 'Has notes',
+      notesOf: (title: string) => `Notes of “${title}”`,
+      editNotes: (title: string) => `Change the notes of “${title}”`,
+      addNote: (title: string) => `Add a note to “${title}”`,
+      addNoteShort: '+ note',
       notesPlaceholder: 'Details, links, what exactly to do…',
       subject: 'Subject',
     },
