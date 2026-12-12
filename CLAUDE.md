@@ -200,7 +200,7 @@ font bundled, indigo accent, CSS variables at the top.
   (pomodoros) have their own numbers and don't change execution %.
 - **Hours** are always shown as hours and minutes ("55 min", "1 h 30 min"):
   `formatHours` (logic/metrics) and `formatMinutes` (logic/day).
-- **Sunday planner** (Day → "Semana" tab, `WeekPlanner`, logic/weekPlan.ts):
+- **Sunday planner** (menu "Planificar semana" = `/plan` → Day → "Semana" tab, `WeekPlanner`, logic/weekPlan.ts):
   plan the week on Sunday, then adjust it day by day. A switch "Esta semana /
   Semana siguiente" (`PlanTarget`); it opens on next week on Sat/Sun and on
   this week Mon–Fri (`defaultPlanTarget`). Order (decided with the owner):
@@ -237,6 +237,11 @@ font bundled, indigo accent, CSS variables at the top.
   also change week in its panel (TaskDetail "Semana"; it leaves its block).
 - **Pomodoros** can be deleted (✕ in Enfoque's list, `repo.deleteFocusSession`,
   takes the minutes off the task); "Descartar" asks first when ≥ 1 min.
+- **Day screen:** no "Empezar/Cerrar el día" buttons and no "Planificado/Reactivo"
+  (removed with the owner: they did nothing). The Opening shows a note when week
+  tasks have no day/time. Old `mode`/`opened_at`/`closed_at` data is kept.
+- **Words:** "Objetivo" = a goal of the cycle; a number to reach is "Meta"
+  (Meta 85 %, Meta h/semana, Nota meta).
 - **Planner storage:** the reflection and "Semana planificada" are saved in the cycle's
   `week_reviews` ({"3": {note, planned_at}}). On Saturdays and Sundays Home
   shows a reminder until next week is planned (`needsPlanning`).
@@ -295,7 +300,7 @@ font bundled, indigo accent, CSS variables at the top.
   and are not focus choices. No phone notifications.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
-- **Inbox**, shown as "Notas" / "Notes" (`inbox` table): notes jotted down on Home; dealt with in Day →
+- **Inbox**, shown as "Notas rápidas" / "Quick notes" (`inbox` table): notes jotted down on Home; dealt with in Day →
   Opening/Closing (→ task today, → this week, or done).
 - **Durations are typed in MINUTES** (owner's choice): `MinutesField`
   (components/NumberField) shows/takes minutes but stores hours, so data and

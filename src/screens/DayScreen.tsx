@@ -1,6 +1,6 @@
 // Opening & closing: the two daily rituals in one screen.
 //
-// OPENING (morning): where you are (week, days left), planned or reactive,
+// OPENING (morning): where you are (week, days left), tasks not yet placed,
 // today's must-do, today's schedule, free time, the deadlines radar, what's
 // lagging, and today's habits.
 // CLOSING (night): today's tasks to mark ✓ ½ ✗ (with the cause), the day
@@ -113,7 +113,6 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
     (a, b) => Number(b.planned_date === today) - Number(a.planned_date === today),
   )
   const mustDo = entry?.must_do ? tasks.find((x) => x.id === entry.must_do) : undefined
-  const timeOf = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
   const todayBlocks = tasks.filter((x) => x.planned_date === today && isBlock(x, tactics))
 
   const setWindow = (patch: Partial<{ start: string; end: string }>) => {
@@ -129,22 +128,11 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
         </p>
       )}
 
-      <div className="card stack">
-        <h2>{d.modeTitle}</h2>
-        <p className="muted small-text">{d.modeHint}</p>
-        <div className="row">
-          {(['planned', 'reactive'] as const).map((m) => (
-            <button key={m} className={entry?.mode === m ? 'chip on' : 'chip'} aria-pressed={entry?.mode === m} onClick={() => repo.updateDay(today, { mode: m })}>
-              {m === 'planned' ? `✅ ${d.planned}` : `⚡ ${d.reactive}`}
-            </button>
-          ))}
-        </div>
-        {entry?.mode === 'reactive' && unplaced > 0 && (
-          <p className="warn small-text">
-            {d.reactiveTip(unplaced)} <Link to="/calendar">{d.placeThem}</Link>
-          </p>
-        )}
-      </div>
+      {unplaced > 0 && (
+        <p className="note small-text">
+          {d.reactiveTip(unplaced)} <Link to="/day?view=week">{d.placeThem}</Link>
+        </p>
+      )}
 
       <div className="card stack">
         <h2>⭐ {d.mustDoTitle}</h2>
@@ -249,16 +237,6 @@ function Opening({ cycle, today, entry, nowMin }: { cycle: Cycle; today: string;
       </div>
 
       <TodayHabits />
-
-      <div className="row">
-        {entry?.opened_at ? (
-          <span className="muted">✓ {d.opened(timeOf(entry.opened_at))}</span>
-        ) : (
-          <button className="btn primary big" onClick={() => repo.updateDay(today, { opened_at: new Date().toISOString() })}>
-            ☀️ {d.startDay}
-          </button>
-        )}
-      </div>
     </>
   )
 }
@@ -305,7 +283,6 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const planned = list.reduce((s, x) => s + (x.planned_hours ?? 0), 0)
   const focusMin = focus.filter((s) => s.date === today).reduce((s, x) => s + x.minutes, 0)
   const weekPct = weekExecution(cycle, week, weekTasks, goals, tactics, today).overall.pct
-  const timeOf = (iso: string) => new Date(iso).toTimeString().slice(0, 5)
 
   return (
     <>
@@ -423,22 +400,6 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
 
       <TodayHabits />
 
-      <div className="row">
-        {entry?.closed_at ? (
-          <span className="muted">🌙 {d.closed(timeOf(entry.closed_at))}</span>
-        ) : (
-          <button
-            className="btn primary big"
-            onClick={(e) => {
-              // Save the reflection being typed, then close.
-              const text = (e.currentTarget.closest('.day')?.querySelector('textarea') as HTMLTextAreaElement | null)?.value ?? ''
-              void repo.updateDay(today, { reflection: text.trim(), closed_at: new Date().toISOString() })
-            }}
-          >
-            🌙 {d.closeDay}
-          </button>
-        )}
-      </div>
     </>
   )
 }

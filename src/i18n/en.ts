@@ -25,6 +25,7 @@ export const en = {
     data: 'Data',
     about: 'About',
     more: 'More',
+    plan: 'Plan the week',
   },
 
   common: {
@@ -475,27 +476,26 @@ export const en = {
       {
         title: 'Every day (2 minutes)',
         items: [
-          'Morning: open Day → Opening: deadlines, days left, free time, what’s lagging, today’s schedule; choose today’s must-do and whether the day is planned or reactive.',
+          'Morning: open Day → Opening: deadlines, days left, free time, what’s lagging, your quick notes, reminders and today’s schedule; choose today’s must-do and what you will do in each of today’s blocks.',
           'During the day: press ▶ Focus on a task to work on it in pomodoros; finished rounds add their time to the task.',
-          'Evening: Day → Closing: mark today’s tasks ✓ done, ½ minimum version or ✗ missed (with why: Planning, Unforeseen, Energy, Meaning), see the day score and write one line of reflection.',
-          'Also: tick each task ✓ done or ✗ missed. Actual hours are copied from the planned hours; change them in Tasks if they were different.',
+          'Evening: Day → Closing: mark today’s blocks (and any left unmarked) ✓ done, ½ minimum version or ✗ missed (with why: Planning, Unforeseen, Energy, Meaning), tick your tasks, see the day score and write one line of reflection.',
+          'Blocks (what your tactics create) are marked only in Closing. Tasks can be ticked anywhere; tasks inside a block don’t count on their own: the block counts.',
         ],
       },
       {
         title: 'Every week (15 minutes, e.g. on Sunday)',
         items: [
           'Tracking: look at the week’s execution % and hours. What got in the way?',
-          'Tasks → next week: your tactics’ tasks are already there (they are created automatically from each tactic’s “times per week”, from Saturday on). Add any one-off tasks.',
-          'Calendar: add your classes and exams, then place your tasks at a day and time so each one has its block.',
-          '“Copy unfinished” takes the tasks you still want to do into the next week.',
+          'Plan the week (in the menu, or Day → Week): see what’s coming, place your tactics’ blocks at a day and time, decide what you will do in each block and give your loose tasks a day.',
+          '“Pass open tasks” takes the tasks you still want to do into the next week; in the old week they count as ✗ Planning.',
           'Data: make a backup. If you like, export the week as a report.',
         ],
       },
       {
         title: 'Calendar, focus and habits',
         items: [
-          'Calendar: week view with hours and a month view. Click an empty slot to add an event (it can repeat every week) or place a task; click a block to move it or tick it.',
-          'Focus: 25 minutes of focus, then a 5-minute break (15 after every 4th). The timer keeps running on other screens. Stopping early saves the minutes done.',
+          'Calendar: week view with hours and a month view. Click an empty slot or “New” to add an event (it can repeat) or, with “Of the cycle”, a task or a block. Every event, task or block can have an area and its own colour, and “Show” hides or shows each goal and area.',
+          'Focus: pomodoros of focus and breaks (lengths in Options). The timer keeps running on other screens; you can switch task without stopping it and, in Chrome or Edge, open a floating window. Stopping early saves the minutes done.',
           'Habits (Tasks → Habits): small daily actions set up the Atomic Habits way (identity, a clear plan, a 2-minute version, a reward) and grouped by the 7 Habits of Highly Effective People. Never miss twice.',
           'Tactic schedules (Goals → a tactic → 🗓): give it days, a time and a duration, and its weekly tasks appear in the calendar by themselves.',
           'Your classes and exams: export them from Google Calendar, Outlook or your university as an .ics file and import it in Data.',
@@ -679,7 +679,7 @@ export const en = {
     taskSubjectHint: 'Its pomodoros count as study hours for this subject.',
     title: 'Focus',
     intro:
-      'Pick a task and work on it in pomodoros: 25 minutes of focus, then a short break. Every finished round adds its minutes to the task’s actual hours.',
+      'Pick a task and work on it in pomodoros: a stretch of focus, then a short break. Every finished round adds its minutes to the task’s actual hours.',
     task: 'Task',
     freeFocus: 'No task (free focus)',
     phase: { focus: 'Focus', short: 'Short break', long: 'Long break', ready: 'Ready' },
@@ -838,7 +838,7 @@ export const en = {
     newSubjectName: 'New subject',
     empty: 'No subjects yet. Add the subjects you are taking this term.',
     overall: 'Overall average',
-    goal: 'Goal',
+    goal: 'Target grade',
     hoursWeek: 'Study hours this week',
     range: { label: 'Show hours:', week: 'This week', cycle: 'This cycle', all: 'All time' },
     hoursIn: { week: 'Study hours this week', cycle: 'Study hours this cycle', all: 'Study hours in total' },
@@ -1041,7 +1041,7 @@ export const en = {
     confirmDelete: (text: string) => `Delete the reminder “${text}”?`,
   },
   inbox: {
-    title: 'Notes',
+    title: 'Quick notes',
     placeholder: 'Jot something down to do later…',
     add: 'Save',
     remove: 'Remove',
@@ -1094,10 +1094,6 @@ export const en = {
     cycleLeft: (d: number) => `${d} days until the end of the cycle`,
     noCycle: 'No active cycle: start one to see your week here.',
     // opening
-    modeTitle: 'Planned or reactive?',
-    modeHint: 'Is today planned, or are you reacting to what comes up?',
-    planned: 'Planned',
-    reactive: 'Reactive',
     reactiveTip: (n: number) => `${n} task(s) of this week aren’t in the calendar yet. Place them so today has a plan:`,
     placeThem: 'Open the calendar →',
     mustDoTitle: 'Today’s must-do',
@@ -1123,8 +1119,6 @@ export const en = {
       `${goal}: ${actual} so far, ${expected} expected by today (${target}/week)`,
     overdue: (n: number) => `${n} overdue task(s) this week`,
     habitsAtRisk: (names: string) => `Habits to not miss twice: ${names}`,
-    startDay: 'Start the day',
-    opened: (time: string) => `Day opened at ${time}.`,
     // closing
     todayTasks: 'Tasks for today',
     noTodayTasks: 'No tasks dated today.',
@@ -1136,8 +1130,6 @@ export const en = {
     scoreWeek: (pct: string) => `This week so far: ${pct} (target 85%)`,
     reflectionTitle: 'Reflection',
     reflectionPlaceholder: 'What went well? What got in the way?',
-    closeDay: 'Close the day',
-    closed: (time: string) => `Day closed at ${time}. Rest well!`,
     // Home + Tracking
     mustDoBanner: 'Must-do today',
     noMustDo: 'No must-do chosen yet: pick it in the Opening.',

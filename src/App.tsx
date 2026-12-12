@@ -7,6 +7,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
   BarChart3,
   CalendarDays,
+  CalendarRange,
   CheckSquare,
   Database,
   FolderKanban,
@@ -63,6 +64,7 @@ export default function App() {
     { to: '/day', label: t.nav.day, icon: Sun, main: true },
     { to: '/tasks', label: t.nav.tasks, icon: CheckSquare, main: true },
     { to: '/calendar', label: t.nav.calendar, icon: CalendarDays, main: true },
+    { to: '/plan', label: t.nav.plan, icon: CalendarRange },
     { to: '/students', label: t.nav.students, icon: GraduationCap, main: true },
     { to: '/projects', label: t.nav.projects, icon: FolderKanban },
     { to: '/focus', label: t.nav.focus, icon: Timer },
@@ -107,6 +109,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<HomeGate />} />
             <Route path="/day" element={<DayScreen />} />
+            <Route path="/plan" element={<Navigate to="/day?view=week" replace />} />
             <Route path="/tasks" element={<TasksScreen />} />
             <Route path="/calendar" element={<CalendarScreen />} />
             <Route path="/focus" element={<FocusScreen />} />
