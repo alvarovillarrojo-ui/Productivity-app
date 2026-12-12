@@ -122,7 +122,9 @@ font bundled, indigo accent, CSS variables at the top.
   class works, projects and other deadlines, filtered by range, type, subject
   and goal (`upcomingFilter` setting). There is no add-task box on Home.
 - **Colours** (logic/areas.ts): tasks and blocks take their goal's colour.
-  Events take their area's colour (`categories` table). The fixed areas are
+  Events take their area's colour (`categories` table), unless you give
+  the event its own colour (`custom_color`, the colour picker in every
+  event form; it wins over area and type, `resolveEventColor`). The fixed areas are
   Uni (also `class` events), Día a día, Viajes and **Deadlines** (all exams,
   quizzes, projects, group work, deliverables and `deadline` events; the old
   "Entregas" is renamed, the old "Exámenes" area is hidden and no longer

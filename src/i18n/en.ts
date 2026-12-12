@@ -634,6 +634,8 @@ export const en = {
     changeColors: 'Change goal colours →',
     color: 'Colour',
     autoColor: 'Automatic (grey)',
+    areaColor: 'Colour of its area',
+    colorHint: 'Pick a colour for this event only, or “A” to use the colour of its area.',
     importIcs: 'Import a calendar (.ics) →',
     more: (n: number) => `+${n} more`,
     // dialogs

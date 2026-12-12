@@ -228,6 +228,8 @@ export interface CalendarEvent {
   kind?: EventKind
   /** Its colour category (e.g. "Uni", "Gym"); its colour wins over `color`. */
   category_id?: string | null
+  /** Your own colour for this one event; wins over its area and its type. */
+  custom_color?: string | null
 
   created_at: string
   updated_at: string

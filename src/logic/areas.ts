@@ -38,10 +38,12 @@ export function areaColors(categories: EventCategory[]): Record<FixedArea, strin
 }
 
 /**
- * An event's colour: its area if it has one, else the colour you chose,
- * else by type (class → Uni, deadline → Deadlines). null = plain grey.
+ * An event's colour: its own colour if you gave it one, else its area,
+ * else the older chosen colour, else by type (class → Uni, deadline →
+ * Deadlines). null = plain grey.
  */
 export function resolveEventColor(event: CalendarEvent, categories: EventCategory[], areas = areaColors(categories)): string | null {
+  if (event.custom_color) return event.custom_color
   const category = event.category_id ? categories.find((c) => c.id === event.category_id) : undefined
   if (category) return category.color
   if (event.color) return event.color

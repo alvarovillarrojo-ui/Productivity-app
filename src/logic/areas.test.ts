@@ -18,6 +18,12 @@ describe('calendar colours', () => {
     expect(resolveEventColor(event({ kind: 'deadline' }), cats)).toBe('#ffaa00')
     expect(resolveEventColor(event({ kind: 'other' }), cats)).toBeNull()
   })
+  it("an event's own colour wins over everything", () => {
+    const cats = [uni, gym, deadlines]
+    expect(resolveEventColor(event({ category_id: 'c-gym', custom_color: '#abcdef' }), cats)).toBe('#abcdef')
+    expect(resolveEventColor(event({ kind: 'deadline', custom_color: '#abcdef' }), cats)).toBe('#abcdef')
+    expect(resolveEventColor(event({ category_id: 'c-gym', custom_color: null }), cats)).toBe('#00aa00')
+  })
   it('uses the default colours when an area is missing (e.g. after restoring an old backup)', () => {
     expect(areaColors([])).toEqual(AREA_DEFAULT_COLORS)
     expect(resolveEventColor(event({ kind: 'class' }), [])).toBe(AREA_DEFAULT_COLORS.uni)

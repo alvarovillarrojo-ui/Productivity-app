@@ -632,6 +632,8 @@ export const es: Dict = {
     changeColors: 'Cambiar colores de objetivos →',
     color: 'Color',
     autoColor: 'Automático (gris)',
+    areaColor: 'Color de su área',
+    colorHint: 'Elige un color solo para este evento, o «A» para usar el color de su área.',
     importIcs: 'Importar un calendario (.ics) →',
     more: (n: number) => `+${n} más`,
     newAt: (when: string) => `Nuevo · ${when}`,

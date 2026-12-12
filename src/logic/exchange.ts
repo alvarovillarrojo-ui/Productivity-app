@@ -852,7 +852,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   routines: { id: 'id', title: 'text', tactic_id: 'textNull', weekday: 'numNull', start_time: 'timeNull', planned_hours: 'numNull', every: 'repeatEveryOptional', month_day: 'numOptional', start_week: 'textOptional', active: 'bool', created_at: 'text' },
   events: {
     id: 'id', title: 'text', date: 'date', start_time: 'timeNull', end_time: 'timeNull',
-    repeat_weekly: 'bool', repeat_until: 'dateNull', repeat_every: 'repeatEveryOptional', notes: 'text', ics_uid: 'textOptional', color: 'colorOptional', kind: 'eventKindOptional', category_id: 'textOptional', created_at: 'text', updated_at: 'text',
+    repeat_weekly: 'bool', repeat_until: 'dateNull', repeat_every: 'repeatEveryOptional', notes: 'text', ics_uid: 'textOptional', color: 'colorOptional', kind: 'eventKindOptional', category_id: 'textOptional', custom_color: 'colorOptional', created_at: 'text', updated_at: 'text',
   },
 }
 

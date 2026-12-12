@@ -23,7 +23,7 @@ import SubjectSelect, { SubjectTag } from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
-import { areaColors, groupOfItem, isPickableArea, type CalendarGroup } from '../logic/areas'
+import { areaColors, groupOfItem, isPickableArea, resolveEventColor, type CalendarGroup } from '../logic/areas'
 import { useLive } from '../data/useLive'
 import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
@@ -940,12 +940,18 @@ function EventDialog({
           </div>
         </div>
       )}
-      {!f.category_id && (
-        <div className="field">
-          <span>{c.color}</span>
-          <ColorPicker value={f.color ?? null} auto={EVENT_COLOR} label={c.color} autoLabel={c.autoColor} onChange={(color) => set({ color })} />
-        </div>
-      )}
+      {/* Every event can have its own colour; "A" = the colour of its area or type. */}
+      <div className="field">
+        <span>{c.color}</span>
+        <ColorPicker
+          value={f.custom_color ?? null}
+          auto={resolveEventColor({ ...(f as CalendarEvent), custom_color: null }, categories) ?? EVENT_COLOR}
+          label={c.color}
+          autoLabel={f.category_id || f.kind === 'class' || f.kind === 'deadline' ? c.areaColor : c.autoColor}
+          onChange={(custom_color) => set({ custom_color })}
+        />
+        <span className="muted small-text">{c.colorHint}</span>
+      </div>
       {error && <p className="bad">{error}</p>}
       <div className="row spread">
         <div className="row">
