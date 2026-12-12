@@ -98,6 +98,24 @@ export default function FocusScreen() {
       examId: taskId ? null : freeTarget.exam_id,
     })
   }
+  // The task left when switching during a pomodoro (to offer "mark it done").
+  const [switched, setSwitched] = useState<{ taskId: string | null; title: string; minutes: number } | null>(null)
+  const switchTo = async (v: string | null) => {
+    if (!state) return
+    const old = state.taskId
+    const oldTitle = (old ? weekTasks.find((x) => x.id === old)?.title : state.label) ?? f.freeFocus
+    const event = v?.startsWith('ev:') ? todayEvents.find((i) => i.event!.id === v.slice(3))?.event : undefined
+    const nextTask = v && !v.startsWith('ev:') ? v : null
+    const minutes = await repo.switchFocusTask(Date.now(), nextTask, {
+      label: event?.title ?? null,
+      subjectId: event ? subjectOfEvent(event.id) : nextTask ? null : freeSubject,
+      topicId: null,
+      examId: null,
+    })
+    setChosen(v)
+    const stillOpen = old ? weekTasks.find((x) => x.id === old)?.status === 'todo' : false
+    setSwitched(minutes > 0 || stillOpen ? { taskId: stillOpen ? old : null, title: oldTitle, minutes } : null)
+  }
   const stop = async (save: boolean) => {
     const saved = await repo.stopFocus(Date.now(), save)
     setMessage(save ? f.saved(saved) : f.discarded)
@@ -136,9 +154,10 @@ export default function FocusScreen() {
         <span>{f.task}</span>
         <select
           value={pickedEvent ? `ev:${pickedEvent}` : (taskId ?? '')}
-          disabled={!between}
           onChange={(e) => {
             const v = e.target.value || null
+            // During a pomodoro: change task without stopping the clock.
+            if (!between) return void switchTo(v)
             setChosen(v)
             // An exam event of a subject: count the focus for that subject.
             if (v?.startsWith('ev:')) {
@@ -169,6 +188,23 @@ export default function FocusScreen() {
           )}
         </select>
       </label>
+      {!between && <p className="muted small-text" style={{ margin: 0 }}>{f.switchHint}</p>}
+      {switched && (
+        <div className="note row spread">
+          <span>{f.switched(switched.minutes, switched.title)}</span>
+          {switched.taskId && (
+            <button
+              className="btn"
+              onClick={async () => {
+                await repo.setTaskStatus(switched.taskId!, 'done')
+                setSwitched(null)
+              }}
+            >
+              ✓ {f.markItDone}
+            </button>
+          )}
+        </div>
+      )}
       {task && (
         <div className="row">
           <label className="field">

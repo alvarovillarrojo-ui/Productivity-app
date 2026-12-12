@@ -8,6 +8,7 @@ import {
   remainingMs,
   resume,
   startFocus,
+  switchTask,
 } from './focus'
 
 const MIN = 60_000
@@ -19,6 +20,23 @@ describe('pomodoro timer', () => {
     expect(s).toMatchObject({ taskId: 'task1', phase: 'focus', round: 0 })
     expect(remainingMs(s, T0 + 5 * MIN)).toBe(20 * MIN)
     expect(focusMinutesDone(s, S, T0 + 12.5 * MIN)).toBe(12)
+  })
+
+  it('switching task mid-round: the old task keeps the minutes done, the last one gets the rest', () => {
+    const s = startFocus(null, 'a', S, T0)
+    const first = switchTask(s, 'b', {}, S, T0 + 10.4 * MIN)
+    expect([first.minutes, first.startedAt]).toEqual([10, s.startedAt])
+    expect(first.state).toMatchObject({ taskId: 'b', recordedMs: 10 * MIN, startedAt: new Date(T0 + 10.4 * MIN).toISOString() })
+    expect(remainingMs(first.state, T0 + 10.4 * MIN)).toBe(remainingMs(s, T0 + 10.4 * MIN)) // the clock goes on
+    expect(focusMinutesDone(first.state, S, T0 + 15 * MIN)).toBe(5) // only b's minutes
+    const second = switchTask(first.state, null, { label: 'Reading', subjectId: 'sub' }, S, T0 + 18 * MIN)
+    expect(second.minutes).toBe(8)
+    expect(second.state).toMatchObject({ taskId: null, label: 'Reading', subjectId: 'sub' })
+    const { record, state } = finishPhase(second.state, S, T0 + 25 * MIN)
+    expect(record).toBe(7) // 10 + 8 + 7 = 25
+    expect(state).toMatchObject({ recordedMs: 0, finished: { taskId: null, minutes: 7 } })
+    // In a break only the task changes.
+    expect(switchTask(state, 'c', {}, S, T0 + 26 * MIN)).toMatchObject({ minutes: 0, state: { taskId: 'c', phase: 'short' } })
   })
 
   it('pausing freezes the time left; resuming continues from there', () => {

@@ -5,6 +5,11 @@
 // Cycle: focus (25 min) → short break (5) → focus → … every 4th break is a
 // long break (15). A finished focus adds its minutes to the task's actual
 // hours; stopping early saves the minutes done so far.
+//
+// SWITCHING TASK without stopping (switchTask): the minutes done so far in
+// the round go to the old task (a session, not "completed"), and the clock
+// goes on with the new one. `recordedMs` remembers what this round already
+// saved, so at the end the last task gets only the rest (25 = 10 + 15).
 
 export interface FocusSettings {
   focus: number
@@ -40,6 +45,8 @@ export interface FocusState {
   /** …and the topic or exam/project within it. */
   topicId?: string | null
   examId?: string | null
+  /** Focus time of this round already saved for earlier tasks (task switches); missing = 0. */
+  recordedMs?: number
   /** Set right after a focus round ends: asks "mark the task done?". */
   finished: { taskId: string | null; minutes: number } | null
 }
@@ -87,10 +94,46 @@ export function resume(s: FocusState, now: number): FocusState {
   return { ...s, endsAt: now + s.remainingMs, remainingMs: null }
 }
 
-/** Whole minutes of focus done so far in the current focus round. */
+/** Whole minutes of focus done so far in the current focus round (on the current task). */
 export function focusMinutesDone(s: FocusState, settings: FocusSettings, now: number): number {
   if (s.phase !== 'focus') return 0
-  return Math.floor((settings.focus * MIN - remainingMs(s, now)) / MIN)
+  return Math.max(0, Math.floor((settings.focus * MIN - remainingMs(s, now) - (s.recordedMs ?? 0)) / MIN))
+}
+
+/** What a free focus is for (no task). */
+export type FocusTarget = Pick<FocusState, 'label' | 'subjectId' | 'topicId' | 'examId'>
+
+/**
+ * Switches to another task (or a free focus) without stopping the clock.
+ * In a focus round, the minutes done so far go to the old task (`minutes`,
+ * from `startedAt`; 0 = nothing to save) and the new task starts counting
+ * now. In a break or between rounds, only the task changes.
+ */
+export function switchTask(
+  s: FocusState,
+  taskId: string | null,
+  target: FocusTarget,
+  settings: FocusSettings,
+  now: number,
+): { state: FocusState; minutes: number; startedAt: string | null } {
+  const free = taskId === null
+  const next = {
+    ...s,
+    taskId,
+    label: free ? (target.label ?? null) : null,
+    subjectId: free ? (target.subjectId ?? null) : null,
+    topicId: free ? (target.topicId ?? null) : null,
+    examId: free ? (target.examId ?? null) : null,
+    finished: null,
+  }
+  if (s.phase !== 'focus') return { state: next, minutes: 0, startedAt: null }
+  const elapsed = settings.focus * MIN - remainingMs(s, now)
+  const minutes = Math.max(0, Math.round((elapsed - (s.recordedMs ?? 0)) / MIN))
+  return {
+    state: { ...next, startedAt: new Date(now).toISOString(), recordedMs: (s.recordedMs ?? 0) + minutes * MIN },
+    minutes,
+    startedAt: s.startedAt,
+  }
 }
 
 /**
@@ -103,6 +146,8 @@ export function finishPhase(s: FocusState, settings: FocusSettings, now: number)
   if (s.phase === 'focus') {
     const round = s.round + 1
     const phase = round % settings.longEvery === 0 ? 'long' : 'short'
+    // After task switches, the last task gets only what is left of the round.
+    const record = Math.max(0, settings.focus - Math.round((s.recordedMs ?? 0) / MIN))
     return {
       state: {
         ...s,
@@ -110,9 +155,10 @@ export function finishPhase(s: FocusState, settings: FocusSettings, now: number)
         round,
         endsAt: now + phaseMinutes(phase, settings) * MIN,
         remainingMs: null,
-        finished: { taskId: s.taskId, minutes: settings.focus },
+        recordedMs: 0,
+        finished: { taskId: s.taskId, minutes: record },
       },
-      record: settings.focus,
+      record,
     }
   }
   // A break ended: the next focus round starts by itself, or waits for Start.

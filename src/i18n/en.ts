@@ -707,8 +707,11 @@ export const en = {
     longEvery: 'Long break every … rounds',
     open: (title: string) => `Focus on “${title}”`,
     badge: (clock: string, phase: string) => `⏱ ${clock} · ${phase}`,
+    switchHint: 'You can change task without stopping the clock: the minutes done stay with the previous one.',
+    switched: (min: number, title: string) => `${min} min saved on “${title}”. Going on with the new task.`,
+    markItDone: 'Mark it done',
     floatOpen: 'Floating window',
-    floatHint: 'A mini timer always on top, even when you switch program or tab.',
+    floatHint: 'A notch with the clock, always on top even when you switch program. Put it at the top of the screen; hover it to see the subject and the task.',
     floatIdle: 'No pomodoro running',
   },
 

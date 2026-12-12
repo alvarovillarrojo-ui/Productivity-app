@@ -11,7 +11,7 @@ import { nameKey, type ImportPlan, type PlanTactic } from '../logic/exchange'
 import { planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
-import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState } from '../logic/focus'
+import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
 import { addDays, todayISO, weekStart } from '../logic/weeks'
 import { DEFAULT_PHASE_NAMES, makePhases, topicStatus, keepPhases } from '../logic/examPlan'
 import { mergePhases, topicChanges, topicIdsOf } from '../logic/subjectsImport'
@@ -370,6 +370,11 @@ export async function saveWeekReview(cycleId: string, week: number, changes: Par
  * from done, that automatic value is removed again. A ½ (minimum version)
  * copies nothing: fill in its real hours if you want them counted.
  */
+/** One task (undefined if it doesn't exist). */
+export async function getTask(id: string): Promise<Task | undefined> {
+  return db.tasks.get(id)
+}
+
 export async function setTaskStatus(id: string, status: TaskStatus): Promise<void> {
   const task = await db.tasks.get(id)
   if (!task) return
@@ -655,6 +660,22 @@ export async function focusTick(nowMs: number): Promise<FocusState['phase'] | nu
     if (record !== null && state.startedAt) await saveFocusInTx(state.taskId, record, state.startedAt, true, state)
     await setFocusState(next)
     return state.phase
+  })
+}
+
+/**
+ * Changes task without stopping the pomodoro: saves the minutes done so far
+ * for the old task (see switchTask) and goes on with the new one. Returns
+ * the minutes saved for the old task.
+ */
+export async function switchFocusTask(nowMs: number, taskId: string | null, target: FocusTarget = {}): Promise<number> {
+  return db.transaction('rw', db.settings, db.focus_sessions, db.tasks, async () => {
+    const state = await getFocusState()
+    if (!state) return 0
+    const { state: next, minutes, startedAt } = switchTask(state, taskId, target, await getFocusSettings(), nowMs)
+    if (minutes > 0 && startedAt) await saveFocusInTx(state.taskId, minutes, startedAt, false, state)
+    await setFocusState(next)
+    return minutes
   })
 }
 

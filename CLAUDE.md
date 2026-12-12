@@ -162,10 +162,17 @@ font bundled, indigo accent, CSS variables at the top.
   - Exams and their extra dates have `duration_hours` (typed in minutes in
     the exams table, empty = 60 min; `examEndTime`).
 - **Focus screen:** the "Mostrar" filter sits above the task picker.
-  **Floating timer** (components/FloatingTimer.tsx, Document
-  Picture-in-Picture, Chrome/Edge on a computer only): "Ventana flotante"
-  opens a mini window always on top with the sidebar badge + pause/resume;
-  `FloatingTimerHost` is mounted in App so it works on any screen.
+  **Floating notch** (components/FloatingTimer.tsx, Document
+  Picture-in-Picture, Chrome/Edge on a computer only; inside the app the
+  sidebar badge stays as it is, decided with the owner): "Ventana flotante"
+  opens a small dark window always on top (the owner puts it at the top of
+  the screen) with the clock; mouse over shows phase · subject, the task and
+  pause/resume. `FloatingTimerHost` is mounted in App.
+  **Switching task mid-pomodoro** (`switchTask` in logic/focus.ts,
+  `repo.switchFocusTask`): picking another task while it runs saves the
+  minutes so far on the old task (a not-completed session) and the clock
+  goes on; `recordedMs` makes the last task get only the rest of the round
+  (10 + 15 = 25). The screen offers "Marcarla como hecha" for the old one.
 - **Colours:** `PICKER_COLORS` (components/colors.ts) has 31 colours, and
   `ColorPicker` adds "Otro color…" (native colour input, any #rrggbb).
 - **Task notes** show under the title (`TaskNotes`: 2 lines, tap to edit

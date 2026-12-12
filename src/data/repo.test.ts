@@ -506,6 +506,18 @@ describe('focus (pomodoro)', () => {
     expect(await repo.listFocusSessions('2026-01-01')).toHaveLength(1) // nothing new recorded yet
   })
 
+  it('switching task mid-round saves the minutes of each task, one pomodoro in all', async () => {
+    const { cycle } = await seed()
+    const a = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'A' })
+    const b = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'B' })
+    await repo.setFocusState(startFocus(null, a.id, S, T0))
+    expect(await repo.switchFocusTask(T0 + 10 * MIN, b.id)).toBe(10)
+    expect(await repo.focusTick(T0 + 25 * MIN)).toBe('focus')
+    const sessions = await repo.listFocusSessions('2026-01-01')
+    expect(sessions.map((x) => [x.task_title, x.minutes, x.completed])).toEqual([['A', 10, false], ['B', 15, true]])
+    expect([(await db.tasks.get(a.id))?.actual_hours, (await db.tasks.get(b.id))?.actual_hours]).toEqual([0.17, 0.25])
+  })
+
   it('stopping early saves the whole minutes done, or nothing when discarded', async () => {
     const { cycle } = await seed()
     const task = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Read' })

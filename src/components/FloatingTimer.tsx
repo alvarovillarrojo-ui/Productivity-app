@@ -1,9 +1,12 @@
-// A mini timer in its own small window that stays on top of everything,
-// even other programs (Document Picture-in-Picture: Chrome and Edge on a
-// computer). It shows the same "⏱ 12:34 · Focus" as the sidebar badge, with
-// pause / resume. Opened from the Focus screen; FloatingTimerHost is always
-// mounted (App), so the window keeps working on any screen.
+// A "notch": a small dark window that stays on top of everything, even
+// other programs (Document Picture-in-Picture: Chrome and Edge on a
+// computer). You place it at the top of the screen. It shows the clock;
+// with the mouse over it, it also shows the phase, the subject and the task,
+// and pause / resume. Opened from the Focus screen; FloatingTimerHost is
+// always mounted (App), so the window keeps working on any screen.
 import { useSyncExternalStore } from 'react'
+import type { Subject } from '../data/types'
+import { useLive, useLiveMaybe } from '../data/useLive'
 import { createPortal } from 'react-dom'
 import * as repo from '../data/repo'
 import { useI18n } from '../i18n'
@@ -33,7 +36,7 @@ export async function openFloatingTimer(): Promise<void> {
   const api = pipApi()
   if (!api) return
   if (floating) return floating.focus()
-  const win = await api.requestWindow({ width: 260, height: 96 })
+  const win = await api.requestWindow({ width: 320, height: 86 })
   // The app's styles, so the badge looks the same.
   for (const sheet of [...document.styleSheets]) {
     try {
@@ -70,18 +73,40 @@ function MiniTimer() {
   const f = t.focus
   const now = useNow()
   const state = useFocusState()
-  if (state === null || state.phase === 'ready') return <div className="floating-timer muted">⏱ {f.floatIdle}</div>
+  const taskId = state?.taskId ?? null
+  const task = useLiveMaybe(() => (taskId ? repo.getTask(taskId) : Promise.resolve(undefined)), [taskId])
+  const subjects = useLive(repo.listSubjects, [], [] as Subject[])
+  if (state === null || state.phase === 'ready') {
+    return (
+      <div className="notch">
+        <span className="notch-clock idle">⏱</span>
+        <span className="notch-details">{f.floatIdle}</span>
+      </div>
+    )
+  }
   const paused = isPaused(state)
+  const subjectId = task ? (task.subject_id ?? null) : (state.subjectId ?? null)
+  const subject = subjects.find((x) => x.id === subjectId)?.name
+  const what = task?.title ?? state.label ?? f.freeFocus
   return (
-    <div className="floating-timer">
-      <span className={`focus-badge ${state.phase}${state.endsAt === null ? ' paused' : ''}`}>{f.badge(formatClock(remainingMs(state, now)), f.phase[state.phase])}</span>
+    <div className={`notch ${state.phase}${paused ? ' paused' : ''}`}>
+      <span className="notch-clock">
+        {paused ? '⏸' : '⏱'} {formatClock(remainingMs(state, now))}
+      </span>
+      <span className="notch-details">
+        <span className="notch-phase">
+          {f.phase[state.phase]}
+          {subject ? ` · ${subject}` : ''}
+        </span>
+        <span className="notch-task">{what}</span>
+      </span>
       {state.phase === 'focus' && isRunning(state) && (
-        <button className="btn" aria-label={f.pause} title={f.pause} onClick={() => repo.setFocusState(pause(state, Date.now()))}>
+        <button className="notch-btn" aria-label={f.pause} title={f.pause} onClick={() => repo.setFocusState(pause(state, Date.now()))}>
           ⏸
         </button>
       )}
       {paused && (
-        <button className="btn primary" aria-label={f.resume} title={f.resume} onClick={() => repo.setFocusState(resume(state, Date.now()))}>
+        <button className="notch-btn" aria-label={f.resume} title={f.resume} onClick={() => repo.setFocusState(resume(state, Date.now()))}>
           ▶
         </button>
       )}

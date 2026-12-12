@@ -704,8 +704,11 @@ export const es: Dict = {
     longEvery: 'Descanso largo cada … rondas',
     open: (title: string) => `Enfocarse en «${title}»`,
     badge: (clock: string, phase: string) => `⏱ ${clock} · ${phase}`,
+    switchHint: 'Puedes cambiar de tarea sin parar el reloj: los minutos hechos se quedan en la anterior.',
+    switched: (min: number, title: string) => `${min} min guardados en «${title}». Sigues con la nueva tarea.`,
+    markItDone: 'Marcarla como hecha',
     floatOpen: 'Ventana flotante',
-    floatHint: 'Un mini temporizador siempre encima, aunque cambies de programa o de pestaña.',
+    floatHint: 'Una muesca con el reloj, siempre encima aunque cambies de programa. Ponla arriba de la pantalla; al pasar el ratón ves la asignatura y la tarea.',
     floatIdle: 'Sin pomodoro en marcha',
   },
 
