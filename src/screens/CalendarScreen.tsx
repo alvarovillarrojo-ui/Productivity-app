@@ -6,7 +6,7 @@
 //     block). Blocks are coloured by goal; done tasks are faded with a ✓.
 // Click an empty slot to add an event or place a task there; click a block to
 // change it. The address remembers the view: #/calendar?view=month&date=…
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
@@ -821,6 +821,16 @@ function EventDialog({
       kind: 'other',
     },
   )
+  // Start from the stored event, not the copy the calendar draws (its colour
+  // is the final on-screen one): saving that froze the colour for good.
+  useEffect(() => {
+    if (!event) return
+    let alive = true
+    void repo.getEvent(event.id).then((stored) => alive && stored && setF(stored))
+    return () => {
+      alive = false
+    }
+  }, [event?.id])
   const [error, setError] = useState('')
   const set = (patch: Partial<repo.NewEvent>) => setF({ ...f, ...patch })
   const allDay = f.start_time === null
@@ -948,7 +958,7 @@ function EventDialog({
                   type="button"
                   className={on ? 'chip on' : 'chip'}
                   aria-pressed={on}
-                  onClick={() => set(cat ? { category_id: cat.id, color: cat.color } : { category_id: null })}
+                  onClick={() => set({ category_id: cat?.id ?? null })}
                 >
                   {cat && <span className="dot-color" style={{ background: cat.color }} />}
                   {cat ? cat.name : c.noCategory}

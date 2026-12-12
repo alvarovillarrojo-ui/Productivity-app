@@ -227,6 +227,8 @@ export interface ExamRow {
   hoursLeft: number
   /** Topics covered that have no estimate (so hours left is too low). */
   missingEstimates: number
+  /** The exam has no topics yet: it can't be "done" (amber until you add them). */
+  noTopics: boolean
   /** Real hours available from today to its ready date (with the margin). */
   available: number
   /** Progress of its topics by phases, 0–1 (null = no topics). */
@@ -265,7 +267,7 @@ export function examPlan({ exams, subjects, topics, period, factor, today }: Exa
     const covered = examTopics(exam, topics)
     const progress = covered.length ? covered.reduce((s, t) => s + topicDone(t, ph(t)), 0) / covered.length : null
     const openWeak = covered.reduce((s, t) => s + openWeakPoints(t), 0)
-    const base = { exam, ready, daysToReady: daysBetween(today, ready), progress, openWeak }
+    const base = { exam, ready, daysToReady: daysBetween(today, ready), progress, openWeak, noTopics: covered.length === 0 }
     if (exam.date < today) {
       rows.push({ ...base, hoursLeft: 0, missingEstimates: 0, available: 0, cumLeft, cumAvailable, ratio: null, light: 'past', short: 0 })
       continue
@@ -286,7 +288,7 @@ export function examPlan({ exams, subjects, topics, period, factor, today }: Exa
     // Hours from today to this ready date: shared by this exam and every earlier one.
     cumAvailable = available
     const ratio = cumLeft > 0 ? cumAvailable / cumLeft : null
-    const light: Light = ratio === null ? (missingEstimates ? 'amber' : 'done') : ratio >= GREEN_RATIO ? 'green' : ratio >= 1 ? 'amber' : 'red'
+    const light: Light = ratio === null ? (missingEstimates || covered.length === 0 ? 'amber' : 'done') : ratio >= GREEN_RATIO ? 'green' : ratio >= 1 ? 'amber' : 'red'
     rows.push({ ...base, hoursLeft, missingEstimates, available, cumLeft, cumAvailable, ratio, light, short: light === 'red' ? round1(cumLeft - cumAvailable) : 0 })
   }
   return rows

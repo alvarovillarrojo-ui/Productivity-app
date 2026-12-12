@@ -18,7 +18,7 @@
 import type { ExamRow, Light, Margin } from './examPlan'
 import type { Subject } from '../data/types'
 import type { Dict } from '../i18n/en'
-import { EXAM_KINDS, HABIT_CATEGORIES, MISS_CAUSES, type ExamKind, type MissCause, type AllData, type Cycle, type Goal, type HabitCategory, type ISODate, type Tactic, type Task, type TaskStatus } from '../data/types'
+import { EXAM_KINDS, HABIT_CATEGORIES, MISS_CAUSES, type ExamKind, type MissCause, type AllData, type SettingKey, type SettingValues, type Cycle, type Goal, type HabitCategory, type ISODate, type Tactic, type Task, type TaskStatus } from '../data/types'
 import {
   formatHours,
   formatPct,
@@ -786,10 +786,50 @@ export interface BackupFile {
   app: string
   exported_at: string
   data: AllData
+  /** Your settings (exam period, pomodoro, calendar hours…). Older backups: none. */
+  settings?: BackupSettings
 }
 
-export function buildBackup(data: AllData, exportedAt: string): BackupFile {
-  return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data }
+/**
+ * The settings a backup carries, and the JSON type each must have. Device
+ * things (backup folder, last backup, the running timer, wizard draft) stay out.
+ */
+const BACKUP_SETTING_TYPES = {
+  focusSettings: 'object',
+  focusSound: 'object',
+  dayWindow: 'object',
+  gradeGoal: 'number',
+  calendarHidden: 'array',
+  worksRange: 'numberOrNull',
+  studyRange: 'string',
+  calendarHours: 'object',
+  examPeriod: 'object',
+  upcomingFilter: 'object',
+} as const satisfies Partial<Record<SettingKey, string>>
+export type BackupSettingKey = keyof typeof BACKUP_SETTING_TYPES
+export const BACKUP_SETTING_KEYS = Object.keys(BACKUP_SETTING_TYPES) as BackupSettingKey[]
+export type BackupSettings = Partial<Pick<SettingValues, BackupSettingKey>>
+
+export function buildBackup(data: AllData, exportedAt: string, settings?: BackupSettings): BackupFile {
+  return { schema_version: SCHEMA_VERSION, kind: 'backup', app: APP_ID, exported_at: exportedAt, data, ...(settings ? { settings } : {}) }
+}
+
+/** The settings of a backup file, keeping only known keys of the right type. */
+function readBackupSettings(raw: unknown): BackupSettings {
+  if (!isObj(raw)) return {}
+  const out: Obj = {}
+  for (const key of BACKUP_SETTING_KEYS) {
+    const v = raw[key]
+    const type = BACKUP_SETTING_TYPES[key]
+    const ok =
+      type === 'object' ? isObj(v)
+      : type === 'array' ? Array.isArray(v)
+      : type === 'number' ? typeof v === 'number' && Number.isFinite(v)
+      : type === 'numberOrNull' ? v === null || (typeof v === 'number' && Number.isFinite(v))
+      : typeof v === 'string'
+    if (ok) out[key] = v
+  }
+  return out as BackupSettings
 }
 
 type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional' | 'numMapOptional' | 'textMapOptional'
@@ -932,7 +972,7 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
  * every link (goal → cycle, tactic → goal, task → cycle/tactic) must point to
  * a record that is in the file.
  */
-export function parseBackup(input: unknown): { issues: DataIssue[]; data: AllData | null; exportedAt: string | null } {
+export function parseBackup(input: unknown): { issues: DataIssue[]; data: AllData | null; exportedAt: string | null; settings?: BackupSettings } {
   const fail = (issues: DataIssue[]) => ({ issues, data: null, exportedAt: null })
   if (!isObj(input)) return fail([{ code: 'notObject' }])
   if (isSubjectsFile(input)) return fail([{ code: 'subjectsFile' }])
@@ -1013,6 +1053,7 @@ export function parseBackup(input: unknown): { issues: DataIssue[]; data: AllDat
       reminders: data.reminders.map((x) => pick(x, 'reminders')),
     },
     exportedAt: typeof input.exported_at === 'string' ? input.exported_at : null,
+    settings: readBackupSettings(input.settings),
   }
 }
 

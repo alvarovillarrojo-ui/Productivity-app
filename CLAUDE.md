@@ -57,6 +57,10 @@ TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivit
     still load.
   - Add every new field and table to the backup checks: `FIELDS` and
     `OPTIONAL_TABLES` in `src/logic/exchange.ts`.
+  - Backups also carry the user's settings (`BACKUP_SETTING_TYPES` in
+    exchange.ts; `repo.exportSettings` / `restoreSettings`). A new setting
+    that is the user's (not device-only) goes there too. The Backup card is
+    always shown, even with no cycle.
 - **Logic:** pure logic lives in `src/logic/*.ts` with Vitest tests (~235).
   Keep calculations there, not in screens.
 - **Editing files by script:** in Node, use `s.replace(a, () => b)`, because a
@@ -89,7 +93,8 @@ font bundled, indigo accent, CSS variables at the top.
 - **Blocks vs tasks:**
   - Items created automatically from tactics are **blocks** (`kind: 'block'`).
     They live in the calendar and are marked ✓ ½ ✗ **only in Day → Closing**
-    (today's, earlier unmarked ones, and those without a fixed day).
+    (today's, earlier unmarked ones of this week, those without a fixed day,
+    and last week's still unmarked ones).
   - **Tasks** (`kind: 'todo'`) are things to do, tickable anywhere.
   - Older items are recognised as blocks by their title (`isBlock`).
 - **Repeating tasks** (Tasks → "Se repiten", `routines` table): each active

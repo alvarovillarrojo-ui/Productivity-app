@@ -280,6 +280,8 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const blocksToday = list.filter(block)
   const blocksEarlier = weekTasks.filter((x) => block(x) && x.status === 'todo' && x.planned_date !== null && x.planned_date < today)
   // Blocks without a day (e.g. "Run 3× per week"): marked here too, any day.
+  // Blocks of LAST week still unmarked (e.g. Sunday's closing was skipped): marked here too.
+  const blocksLastWeek = tasks.filter((x) => block(x) && x.week_number === week - 1 && x.status === 'todo')
   const blocksNoDay = weekTasks.filter((x) => block(x) && x.planned_date === null && (x.status === 'todo' || x.updated_at.slice(0, 10) === today))
   // Tasks inside a block are shown (and ticked) under it, not again on their own.
   const blockIds = new Set(tasks.filter(block).map((x) => x.id))
@@ -329,6 +331,19 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             <summary className="small-text">{t.blocks.noDay(blocksNoDay.filter((x) => x.status === 'todo').length)}</summary>
             <ul className="task-list">
               {blocksNoDay.map((x) => (
+                <Fragment key={x.id}>
+                  <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
+                  {inBlock(x)}
+                </Fragment>
+              ))}
+            </ul>
+          </details>
+        )}
+        {blocksLastWeek.length > 0 && (
+          <details className="other-open" open>
+            <summary className="small-text warn">{t.blocks.lastWeek(blocksLastWeek.length)}</summary>
+            <ul className="task-list">
+              {blocksLastWeek.map((x) => (
                 <Fragment key={x.id}>
                   <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
                   {inBlock(x)}

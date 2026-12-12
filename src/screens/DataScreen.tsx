@@ -24,6 +24,7 @@ import {
   parseJson,
   weekReportFileName,
   weekReportMarkdown,
+  type BackupSettings,
   type DataIssue,
   type ImportPlan,
   type ImportTarget,
@@ -59,11 +60,10 @@ export default function DataScreen() {
     <section className="stack data">
       <h1>{t.data.title}</h1>
       <p className="muted">{t.data.intro}</p>
-      {cycle && (
-        <div id="backup" className={highlight('backup')}>
-          <BackupSection />
-        </div>
-      )}
+      {/* Always here: also for someone using only Studies, Projects or the Calendar. */}
+      <div id="backup" className={highlight('backup')}>
+        <BackupSection />
+      </div>
       {cycle && (
         <div id="export" className={highlight('export')}>
           <ExportSection cycle={cycle} />
@@ -129,7 +129,7 @@ function BackupSection() {
     try {
       const now = new Date()
       const name = backupFileName(todayISO(now))
-      const text = JSON.stringify(buildBackup(await repo.exportAll(), now.toISOString()), null, 2)
+      const text = JSON.stringify(buildBackup(await repo.exportAll(), now.toISOString(), await repo.exportSettings()), null, 2)
       if (mode === 'download' || !folderSupported) {
         downloadFile(name, text, 'application/json')
         setMessage(b.downloaded(name))
@@ -778,7 +778,7 @@ function IcsSection() {
 function RestoreSection() {
   const { t, locale } = useI18n()
   const m = t.data.restore
-  const [checked, setChecked] = useState<{ issues: DataIssue[]; data: AllData | null; exportedAt: string | null } | null>(
+  const [checked, setChecked] = useState<{ issues: DataIssue[]; data: AllData | null; exportedAt: string | null; settings?: BackupSettings } | null>(
     null,
   )
   const [done, setDone] = useState(false)
@@ -794,6 +794,7 @@ function RestoreSection() {
   const restore = async () => {
     if (!checked?.data || !confirm(m.confirm)) return
     await repo.replaceAll(checked.data)
+    if (checked.settings) await repo.restoreSettings(checked.settings)
     setChecked(null)
     setDone(true)
   }

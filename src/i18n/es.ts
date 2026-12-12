@@ -300,7 +300,7 @@ export const es: Dict = {
     intro: 'Todo se queda en este dispositivo. Haz copias de seguridad a menudo; exporta una semana para revisarla o compartirla.',
     backup: {
       title: 'Copia de seguridad',
-      hint: 'Un archivo con todos tus ciclos, objetivos, tácticas y tareas. Guárdalo en un sitio seguro, p. ej. una carpeta sincronizada con la nube.',
+      hint: 'Un archivo con todo: ciclos, tareas, calendario, estudios, proyectos, hábitos, enfoque y tus ajustes (periodo de exámenes, pomodoro, horas del calendario…). Guárdalo en un sitio seguro, p. ej. una carpeta sincronizada con la nube.',
       last: (when: string) => `Última copia: ${when}.`,
       never: 'Aún no hay copia de seguridad.',
       now: 'Hacer copia ahora',
@@ -745,6 +745,7 @@ export const es: Dict = {
       weak: 'Flojos',
       light: { green: 'Bien', amber: 'Justo', red: 'No llegas', done: 'Hecho', past: 'Pasado' },
       noEstimates: (n: number) => `${n} tema(s) sin horas estimadas: pon sus horas para que cuente bien.`,
+      noTopics: 'Este examen aún no tiene temas: añádelos en su asignatura para saber cuánto te queda.',
       shortBy: (h: string, exam: string) => `Faltan ${h} para llegar a tiempo, y es «${exam}» el que los arrastra (cuenta todo lo que va antes).`,
       ratio: (pct: string) => `${pct} de lo que necesitas`,
       split: 'Reparto sugerido',
@@ -1055,6 +1056,7 @@ export const es: Dict = {
     noneToday: 'Hoy no hay bloques planificados.',
     noDay: (n: number) => `Bloques sin día fijo esta semana (${n} pendientes), p. ej. carreras: marca los que hiciste hoy`,
     earlier: (n: number) => `${n} bloque(s) de días anteriores de esta semana sin marcar`,
+    lastWeek: (n: number) => `${n} bloque(s) de la semana pasada sin marcar: márcalos para cerrar bien esa semana`,
     insideTitle: 'Tareas en este bloque',
     insideEmpty: 'Nada todavía: añade lo que harás en este bloque.',
     addExisting: '+ Meter una tarea de esta semana…',
@@ -1073,7 +1075,7 @@ export const es: Dict = {
 
   day: {
     fillTodayTitle: 'Bloques de hoy: ¿qué harás en cada uno?',
-    fillHint: 'Mete las tareas de la semana en las sesiones de tu plan (primero las de prioridad alta), o escribe una nueva. También puedes hacerlo en cualquier momento desde el calendario o desde la propia tarea.',
+    fillHint: 'Mete las tareas de la semana en los bloques de tu plan (primero las de prioridad alta), o escribe una nueva. También puedes hacerlo en cualquier momento desde el calendario o desde la propia tarea.',
     tomorrowTitle: 'Mañana: prepara tus bloques',
     noBlocksTomorrow: 'Mañana no hay bloques planificados.',
     title: 'Apertura y cierre',

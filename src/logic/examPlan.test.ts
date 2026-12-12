@@ -149,6 +149,10 @@ describe('examPlan (traffic light, earliest ready date first)', () => {
     const done = examPlan({ exams: [exam()], subjects: [s], topics: [topic({ phases_done: ['a', 'b'] })], period: period(), factor: 1, today })
     expect(done[0].light).toBe('done')
   })
+  it('an exam with no topics yet is not done: amber, so you add them', () => {
+    const rows = examPlan({ exams: [exam()], subjects: [s], topics: [], period: period(), factor: 1, today })
+    expect(rows[0]).toMatchObject({ noTopics: true, hoursLeft: 0, light: 'amber' })
+  })
   it('days at 0 h give no hours; an exam already passed is out of the count', () => {
     const p = period({ exceptions: { '2027-01-04': 0, '2027-01-05': 0, '2027-01-06': 0, '2027-01-07': 0 } })
     const rows = examPlan({

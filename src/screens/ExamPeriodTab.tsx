@@ -70,6 +70,7 @@ export default function ExamPeriodTab() {
                 {r.ratio !== null && <span className="muted">{p.ratio(formatPct(r.ratio))}</span>}
               </div>
               {r.missingEstimates > 0 && <span className="warn small-text">{p.noEstimates(r.missingEstimates)}</span>}
+              {r.noTopics && r.light !== 'past' && <span className="warn small-text">{p.noTopics}</span>}
             </li>
           ))}
         </ul>

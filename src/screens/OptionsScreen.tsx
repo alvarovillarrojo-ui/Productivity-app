@@ -21,7 +21,7 @@ import { DEFAULT_FOCUS_SOUND, playSound, SOUND_TONES, unlockSound } from '../com
 import { FocusSettingsForm } from './FocusScreen'
 import { DEFAULT_FOCUS_SETTINGS } from '../logic/focus'
 import { DEFAULT_CALENDAR_HOURS, groupEventsByTitle, isValidTime, type EventGroup } from '../logic/calendar'
-import { isPickableArea } from '../logic/areas'
+import { isPickableArea, resolveEventColor } from '../logic/areas'
 
 export default function OptionsScreen() {
   const { t } = useI18n()
@@ -122,7 +122,7 @@ function ClassGroup({ group, categories }: { group: EventGroup; categories: Even
   const area = areaIds.size === 1 ? [...areaIds][0] : undefined
   const kinds = new Set(group.events.map((e) => e.kind ?? 'other'))
   const kind = kinds.size === 1 ? [...kinds][0] : undefined
-  const color = categories.find((x) => x.id === first.category_id)?.color ?? first.color ?? '#94a3b8'
+  const color = resolveEventColor(first, categories) ?? '#94a3b8'
   const flash = (text: string) => {
     setMessage(text)
     setTimeout(() => setMessage(''), 3000)
@@ -199,7 +199,7 @@ function ClassGroup({ group, categories }: { group: EventGroup; categories: Even
                     type="button"
                     className={on ? 'chip on' : 'chip'}
                     aria-pressed={on}
-                    onClick={() => repo.updateEvents(ids, cat ? { category_id: cat.id, color: cat.color } : { category_id: null })}
+                    onClick={() => repo.updateEvents(ids, { category_id: cat?.id ?? null })}
                   >
                     {cat && <span className="dot-color" style={{ background: cat.color }} />}
                     {cat ? cat.name : c.noCategory}

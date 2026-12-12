@@ -189,7 +189,7 @@ describe('week report', () => {
 
   it('adds the exam period: one line per exam ahead, also in Markdown and still importable', () => {
     const exam = { id: 'e', subject_id: 's', kind: 'final' as const, title: 'Final', date: '2027-01-20', start_time: null, weight: null, grade: null, notes: '', created_at: '', updated_at: '' }
-    const row = { exam, ready: '2027-01-17', daysToReady: 10, hoursLeft: 12, missingEstimates: 1, available: 30, progress: 0.25, openWeak: 2, cumLeft: 12, cumAvailable: 30, ratio: 2.5, light: 'green' as const, short: 0 }
+    const row = { exam, ready: '2027-01-17', daysToReady: 10, hoursLeft: 12, missingEstimates: 1, noTopics: false, available: 30, progress: 0.25, openWeak: 2, cumLeft: 12, cumAvailable: 30, ratio: 2.5, light: 'green' as const, short: 0 }
     const past = { ...row, exam: { ...exam, id: 'old' }, light: 'past' as const }
     const exams = examReport([row, past], [{ id: 's', name: 'Finance' }], { factor: 0.68, source: 'execution', execution: 0.68, weeks: 4 })!
     expect(exams.list).toEqual([{ subject: 'Finance', exam: 'Final', date: '2027-01-20', ready_date: '2027-01-17', light: 'green', hours_left: 12, hours_available: 30, progress_pct: 25, weak_points_open: 2, topics_without_estimate: 1 }])
@@ -245,6 +245,19 @@ describe('backup', () => {
     expect(r.issues).toEqual([])
     expect(r.data).toEqual(data)
     expect(r.exportedAt).toBe('2026-11-23T08:00:00Z')
+  })
+
+  it('carries your settings, keeping only known ones of the right type', () => {
+    const settings = { gradeGoal: 9, worksRange: null, studyRange: 'cycle' as const, calendarHours: { start: 7, end: 22 } }
+    const file = JSON.parse(JSON.stringify(buildBackup(data, 'x', settings))) as Record<string, unknown> & { settings: Record<string, unknown> }
+    file.settings.backupDirHandle = {} // a device thing: never restored
+    file.settings.gradeGoal = 9
+    file.settings.calendarHidden = 'oops' // wrong type: dropped
+    const r = parseBackup(file)
+    expect(r.issues).toEqual([])
+    expect(r.settings).toEqual(settings)
+    // Older backups have no settings: nothing to restore.
+    expect(parseBackup(JSON.parse(JSON.stringify(buildBackup(data, 'x')))).settings).toEqual({})
   })
 
   it('restores v0.1 backups that have no habits yet', () => {

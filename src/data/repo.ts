@@ -7,7 +7,7 @@ import { moveToWeek, reviewOf } from '../logic/weekPlan'
 import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
 import { db } from './db'
-import { nameKey, type ImportPlan, type PlanTactic } from '../logic/exchange'
+import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
 import { planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
@@ -505,6 +505,11 @@ export async function createEvent(data: NewEvent): Promise<CalendarEvent> {
   const event: CalendarEvent = { ...data, id: newId(), created_at: now(), updated_at: now() }
   await db.events.add(event)
   return event
+}
+
+/** One stored event (as saved, not with the colour the screen shows). */
+export async function getEvent(id: string): Promise<CalendarEvent | undefined> {
+  return db.events.get(id)
 }
 
 export async function updateEvent(id: string, changes: Partial<NewEvent>): Promise<void> {
@@ -1201,6 +1206,23 @@ const dataTables = () => DATA_TABLES.map((name) => db.table(name))
 export async function exportAll(): Promise<AllData> {
   const lists = await Promise.all(dataTables().map((t) => t.toArray()))
   return Object.fromEntries(DATA_TABLES.map((name, i) => [name, lists[i]])) as unknown as AllData
+}
+
+/** The settings a backup carries (logic/exchange.ts BACKUP_SETTING_KEYS). */
+export async function exportSettings(): Promise<BackupSettings> {
+  const out: Record<string, unknown> = {}
+  for (const key of BACKUP_SETTING_KEYS) {
+    const v = await getSetting(key)
+    if (v !== undefined) out[key] = v
+  }
+  return out as BackupSettings
+}
+
+/** Puts back the settings of a restored backup (the ones it has). */
+export async function restoreSettings(settings: BackupSettings): Promise<void> {
+  for (const [key, value] of Object.entries(settings)) {
+    await setSetting(key as BackupSettingKey, value as never)
+  }
 }
 
 /**

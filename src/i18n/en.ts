@@ -301,7 +301,7 @@ export const en = {
     intro: 'Everything stays on this device. Back up regularly to keep it safe; export a week to review or share it.',
     backup: {
       title: 'Backup',
-      hint: 'One file with all your cycles, goals, tactics and tasks. Keep it somewhere safe, e.g. a folder synced to the cloud.',
+      hint: 'One file with everything: cycles, tasks, calendar, studies, projects, habits, focus and your settings (exam period, pomodoro, calendar hours…). Keep it somewhere safe, e.g. a folder synced to the cloud.',
       last: (when: string) => `Last backup: ${when}.`,
       never: 'No backup yet.',
       now: 'Back up now',
@@ -748,6 +748,7 @@ export const en = {
       weak: 'Weak',
       light: { green: 'Fine', amber: 'Tight', red: 'Short', done: 'Done', past: 'Past' },
       noEstimates: (n: number) => `${n} topic(s) without estimated hours: add them so it counts right.`,
+      noTopics: 'This exam has no topics yet: add them in its subject to know how much is left.',
       shortBy: (h: string, exam: string) => `${h} short to be ready in time, and “${exam}” is the one that drags them (it counts everything before it).`,
       ratio: (pct: string) => `${pct} of what you need`,
       split: 'Suggested split',
@@ -1059,6 +1060,7 @@ export const en = {
     noneToday: 'No blocks planned today.',
     noDay: (n: number) => `Blocks without a fixed day this week (${n} open), e.g. runs: mark the ones you did today`,
     earlier: (n: number) => `${n} block(s) from earlier this week still unmarked`,
+    lastWeek: (n: number) => `${n} block(s) from last week still unmarked: mark them to close that week properly`,
     insideTitle: 'Tasks in this block',
     insideEmpty: 'Nothing yet: add what you will do in this block.',
     addExisting: '+ Put a task of this week in it…',
@@ -1077,7 +1079,7 @@ export const en = {
 
   day: {
     fillTodayTitle: 'Today’s blocks: what will you do in each?',
-    fillHint: 'Put this week’s tasks into the sessions of your plan (high priority first), or write a new one. You can also do it any time from the calendar or from the task itself.',
+    fillHint: 'Put this week’s tasks into the blocks of your plan (high priority first), or write a new one. You can also do it any time from the calendar or from the task itself.',
     tomorrowTitle: 'Tomorrow: prepare your blocks',
     noBlocksTomorrow: 'No blocks planned for tomorrow.',
     title: 'Opening & closing',
