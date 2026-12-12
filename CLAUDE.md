@@ -104,6 +104,8 @@ font bundled, indigo accent, CSS variables at the top.
   months); `routineDateInWeek` says the day or 'skip'. They are created with the tactics' blocks
   (`ensureRecurringTasks`) and remembered as `week|r:<id>` in
   `recurring_generated`. A task with no date simply means "this week".
+  Routines can be edited in place ("Editar", `RoutineForm`); a change only
+  affects tasks not yet created.
 - **Projects** (`/projects`, `projects` table, logic/projects.ts): any life
   project. Steps are normal tasks with `project_id` (in the week of their
   date, or this week) and inherit the project's tactic (they count in that
@@ -226,6 +228,15 @@ font bundled, indigo accent, CSS variables at the top.
   topic/exam (the subject stays for the next task).
 - **Deleting a task:** ✕ in Tasks, "Borrar" in the task panel (TaskDetail, so
   everywhere a task opens) and in the calendar's task window.
+- **Passing open tasks to another week** (decided with the owner, ONE way:
+  Tasks → "Pasar pendientes a la semana N" and the planner's "→ Semana N",
+  `repo.passTasksToWeek`, `openToPass`/`passedCopy`): a copy goes to the new
+  week (no day/time/block) and the original becomes ✗ Planificación with
+  `moved_to_week` (shown "→ pasada a la semana N"; projects ignore it). An open
+  twin (same title + tactic) already there is not duplicated. A single task can
+  also change week in its panel (TaskDetail "Semana"; it leaves its block).
+- **Pomodoros** can be deleted (✕ in Enfoque's list, `repo.deleteFocusSession`,
+  takes the minutes off the task); "Descartar" asks first when ≥ 1 min.
 - **Planner storage:** the reflection and "Semana planificada" are saved in the cycle's
   `week_reviews` ({"3": {note, planned_at}}). On Saturdays and Sundays Home
   shows a reminder until next week is planned (`needsPlanning`).

@@ -166,7 +166,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
               <div className="card-inset stack">
                 <div className="row spread">
                   <h3>{w.leftOpen(review, open.length)}</h3>
-                  <button className="btn" onClick={() => repo.moveTasksToWeek(open.map((x) => x.id), plan)}>
+                  <button className="btn" onClick={() => repo.passTasksToWeek(open.map((x) => x.id), plan)}>
                     {w.moveAll(plan)}
                   </button>
                 </div>
@@ -176,7 +176,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
                     <Fragment key={x.id}>
                       <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
                       <li className="week-move">
-                        <button className="link small-text" onClick={() => repo.moveTasksToWeek([x.id], plan)}>
+                        <button className="link small-text" onClick={() => repo.passTasksToWeek([x.id], plan)}>
                           {w.moveOne(plan)}
                         </button>
                       </li>

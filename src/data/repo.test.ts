@@ -314,12 +314,20 @@ describe('reminders', () => {
 })
 
 describe('Sunday planner', () => {
-  it('moves open tasks to next week and saves the week review', async () => {
+  it('passes open tasks to next week (the old one counts ✗) and saves the week review', async () => {
     const { cycle } = await seed()
-    const t = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Left over', planned_date: '2026-01-07', start_time: '10:00' })
-    await repo.moveTasksToWeek([t.id], 2)
-    const [moved] = await repo.listTasksForWeek(cycle.id, 2)
-    expect(moved).toMatchObject({ id: t.id, week_number: 2, planned_date: null, start_time: null, block_id: null })
+    const t = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Left over', planned_date: '2026-01-07', start_time: '10:00', priority: 'high' })
+    expect(await repo.passTasksToWeek([t.id], 2)).toBe(1)
+    expect(await repo.passTasksToWeek([t.id], 2)).toBe(0) // already passed: no duplicate
+    // A task that already has its twin open there (e.g. a repeating one) is not passed.
+    const chore = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Laundry' })
+    await repo.createTask({ cycle_id: cycle.id, week_number: 2, title: 'Laundry' })
+    expect(await repo.passTasksToWeek([chore.id], 2)).toBe(0)
+    expect((await repo.getTask(chore.id))?.status).toBe('todo')
+    const [copy] = await repo.listTasksForWeek(cycle.id, 2)
+    expect(copy).toMatchObject({ title: 'Left over', week_number: 2, planned_date: null, start_time: null, status: 'todo', priority: 'high' })
+    expect(copy.id).not.toBe(t.id)
+    expect(await repo.getTask(t.id)).toMatchObject({ week_number: 1, status: 'missed', miss_reason: 'planning', moved_to_week: 2 })
 
     await repo.saveWeekReview(cycle.id, 1, { note: 'Too many classes' })
     await repo.saveWeekReview(cycle.id, 2, { planned_at: '2026-01-11T19:00:00Z' })
@@ -516,6 +524,18 @@ describe('focus (pomodoro)', () => {
     const sessions = await repo.listFocusSessions('2026-01-01')
     expect(sessions.map((x) => [x.task_title, x.minutes, x.completed])).toEqual([['A', 10, false], ['B', 15, true]])
     expect([(await db.tasks.get(a.id))?.actual_hours, (await db.tasks.get(b.id))?.actual_hours]).toEqual([0.17, 0.25])
+  })
+
+  it('deleting a pomodoro takes its minutes off the task', async () => {
+    const { cycle } = await seed()
+    const task = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Read', actual_hours: 1 })
+    await repo.setFocusState(startFocus(null, task.id, S, T0))
+    await repo.stopFocus(T0 + 12 * MIN, true)
+    expect((await db.tasks.get(task.id))?.actual_hours).toBe(1.2)
+    const [session] = await repo.listFocusSessions('2026-01-01')
+    await repo.deleteFocusSession(session.id)
+    expect(await repo.listFocusSessions('2026-01-01')).toHaveLength(0)
+    expect((await db.tasks.get(task.id))?.actual_hours).toBe(1)
   })
 
   it('stopping early saves the whole minutes done, or nothing when discarded', async () => {

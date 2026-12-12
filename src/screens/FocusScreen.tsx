@@ -306,7 +306,7 @@ export default function FocusScreen() {
             <button className="btn" onClick={() => stop(true)} disabled={minutesDone < 1}>
               ■ {f.stopSave(minutesDone)}
             </button>
-            <button className="link danger" onClick={() => stop(false)}>
+            <button className="link danger" onClick={() => (minutesDone < 1 || confirm(f.confirmDiscard(minutesDone))) && stop(false)}>
               {f.discard}
             </button>
           </>
@@ -340,7 +340,15 @@ export default function FocusScreen() {
             {todaySessions.map((s) => (
               <li key={s.id}>
                 <span className="muted">{new Date(s.started_at).toTimeString().slice(0, 5)}</span> {s.task_title || f.free} ·{' '}
-                {s.minutes} min{!s.completed && <span className="muted"> ({f.early})</span>}
+                {s.minutes} min{!s.completed && <span className="muted"> ({f.early})</span>}{' '}
+                <button
+                  className="link danger small-text"
+                  aria-label={f.deleteSession(s.task_title || f.free)}
+                  title={f.deleteSession(s.task_title || f.free)}
+                  onClick={() => confirm(f.confirmDeleteSession(s.minutes)) && repo.deleteFocusSession(s.id)}
+                >
+                  ✕
+                </button>
               </li>
             ))}
           </ul>

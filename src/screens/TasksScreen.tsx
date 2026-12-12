@@ -20,7 +20,7 @@ import HabitsPanel from './HabitsPanel'
 import RoutinesPanel from './RoutinesPanel'
 import { pctClass } from '../components/pctClass'
 import { execution, formatPct, isDue, taskCounts } from '../logic/metrics'
-import { byPriority, isBlock, unfinishedCopies } from '../logic/taskActions'
+import { byPriority, isBlock, openToPass } from '../logic/taskActions'
 import { defaultWeek, todayISO, weekEnd, weekStart } from '../logic/weeks'
 
 export default function TasksScreen() {
@@ -75,7 +75,6 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
   const goals = useGoals(cycle.id)
   const tactics = useTactics(cycle.id)
   const tasks = useWeekTasks(cycle.id, week)
-  const nextWeekTasks = useWeekTasks(cycle.id, week + 1)
   const [editing, setEditing] = useState<string | null>(null)
   const [message, setMessage] = useState('')
 
@@ -95,11 +94,11 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
   }
 
   const copyUnfinished = async () => {
-    const copies = unfinishedCopies(tasks, nextWeekTasks, tactics)
-    if (copies.length === 0) return flash(t.tasks.nothingToCopy)
-    if (!confirm(t.tasks.confirmCopy(copies.length, week + 1))) return
-    await repo.createTasks(copies)
-    flash(t.tasks.copied(copies.length, week + 1))
+    const open = openToPass(tasks, tactics)
+    if (open.length === 0) return flash(t.tasks.nothingToCopy)
+    if (!confirm(t.tasks.confirmCopy(open.length, week + 1))) return
+    const n = await repo.passTasksToWeek(open.map((x) => x.id), week + 1)
+    flash(t.tasks.copied(n, week + 1))
   }
 
   const remove = (id: string, title: string) => {

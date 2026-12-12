@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, unfinishedCopies, weeksToPrepare, routineDateInWeek } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, openToPass, passedCopy, weeksToPrepare, routineDateInWeek } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -97,29 +97,17 @@ describe('which weeks to prepare', () => {
   })
 })
 
-describe('copy unfinished tasks', () => {
-  it('copies only open tasks, moving dates by a week', () => {
+describe('passing open tasks on', () => {
+  it('only open tasks; the copy keeps its details but not its day, time or block', () => {
     const week = [
-      task({ title: 'A', status: 'todo', planned_date: '2026-11-18', planned_hours: 2, tactic_id: 'run' }),
+      task({ title: 'A', status: 'todo', planned_date: '2026-11-18', start_time: '10:00', block_id: 'b', planned_hours: 2, tactic_id: 'run', priority: 'high', subject_id: 's', color: '#123456' }),
       task({ title: 'B', status: 'done' }),
       task({ title: 'C', status: 'missed' }),
       task({ title: 'D', status: 'todo' }),
     ]
-    const copies = unfinishedCopies(week, [])
-    expect(copies.map((t) => t.title)).toEqual(['A', 'D'])
-    expect(copies[0]).toMatchObject({
-      week_number: 2,
-      planned_date: '2026-11-25',
-      planned_hours: 2,
-      tactic_id: 'run',
-    })
-    expect(copies[1].planned_date).toBeNull()
-  })
-
-  it('does not duplicate tasks already copied', () => {
-    const week = [task({ title: 'A', tactic_id: 'run' }), task({ title: 'B' })]
-    const next = [task({ title: 'A', tactic_id: 'run', week_number: 2 })]
-    expect(unfinishedCopies(week, next).map((t) => t.title)).toEqual(['B'])
+    expect(openToPass(week).map((t) => t.title)).toEqual(['A', 'D'])
+    expect(passedCopy(week[0], 2)).toMatchObject({ week_number: 2, planned_date: null, start_time: null, planned_hours: 2, tactic_id: 'run', priority: 'high', subject_id: 's', color: '#123456', status: 'todo', kind: 'todo' })
+    expect(passedCopy(week[0], 2).block_id).toBeUndefined()
   })
 })
 
@@ -160,13 +148,9 @@ describe('blocks vs tasks', () => {
     // an explicit kind always wins
     expect(isBlock(task({ tactic_id: 'run', title: 'Study block 09:00–11:00', kind: 'todo' }), [run])).toBe(false)
   })
-  it('copying unfinished work to next week skips blocks', () => {
-    const copies = unfinishedCopies(
-      [task({ tactic_id: 'run', title: 'Study block 09:00–11:00 (3/5)' }), task({ tactic_id: 'run', title: 'Prepare slides' })],
-      [],
-      [run],
-    )
-    expect(copies.map((c) => [c.title, c.kind])).toEqual([['Prepare slides', 'todo']])
+  it('passing open work to next week skips blocks', () => {
+    const open = openToPass([task({ tactic_id: 'run', title: 'Study block 09:00–11:00 (3/5)' }), task({ tactic_id: 'run', title: 'Prepare slides' })], [run])
+    expect(open.map((c) => c.title)).toEqual(['Prepare slides'])
   })
 })
 

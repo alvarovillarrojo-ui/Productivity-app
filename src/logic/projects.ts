@@ -21,7 +21,9 @@ export interface ProjectProgress {
   manual: boolean
 }
 
-export function projectProgress(project: Pick<Project, 'manual_progress'>, steps: Task[]): ProjectProgress {
+export function projectProgress(project: Pick<Project, 'manual_progress'>, allSteps: Task[]): ProjectProgress {
+  // A step passed on to another week counts once: as its copy there.
+  const steps = allSteps.filter((s) => !s.moved_to_week)
   const done = steps.filter((s) => s.status === 'done').length
   const partial = steps.filter((s) => s.status === 'partial').length
   const total = steps.length

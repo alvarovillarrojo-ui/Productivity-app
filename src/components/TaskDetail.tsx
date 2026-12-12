@@ -28,8 +28,10 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
   const colors = useTaskColors(goals, tactics)
   const set = (patch: Partial<Task>) => setForm({ ...form, ...patch })
 
-  const minDate = cycle ? weekStart(cycle, task.week_number) : ''
-  const maxDate = cycle ? weekEnd(cycle, task.week_number) : ''
+  // The week can change here (to any week of the cycle); the date stays inside it.
+  const minDate = cycle ? weekStart(cycle, form.week_number) : ''
+  const maxDate = cycle ? weekEnd(cycle, form.week_number) : ''
+  const movedWeek = form.week_number !== task.week_number
   const dateOk = !form.planned_date || !cycle || (form.planned_date >= minDate && form.planned_date <= maxDate)
   const valid = form.title.trim() !== '' && dateOk
   const block = isBlock(task, tactics)
@@ -40,6 +42,7 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
     ev.preventDefault()
     if (!valid) return
     await repo.updateTask(task.id, {
+      week_number: form.week_number,
       title: form.title.trim(),
       priority: form.priority ?? null,
       tactic_id: form.tactic_id,
@@ -54,7 +57,8 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
       exam_id: form.subject_id ? (form.exam_id ?? null) : null,
       category_id: form.category_id ?? null,
       color: form.color ?? null,
-      ...(block ? {} : { block_id: form.block_id ?? null }),
+      // A task moved to another week leaves its block (that block stays in the old week).
+      ...(block ? {} : { block_id: movedWeek ? null : (form.block_id ?? null) }),
     })
     onClose()
   }
@@ -84,6 +88,25 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
         </label>
 
         <div className="row">
+          {cycle && (
+            <label className="field">
+              <span>{e.week}</span>
+              <select
+                value={form.week_number}
+                onChange={(x) => {
+                  const w = Number(x.target.value)
+                  // A date of another week no longer fits: it goes back to "this week" (no day).
+                  set({ week_number: w, ...(form.planned_date && (form.planned_date < weekStart(cycle, w) || form.planned_date > weekEnd(cycle, w)) ? { planned_date: null, start_time: null } : {}) })
+                }}
+              >
+                {Array.from({ length: cycle.length_weeks }, (_, i) => i + 1).map((w) => (
+                  <option key={w} value={w}>
+                    {e.weekN(w)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="field">
             <span>{e.date}</span>
             <DateInput min={minDate || undefined} max={maxDate || undefined} value={form.planned_date ?? ''} onChange={(v) => set({ planned_date: v || null })} />

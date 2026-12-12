@@ -137,6 +137,12 @@ export interface Task {
   category_id?: string | null
   /** Your own colour for this task or block; wins over its area and goal. */
   color?: string | null
+  /**
+   * Passed on to this week (decided with the owner): a fresh copy lives
+   * there, and this one stays here as ✗ (Planning). Not counted again as a
+   * project step.
+   */
+  moved_to_week?: number | null
   notes: string
   created_at: string
   updated_at: string

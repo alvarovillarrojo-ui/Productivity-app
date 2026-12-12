@@ -250,26 +250,36 @@ export function attachableTasks(block: Task, tasks: Task[], tactics: Tactic[]): 
 }
 
 /**
- * "Copy unfinished tasks to next week": every open (todo) task is copied to
- * the next week, with its date moved 7 days later. The original stays where
- * it is (it still counts as not done in its own week, which is the honest
- * score). Tasks already present next week (same title and tactic) are skipped,
- * so pressing the button twice doesn't create duplicates. Blocks are not
- * copied: next week gets its own blocks automatically.
+ * PASSING OPEN TASKS ON (the one way, decided with the owner): the open tasks
+ * you can pass to another week. Blocks are not: each week gets its own.
  */
-export function unfinishedCopies(weekTasks: Task[], nextWeekTasks: Task[], tactics: Tactic[] = []): NewTask[] {
-  const already = new Set(nextWeekTasks.map((t) => `${t.title}|${t.tactic_id}`))
-  return weekTasks
-    .filter((t) => t.status === 'todo' && !isBlock(t, tactics) && !already.has(`${t.title}|${t.tactic_id}`))
-    .map((t) => ({
-      cycle_id: t.cycle_id,
-      week_number: t.week_number + 1,
-      title: t.title,
-      tactic_id: t.tactic_id,
-      planned_date: t.planned_date ? addDays(t.planned_date, 7) : null,
-      planned_hours: t.planned_hours,
-      subject_id: t.subject_id ?? null,
-      notes: t.notes,
-      kind: 'todo' as const,
-    }))
+export const openToPass = (tasks: Task[], tactics: Tactic[] = []): Task[] => tasks.filter((t) => t.status === 'todo' && !isBlock(t, tactics))
+
+/**
+ * The fresh copy of a task passed on to `week`: same details, but no day,
+ * time or block (you place it again). The original stays in its week as ✗
+ * (Planning) with `moved_to_week` (repo.passTasksToWeek).
+ */
+export function passedCopy(t: Task, week: number): NewTask {
+  return {
+    cycle_id: t.cycle_id,
+    week_number: week,
+    title: t.title,
+    tactic_id: t.tactic_id,
+    planned_date: null,
+    start_time: null,
+    planned_hours: t.planned_hours,
+    actual_hours: null,
+    status: 'todo',
+    miss_reason: null,
+    notes: t.notes,
+    subject_id: t.subject_id ?? null,
+    topic_id: t.topic_id ?? null,
+    exam_id: t.exam_id ?? null,
+    project_id: t.project_id ?? null,
+    priority: t.priority ?? null,
+    category_id: t.category_id ?? null,
+    color: t.color ?? null,
+    kind: 'todo',
+  }
 }

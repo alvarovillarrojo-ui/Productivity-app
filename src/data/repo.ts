@@ -3,12 +3,12 @@
 // Screens call these functions and never touch the database directly. To move
 // to a cloud database later, rewrite this file (and `useLive.ts`) and keep the
 // same function names; the UI does not need to change.
-import { moveToWeek, reviewOf } from '../logic/weekPlan'
+import { reviewOf } from '../logic/weekPlan'
 import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
 import { db } from './db'
 import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
-import { planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
+import { passedCopy, planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
@@ -352,10 +352,26 @@ export async function updateTask(
   })
 }
 
-/** Moves tasks to another week of their cycle (Day → Week): they lose their day, time and block. */
-export async function moveTasksToWeek(ids: string[], week: number): Promise<void> {
-  await db.transaction('rw', db.tasks, async () => {
-    for (const id of ids) await db.tasks.update(id, { ...moveToWeek(week), updated_at: now() })
+/**
+ * Passes open tasks on to another week (Tasks and Day → Week, decided with the
+ * owner): a fresh copy goes there (no day, time or block), and the original
+ * stays in its week as ✗ (Planning), so that week's % stays honest.
+ */
+export async function passTasksToWeek(ids: string[], week: number): Promise<number> {
+  return db.transaction('rw', db.tasks, async () => {
+    let n = 0
+    const stamp = now()
+    for (const id of ids) {
+      const t = await db.tasks.get(id)
+      if (!t || t.status !== 'todo') continue
+      // Already there (e.g. a repeating task makes its own each week): not passed twice.
+      const there = await db.tasks.where('[cycle_id+week_number]').equals([t.cycle_id, week]).toArray()
+      if (there.some((x) => x.status === 'todo' && x.title === t.title && x.tactic_id === t.tactic_id)) continue
+      await db.tasks.add(buildTask(passedCopy(t, week), new Date(Date.now() + n).toISOString()))
+      await db.tasks.update(id, { status: 'missed', miss_reason: 'planning', moved_to_week: week, updated_at: stamp })
+      n++
+    }
+    return n
   })
 }
 
@@ -646,6 +662,20 @@ async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: 
     const hours = Math.round(((task.actual_hours ?? 0) + minutes / 60) * 100) / 100
     await db.tasks.update(task.id, { actual_hours: hours, updated_at: now() })
   }
+}
+
+/** Deletes a pomodoro by mistake; its minutes come off its task's actual hours. */
+export async function deleteFocusSession(id: string): Promise<void> {
+  await db.transaction('rw', db.focus_sessions, db.tasks, async () => {
+    const session = await db.focus_sessions.get(id)
+    if (!session) return
+    const task = session.task_id ? await db.tasks.get(session.task_id) : undefined
+    if (task && task.actual_hours !== null) {
+      const hours = Math.round(Math.max(0, task.actual_hours - session.minutes / 60) * 100) / 100
+      await db.tasks.update(task.id, { actual_hours: hours > 0 ? hours : null, updated_at: now() })
+    }
+    await db.focus_sessions.delete(id)
+  })
 }
 
 export async function getFocusSettings(): Promise<FocusSettings> {

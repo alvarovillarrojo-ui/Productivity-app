@@ -63,6 +63,7 @@ export default function TaskRow({ task, context, showDate = true, overdue, minim
             </>
           )}
           {hours && ` · ${hours}`}
+          {task.moved_to_week ? <span className="muted"> · {t.tasks.movedTo(task.moved_to_week)}</span> : null}
           {minimum && (task.status === 'todo' || task.status === 'partial') && (
             <span className="minimum"> · ½ = {minimum}</span>
           )}
