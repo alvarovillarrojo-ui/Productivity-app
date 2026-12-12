@@ -708,7 +708,7 @@ export const es: Dict = {
     switched: (min: number, title: string) => `${min} min guardados en «${title}». Sigues con la nueva tarea.`,
     markItDone: 'Marcarla como hecha',
     floatOpen: 'Ventana flotante',
-    floatHint: 'Una muesca con el reloj, siempre encima aunque cambies de programa. Ponla arriba de la pantalla; al pasar el ratón ves la asignatura y la tarea.',
+    floatHint: 'Una barra fina con el reloj, la asignatura y la tarea, siempre encima aunque cambies de programa. Arrástrala arriba de la pantalla.',
     floatIdle: 'Sin pomodoro en marcha',
   },
 
@@ -779,6 +779,8 @@ export const es: Dict = {
       hoursHint: 'Horas que esperas para esta fase en este tema',
       note: 'Notas de esta fase en este tema',
       hasNote: 'tiene notas',
+      expand: 'Ampliar',
+      expandHint: 'Abrir las notas en una ventana grande',
     },
     howAmI: {
       title: 'Cómo voy',

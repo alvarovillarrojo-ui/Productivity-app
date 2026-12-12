@@ -165,9 +165,10 @@ font bundled, indigo accent, CSS variables at the top.
   **Floating notch** (components/FloatingTimer.tsx, Document
   Picture-in-Picture, Chrome/Edge on a computer only; inside the app the
   sidebar badge stays as it is, decided with the owner): "Ventana flotante"
-  opens a small dark window always on top (the owner puts it at the top of
-  the screen) with the clock; mouse over shows phase · subject, the task and
-  pause/resume. `FloatingTimerHost` is mounted in App.
+  opens a thin dark bar (360×34) always on top (the owner puts it at the top of
+  the screen) that ALWAYS shows everything on one line: clock (red = focus,
+  green = break) · subject (or the break name) · task (full text on hover)
+  and pause/resume. `FloatingTimerHost` is mounted in App.
   **Switching task mid-pomodoro** (`switchTask` in logic/focus.ts,
   `repo.switchFocusTask`): picking another task while it runs saves the
   minutes so far on the old task (a not-completed session) and the clock
@@ -235,7 +236,8 @@ font bundled, indigo accent, CSS variables at the top.
     of `estimated_hours`; the topic estimate is then the sum and hours left =
     hours of the phases not ticked (`phaseExpected`, `topicEstimate`).
     "Cómo voy" (`PhaseProgressCard`, `phaseProgress`) on the subject page:
-    expected vs done (ticked) hours per phase, total, hours logged.
+    expected vs done (ticked) hours per phase, total, hours logged. Phase notes are 4-line boxes you can stretch, and
+    "⤢ Ampliar" opens them in a big window (`BigNote`, saved on close).
     Topics tick `phases_done`; progress = weights done. With phases the
     topic `status` is DERIVED (none/some/all, kept in sync by
     `repo.setPhases`/`togglePhaseDone`); without phases it is set by hand.

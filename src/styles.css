@@ -869,23 +869,23 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .task-notes-add { opacity: 0.55; justify-self: start; align-self: flex-start; }
 .task-row:hover .task-notes-add, .task-notes-add:focus { opacity: 1; }
 
-/* The floating "notch" window (FloatingTimer): the clock; mouse over → phase, subject, task, pause. */
-.floating-timer-body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0b0b0f; font-family: inherit; overflow: hidden; }
-.notch { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%; height: 100vh; padding: 0 0.9rem; box-sizing: border-box; color: #fff; }
-.notch-clock { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap; }
+/* The floating "notch" window (FloatingTimer): one thin line, always all of it: clock · phase · subject · task, pause. */
+.floating-timer-body { margin: 0; min-height: 100vh; display: flex; align-items: center; background: #0b0b0f; font-family: inherit; overflow: hidden; }
+.notch { display: flex; align-items: center; gap: 0.45rem; width: 100%; height: 100vh; padding: 0 0.5rem; box-sizing: border-box; color: #fff; line-height: 1.1; }
+.notch-clock { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
 .notch.focus .notch-clock { color: #fca5a5; }
 .notch.short .notch-clock, .notch.long .notch-clock { color: #86efac; }
 .notch.paused .notch-clock { color: #cbd5e1; }
-.notch-details, .notch-btn { display: none; }
-.notch-details { flex-direction: column; min-width: 0; line-height: 1.25; }
-.notch-phase { font-size: 0.75rem; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.notch-task { font-size: 0.9rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.notch-btn { background: #ffffff22; color: #fff; border: 0; border-radius: 999px; width: 2rem; height: 2rem; cursor: pointer; flex: none; font-size: 0.9rem; }
+.notch-details { display: flex; align-items: baseline; gap: 0.35rem; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.notch-phase { font-size: 0.72rem; color: #cbd5e1; flex: 0 1 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.notch-task { font-size: 0.75rem; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.notch-btn { background: #ffffff22; color: #fff; border: 0; border-radius: 999px; width: 1.4rem; height: 1.4rem; padding: 0; cursor: pointer; flex: none; font-size: 0.65rem; line-height: 1; }
 .notch-btn:hover { background: #ffffff44; }
-/* Mouse over: the clock gets smaller and the details show. */
-.floating-timer-body:hover .notch { justify-content: flex-start; }
-.floating-timer-body:hover .notch-clock { font-size: 1.15rem; }
-.floating-timer-body:hover .notch-details { display: flex; flex: 1; }
-.floating-timer-body:hover .notch-btn { display: inline-block; }
-.notch .notch-clock.idle + .notch-details { display: flex; color: #cbd5e1; font-size: 0.85rem; }
+.notch .notch-clock.idle + .notch-details { color: #cbd5e1; font-size: 0.75rem; }
 .floating-open { margin: 0; }
+/* Phase notes (StudyPhases): a real box you can stretch, and a big window. */
+.phase-note-wrap { position: relative; }
+.phase-note { font-size: 0.95rem; min-height: 6rem; line-height: 1.45; resize: vertical; }
+.phase-note-expand { display: block; margin-left: auto; }
+.modal.modal-wide { width: min(56rem, 100%); }
+.phase-note-big { font-size: 1rem; line-height: 1.5; min-height: 60vh; resize: vertical; box-sizing: border-box; }

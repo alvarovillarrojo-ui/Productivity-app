@@ -711,7 +711,7 @@ export const en = {
     switched: (min: number, title: string) => `${min} min saved on “${title}”. Going on with the new task.`,
     markItDone: 'Mark it done',
     floatOpen: 'Floating window',
-    floatHint: 'A notch with the clock, always on top even when you switch program. Put it at the top of the screen; hover it to see the subject and the task.',
+    floatHint: 'A thin bar with the clock, the subject and the task, always on top even when you switch program. Drag it to the top of the screen.',
     floatIdle: 'No pomodoro running',
   },
 
@@ -782,6 +782,8 @@ export const en = {
       hoursHint: 'Hours you expect for this phase in this topic',
       note: 'Notes for this phase in this topic',
       hasNote: 'has notes',
+      expand: 'Enlarge',
+      expandHint: 'Open the notes in a big window',
     },
     howAmI: {
       title: 'How am I doing',

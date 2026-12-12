@@ -7,6 +7,7 @@ import type { StudyPhase, Subject, Topic } from '../data/types'
 import { useI18n } from '../i18n'
 import { phaseProgress, phaseShares } from '../logic/examPlan'
 import { formatHours, formatPct } from '../logic/metrics'
+import Modal from './Modal'
 import NumberField from './NumberField'
 import TextField from './TextField'
 
@@ -149,8 +150,10 @@ export function PhaseDetails({ topic, phases }: { topic: Topic; phases: StudyPha
   const { t } = useI18n()
   const p = t.students.phases
   const done = new Set(topic.phases_done ?? [])
+  const [big, setBig] = useState<StudyPhase | null>(null)
   return (
-    <ul className="phase-details">
+    <>
+      <ul className="phase-details">
       {phases.map((ph) => (
         <li key={ph.id} className="stack-tight">
           <div className="row">
@@ -169,18 +172,49 @@ export function PhaseDetails({ topic, phases }: { topic: Topic; phases: StudyPha
               <span className="muted">{p.hours}</span>
             </label>
           </div>
-          <TextField
-            multiline
-            rows={1}
-            className="textarea small-text"
-            ariaLabel={`${p.note} · ${ph.name}`}
-            placeholder={p.note}
-            value={topic.phase_notes?.[ph.id] ?? ''}
-            onSave={(note) => repo.setPhaseDetail(topic.id, ph.id, { note })}
-          />
+          <div className="phase-note-wrap">
+            <TextField
+              multiline
+              rows={4}
+              className="textarea phase-note"
+              ariaLabel={`${p.note} · ${ph.name}`}
+              placeholder={p.note}
+              value={topic.phase_notes?.[ph.id] ?? ''}
+              onSave={(note) => repo.setPhaseDetail(topic.id, ph.id, { note })}
+            />
+            <button className="link small-text phase-note-expand" title={p.expandHint} onClick={() => setBig(ph)}>
+              ⤢ {p.expand}
+            </button>
+          </div>
         </li>
       ))}
-    </ul>
+      </ul>
+      {big && (
+        <BigNote
+          title={`${p.note} · ${big.name}`}
+          value={topic.phase_notes?.[big.id] ?? ''}
+          onSave={(note) => repo.setPhaseDetail(topic.id, big.id, { note })}
+          onClose={() => setBig(null)}
+        />
+      )}
+    </>
+  )
+}
+
+/** A phase note in a big window: saved when you leave the box or close the window. */
+function BigNote({ title, value, onSave, onClose }: { title: string; value: string; onSave: (v: string) => void; onClose: () => void }) {
+  const [text, setText] = useState(value)
+  const save = () => {
+    if (text.trim() !== value) onSave(text.trim())
+  }
+  const close = () => {
+    save()
+    onClose()
+  }
+  return (
+    <Modal title={title} onClose={close} wide>
+      <textarea className="textarea phase-note-big" aria-label={title} autoFocus rows={18} value={text} onChange={(e) => setText(e.target.value)} onBlur={save} />
+    </Modal>
   )
 }
 
