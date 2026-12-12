@@ -12,6 +12,7 @@ import {
   formatHours,
   formatPct,
   hoursLevel,
+  sumActualHours,
   taskCounts,
   weekExecution,
   weekHours,
@@ -134,6 +135,18 @@ describe('week and cycle execution', () => {
     expect(bw.best.week).toBe(1)
     expect(bw.worst.week).toBe(2)
     expect(bestAndWorstWeeks(cycleExecution(cycle, [], goals, tactics, today))).toBeNull()
+  })
+})
+
+describe('tasks inside a block (only the block counts)', () => {
+  it('leaves tasks inside a block out of execution % and hours', () => {
+    const block = { ...task('done', { planned: 2, actual: 2 }), kind: 'block' as const }
+    const inside1 = { ...task('done', { actual: 1 }), block_id: block.id }
+    const inside2 = { ...task('todo', { date: '2026-11-10' }), block_id: block.id }
+    const e = execution([block, inside1, inside2], WEEK1_END, '2026-11-12')
+    expect(e.counted).toBe(1)
+    expect(e.pct).toBe(1)
+    expect(sumActualHours([block, inside1, inside2])).toBe(2)
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, EventCategory } from '../data/types'
-import { AREA_DEFAULT_COLORS, areaColors, groupOfItem, isPickableArea, missingFixedAreas, resolveEventColor } from './areas'
+import { AREA_DEFAULT_COLORS, areaColors, groupOfItem, isPickableArea, missingFixedAreas, resolveEventColor, resolveTaskColor } from './areas'
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
   id: 'e', title: 'x', date: '2026-12-01', start_time: null, end_time: null, repeat_weekly: false, repeat_until: null, notes: '', created_at: '', updated_at: '', ...over,
@@ -24,6 +24,13 @@ describe('calendar colours', () => {
     expect(resolveEventColor(event({ kind: 'deadline', custom_color: '#abcdef' }), cats)).toBe('#abcdef')
     expect(resolveEventColor(event({ category_id: 'c-gym', custom_color: null }), cats)).toBe('#00aa00')
   })
+  it('a task or block: own colour, then area, then goal, then grey', () => {
+    const cats = [uni, gym, deadlines]
+    expect(resolveTaskColor({ color: '#abcdef', category_id: 'c-gym' }, '#222222', cats, '#999999')).toBe('#abcdef')
+    expect(resolveTaskColor({ category_id: 'c-gym' }, '#222222', cats, '#999999')).toBe('#00aa00')
+    expect(resolveTaskColor({}, '#222222', cats, '#999999')).toBe('#222222')
+    expect(resolveTaskColor({ category_id: 'gone' }, null, cats, '#999999')).toBe('#999999')
+  })
   it('uses the default colours when an area is missing (e.g. after restoring an old backup)', () => {
     expect(areaColors([])).toEqual(AREA_DEFAULT_COLORS)
     expect(resolveEventColor(event({ kind: 'class' }), [])).toBe(AREA_DEFAULT_COLORS.uni)
@@ -43,6 +50,9 @@ describe('calendar groups (show / hide)', () => {
     expect(groupOfItem({ kind: 'task', task: { tactic_id: 'tac1' } }, goalOf, cats)).toBe('goal:g1')
     expect(groupOfItem({ kind: 'task', task: { tactic_id: null } }, goalOf, cats)).toBe('rest')
     expect(groupOfItem({ kind: 'task', task: { tactic_id: 'deleted' } }, goalOf, cats)).toBe('rest')
+    // A task or block with an area goes with its area.
+    expect(groupOfItem({ kind: 'task', task: { tactic_id: 'tac1', category_id: 'c-gym' } }, goalOf, cats)).toBe('area:c-gym')
+    expect(groupOfItem({ kind: 'task', task: { tactic_id: 'tac1', category_id: 'c-uni' } }, goalOf, cats)).toBe('uni')
   })
   it('classes and Uni events are Uni; exams and deadlines are Exams; the rest is the rest', () => {
     expect(groupOfItem(ev({ kind: 'class' }), goalOf, cats)).toBe('uni')
@@ -50,7 +60,7 @@ describe('calendar groups (show / hide)', () => {
     expect(groupOfItem(ev({ id: 'exam:x' }), goalOf, cats)).toBe('exams')
     expect(groupOfItem(ev({ id: 'exam:x:d1' }), goalOf, cats)).toBe('exams')
     expect(groupOfItem(ev({ kind: 'deadline' }), goalOf, cats)).toBe('exams')
-    expect(groupOfItem(ev({ category_id: 'c-gym', kind: 'class' }), goalOf, cats)).toBe('rest') // its area wins
+    expect(groupOfItem(ev({ category_id: 'c-gym', kind: 'class' }), goalOf, cats)).toBe('area:c-gym') // its area wins: one switch per area
     expect(groupOfItem(ev({ kind: 'other' }), goalOf, cats)).toBe('rest')
   })
 })

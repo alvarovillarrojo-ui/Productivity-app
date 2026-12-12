@@ -11,7 +11,8 @@ import { isBlock, tasksInBlock } from '../logic/taskActions'
 import { projectIdOfEvent } from '../logic/projects'
 import CalendarItemButton from './CalendarItemButton'
 import { useReminderOpener } from './Reminders'
-import { eventColorOf, goalColorOf } from './colors'
+import { eventColorOf } from './colors'
+import { useTaskColors } from './AreaColorFields'
 import { minimumOf, tacticLabel } from './TacticSelect'
 import TaskRow from './TaskRow'
 
@@ -19,7 +20,6 @@ const HOUR_PX = 34
 /** Hours shown at least (widened if something is earlier or later). */
 const FROM_HOUR = 8
 const TO_HOUR = 21
-const OTHER_COLOR = '#94a3b8'
 
 interface Props {
   day: ISODate
@@ -41,13 +41,8 @@ interface Props {
 export default function DayTimeline({ day, title, subtitle, isToday, events, tasks, goals, tactics, onTask, subjectOfEvent }: Props) {
   const { t, date } = useI18n()
   const navigate = useNavigate()
-  const goalColor = new Map(goals.map((g, i) => [g.id, goalColorOf(g, i)]))
-  const tacticGoal = new Map(tactics.map((x) => [x.id, x.goal_id]))
-  const colorOf = (i: CalendarItem) => {
-    if (i.kind === 'event') return eventColorOf(i.event!)
-    const goalId = i.task?.tactic_id ? tacticGoal.get(i.task.tactic_id) : undefined
-    return (goalId !== undefined && goalColor.get(goalId)) || OTHER_COLOR
-  }
+  const taskColors = useTaskColors(goals, tactics)
+  const colorOf = (i: CalendarItem) => (i.kind === 'event' ? eventColorOf(i.event!) : taskColors.colorOf(i.task!))
 
   // Tasks inside a block are shown by the block, not on their own.
   const ids = new Set(tasks.map((x) => x.id))

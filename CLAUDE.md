@@ -106,7 +106,9 @@ font bundled, indigo accent, CSS variables at the top.
   `manual_progress`. The deadline is a `project:<id>` deadline event
   (calendar, radar). Deleting a project keeps its steps.
 - **Execution %** = (done + ½·partial) ÷ (done + partial + missed + overdue).
-  Target 85%. Tasks with no tactic ("Other") don't count.
+  Target 85%. Tasks with no tactic ("Other") don't count. **Tasks inside a
+  block (`block_id`) don't count on their own** (`insideBlock`, decided with
+  the owner): only the block counts, in % and in goal hours.
 - **Fail causes** on ✗: Planificación · Imprevisto · Energía · Sentido.
 - **Tasks inside a block:** a task can have `block_id` (what you will do in
   that session). In the calendar (and Home's mini calendars) the block lists
@@ -121,10 +123,13 @@ font bundled, indigo accent, CSS variables at the top.
   tasks, and "Lo que se acerca" (`UpcomingCard`, logic/upcoming.ts): exams,
   class works, projects and other deadlines, filtered by range, type, subject
   and goal (`upcomingFilter` setting). There is no add-task box on Home.
-- **Colours** (logic/areas.ts): tasks and blocks take their goal's colour.
-  Events take their area's colour (`categories` table), unless you give
-  the event its own colour (`custom_color`, the colour picker in every
-  event form; it wins over area and type, `resolveEventColor`). The fixed areas are
+- **Colours & areas** (logic/areas.ts, components/AreaColorFields.tsx):
+  events, blocks and tasks can have an area (`category_id`) and their own
+  colour (events `custom_color`, tasks `color`). Tasks/blocks:
+  own → area → goal → grey (`resolveTaskColor`, `useTaskColors`); events:
+  own → area → type. The calendar's "Mostrar" has one switch per goal,
+  Uni, Deadlines, one per other area (`area:<id>`) and Resto; an area wins
+  over the goal (`groupOfItem`). UI word: "Área" everywhere. The fixed areas are
   Uni (also `class` events), Día a día, Viajes and **Deadlines** (all exams,
   quizzes, projects, group work, deliverables and `deadline` events; the old
   "Entregas" is renamed, the old "Exámenes" area is hidden and no longer
@@ -134,10 +139,11 @@ font bundled, indigo accent, CSS variables at the top.
 - **Calendar create window:** tapping an empty slot opens one form with a
   **"Del ciclo"** switch (only inside the active cycle): on = a cycle task
   (goal/tactic, priority, day, time, hours, subject, notes); off = an event.
-  Events and tasks have **Duplicar** (a copy opens to change date/time).
-  With Del ciclo on, "Una tarea" or "Sesión con varias tareas": a session is
-  a block (`kind: 'block'`, marked in Closing, counts in %) created with
-  tasks inside (new lines + existing week tasks) by `repo.createSession`;
+  Events and tasks have **Duplicar** (a copy opens to change date/time; a
+  block's copy is a block). With Del ciclo on, "Una tarea" or "Un bloque"
+  (optional "Sin hora"): a block (`kind: 'block'`, marked in Closing, counts
+  in %) goes alone or with tasks inside (new lines + existing week tasks),
+  by `repo.createSession`; moving a block's day moves its tasks (`updateTask`);
   each new line inside can have its own subject (`InsideItem`), so a
   session can mix subjects.
 - **Options** (`/options`): areas & goal colours (`AreasEditor`), classes =

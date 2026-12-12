@@ -58,26 +58,53 @@ export const missingFixedAreas = (categories: EventCategory[]): FixedArea[] =>
 
 // ---------- show / hide groups in the calendar ----------
 // Groups (decided with the owner): one per goal (its tasks and blocks),
-// Uni (classes and Uni events), Exams (exams and deadlines) and the Rest
-// (tasks with no goal, Day to day, Travel, your own areas, plain events).
+// Uni (classes and Uni events), Exams (exams and deadlines), one per other
+// area (Day to day, Travel, yours: its events, tasks and blocks) and the
+// Rest (no goal and no area). An area wins over the goal.
 
-/** "goal:<id>", "uni", "exams" or "rest". */
-export type CalendarGroup = `goal:${string}` | 'uni' | 'exams' | 'rest'
+/** "goal:<id>", "uni", "exams", "area:<id>" (one of your other areas) or "rest". */
+export type CalendarGroup = `goal:${string}` | 'uni' | 'exams' | `area:${string}` | 'rest'
+
+/** The show/hide group of an area: Uni and Deadlines have their own, the rest one each. */
+export function groupOfArea(category: EventCategory): CalendarGroup {
+  if (category.fixed === 'uni') return 'uni'
+  if (category.fixed === 'exam' || category.fixed === 'deadline') return 'exams'
+  return `area:${category.id}`
+}
+
+/**
+ * A task's or block's colour (decided with the owner): its own colour, else
+ * its area's, else its goal's (`goalColor`), else grey.
+ */
+export function resolveTaskColor(
+  task: { color?: string | null; category_id?: string | null },
+  goalColor: string | null,
+  categories: EventCategory[],
+  fallback: string,
+): string {
+  if (task.color) return task.color
+  const category = task.category_id ? categories.find((c) => c.id === task.category_id) : undefined
+  if (category) return category.color
+  return goalColor ?? fallback
+}
 
 /** The group a calendar item belongs to. `goalOfTactic`: tactic id → goal id. */
 export function groupOfItem(
-  item: { kind: 'task' | 'event'; task?: { tactic_id: string | null }; event?: CalendarEvent },
+  item: { kind: 'task' | 'event'; task?: { tactic_id: string | null; category_id?: string | null }; event?: CalendarEvent },
   goalOfTactic: Map<string, string>,
   categories: EventCategory[],
 ): CalendarGroup {
   if (item.kind === 'task') {
+    // A task with an area goes with that area; else with its goal.
+    const area = item.task?.category_id ? categories.find((c) => c.id === item.task!.category_id) : undefined
+    if (area) return groupOfArea(area)
     const goal = item.task?.tactic_id ? goalOfTactic.get(item.task.tactic_id) : undefined
     return goal ? `goal:${goal}` : 'rest'
   }
   const e = item.event!
   if (e.id.startsWith('exam:')) return 'exams'
   const category = e.category_id ? categories.find((c) => c.id === e.category_id) : undefined
-  if (category) return category.fixed === 'uni' ? 'uni' : category.fixed === 'exam' || category.fixed === 'deadline' ? 'exams' : 'rest'
+  if (category) return groupOfArea(category)
   if (e.kind === 'deadline') return 'exams'
   if (e.kind === 'class') return 'uni'
   return 'rest'

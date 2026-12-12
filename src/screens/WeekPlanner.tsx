@@ -29,6 +29,7 @@ import { TimeInput } from '../components/DateTimeInput'
 import { BlocksToFill } from '../components/BlockTasks'
 import { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { eventColorOf, goalColorOf } from '../components/colors'
+import { useTaskColors } from '../components/AreaColorFields'
 import { pctClass } from '../components/pctClass'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { calendarItems, isValidTime, toMinutes, type CalendarItem } from '../logic/calendar'
@@ -86,13 +87,8 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   // The week calendar: tasks inside a block are shown by their block, not on their own.
   const ids = new Set(tasks.map((x) => x.id))
   const shownTasks = tasks.filter((x) => !(x.block_id && ids.has(x.block_id)))
-  const goalColor = new Map(goals.map((g, i) => [g.id, goalColorOf(g, i)]))
-  const tacticGoal = new Map(tactics.map((x) => [x.id, x.goal_id]))
-  const colorOf = (i: CalendarItem) => {
-    if (i.kind === 'event') return eventColorOf(i.event!)
-    const goalId = i.task?.tactic_id ? tacticGoal.get(i.task.tactic_id) : undefined
-    return (goalId !== undefined && goalColor.get(goalId)) || '#94a3b8'
-  }
+  const taskColors = useTaskColors(goals, tactics)
+  const colorOf = (i: CalendarItem) => (i.kind === 'event' ? eventColorOf(i.event!) : taskColors.colorOf(i.task!))
   // A block opens "what will you do in it", a task its panel, an exam its subject.
   const reminders = useReminderOpener()
   const openItem = (i: CalendarItem) => {

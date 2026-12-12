@@ -1,6 +1,6 @@
 // The task panel: tap a task anywhere to open it. Every field of the task:
 // title, priority, notes, date, time, hours, goal, subject (and topic/exam)
-// and the block of the plan it will be done in.
+// the block of the plan it will be done in, its area and its own colour.
 import { useState } from 'react'
 import * as repo from '../data/repo'
 import { useGoals, useTactics, useWeekTasks } from '../data/hooks'
@@ -15,6 +15,7 @@ import TacticSelect from './TacticSelect'
 import SubjectSelect from './SubjectSelect'
 import StudyTargetSelect from './StudyTargetSelect'
 import { DateInput, TimeInput } from './DateTimeInput'
+import AreaColorFields, { useTaskColors } from './AreaColorFields'
 
 export default function TaskDetail({ task, onClose }: { task: Task; onClose: () => void }) {
   const { t, date } = useI18n()
@@ -24,6 +25,7 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
   const tactics = useTactics(task.cycle_id)
   const weekTasks = useWeekTasks(task.cycle_id, task.week_number)
   const [form, setForm] = useState(task)
+  const colors = useTaskColors(goals, tactics)
   const set = (patch: Partial<Task>) => setForm({ ...form, ...patch })
 
   const minDate = cycle ? weekStart(cycle, task.week_number) : ''
@@ -50,6 +52,8 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
       subject_id: form.subject_id ?? null,
       topic_id: form.subject_id ? (form.topic_id ?? null) : null,
       exam_id: form.subject_id ? (form.exam_id ?? null) : null,
+      category_id: form.category_id ?? null,
+      color: form.color ?? null,
       ...(block ? {} : { block_id: form.block_id ?? null }),
     })
     onClose()
@@ -103,6 +107,14 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
           <span>{t.projects.goal}</span>
           <TacticSelect goals={goals} tactics={tactics} value={form.tactic_id} onChange={(id) => set({ tactic_id: id })} />
         </label>
+
+        <AreaColorFields
+          categories={colors.categories}
+          categoryId={form.category_id ?? null}
+          color={form.color ?? null}
+          autoColor={colors.autoColorOf(form)}
+          onChange={(patch) => set(patch)}
+        />
 
         {!block && (
           <label className="field">

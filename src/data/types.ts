@@ -133,6 +133,10 @@ export interface Task {
   project_id?: string | null
   /** high / medium / low. Missing or null = medium. */
   priority?: TaskPriority | null
+  /** Its area (`categories`, e.g. Uni, Gym): colour and show/hide group. Missing = none. */
+  category_id?: string | null
+  /** Your own colour for this task or block; wins over its area and goal. */
+  color?: string | null
   notes: string
   created_at: string
   updated_at: string

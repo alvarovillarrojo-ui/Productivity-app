@@ -53,6 +53,7 @@ export function execution(tasks: Task[], weekLastDay: ISODate, today: ISODate): 
   let upcoming = 0
   for (const t of tasks) {
     if (t.tactic_id === null) continue
+    if (insideBlock(t)) continue // counted through its block
     if (t.status === 'done') done++
     else if (t.status === 'partial') partial++
     else if (t.status === 'missed') missed++
@@ -178,9 +179,15 @@ export interface GoalHours {
   level: HoursLevel
 }
 
-/** Sum of actual hours (empty = 0). */
+/**
+ * A task placed inside a block (decided with the owner): it is "what you will
+ * do" in that session. Only the block counts in execution % and hours.
+ */
+export const insideBlock = (t: Task): boolean => !!t.block_id
+
+/** Sum of actual hours (empty = 0). Tasks inside a block count through the block. */
 export function sumActualHours(tasks: Task[]): number {
-  return tasks.reduce((sum, t) => sum + (t.actual_hours ?? 0), 0)
+  return tasks.reduce((sum, t) => sum + (insideBlock(t) ? 0 : (t.actual_hours ?? 0)), 0)
 }
 
 export function hoursLevel(actual: number, target: number, minimum: number | null): HoursLevel {

@@ -23,10 +23,11 @@ import SubjectSelect, { SubjectTag } from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
-import { areaColors, groupOfItem, isPickableArea, resolveEventColor, type CalendarGroup } from '../logic/areas'
+import { areaColors, groupOfArea, groupOfItem, isPickableArea, resolveEventColor, type CalendarGroup } from '../logic/areas'
 import { useLive } from '../data/useLive'
 import { projectIdOfEvent } from '../logic/projects'
 import ColorPicker from '../components/ColorPicker'
+import AreaColorFields, { useTaskColors } from '../components/AreaColorFields'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
 import WeekView from '../components/WeekView'
 import { useReminderOpener } from '../components/Reminders'
@@ -80,13 +81,9 @@ export default function CalendarScreen() {
   const navigate = useNavigate()
   const [dialog, setDialog] = useState<Dialog | null>(null)
 
-  const goalColorById = new Map(goals.map((g, i) => [g.id, goalColorOf(g, i)]))
   const tacticGoal = new Map(tactics.map((x) => [x.id, x.goal_id]))
-  const colorOf = (item: CalendarItem): string => {
-    if (item.kind === 'event') return eventColorOf(item.event!)
-    const goalId = item.task?.tactic_id ? tacticGoal.get(item.task.tactic_id) : undefined
-    return (goalId !== undefined && goalColorById.get(goalId)) || OTHER_COLOR
-  }
+  const taskColors = useTaskColors(goals, tactics)
+  const colorOf = (item: CalendarItem): string => (item.kind === 'event' ? eventColorOf(item.event!) : taskColors.colorOf(item.task!))
   // Groups you hid (one per goal, Uni, Exams, Rest), remembered on this device.
   const hiddenList = useLive(async () => (await repo.getSetting('calendarHidden')) ?? [], [], [] as string[])
   const hidden = new Set(hiddenList)
@@ -180,6 +177,10 @@ export default function CalendarScreen() {
           ...goals.map((g, i) => ({ key: `goal:${g.id}` as CalendarGroup, name: g.name, color: goalColorOf(g, i) })),
           { key: 'uni', name: c.groupUni, color: areaColors(categories).uni },
           { key: 'exams', name: c.groupExams, color: areaColors(categories).deadline },
+          // One switch per other area (Día a día, Viajes, yours): decided with the owner.
+          ...categories
+            .filter((x) => !x.fixed || x.fixed === 'daily' || x.fixed === 'travel')
+            .map((x) => ({ key: groupOfArea(x), name: x.name, color: x.color })),
           { key: 'rest', name: c.groupRest, color: OTHER_COLOR },
         ]}
         hidden={hidden}
@@ -358,7 +359,7 @@ function PlaceTask({ cycle, tasks, date, onPick }: { cycle: Cycle | null; tasks:
   )
 }
 
-/** A new task of the cycle, created from the calendar (with a day and a time). */
+/** A new task or block of the cycle, created from the calendar (with a day; the time is optional). */
 function CycleTaskDialog({
   cycle,
   goals,
@@ -396,7 +397,10 @@ function CycleTaskDialog({
   const [target, setTarget] = useState<{ topic_id: string | null; exam_id: string | null }>({ topic_id: null, exam_id: null })
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
-  // A single task, or a session (block) with several tasks inside.
+  const [noTime, setNoTime] = useState(false)
+  const [area, setArea] = useState<{ category_id: string | null; color: string | null }>({ category_id: null, color: null })
+  const colors = useTaskColors(goals, tactics)
+  // A single task, or a block (alone or with tasks inside).
   const [session, setSession] = useState(false)
   const [newInside, setNewInside] = useState<InsideItem[]>([])
   // Subject of the next line (undefined = the session's).
@@ -424,7 +428,7 @@ function CycleTaskDialog({
   const save = async () => {
     if (!title.trim()) return setError(c.needTitle)
     if (week < 1 || week > cycle.length_weeks) return setError(c.cycleSwitchOutside)
-    if (!isValidTime(start)) return setError(c.endBeforeStart)
+    if (!noTime && !isValidTime(start)) return setError(c.endBeforeStart)
     const data = {
       cycle_id: cycle.id,
       week_number: week,
@@ -432,8 +436,10 @@ function CycleTaskDialog({
       tactic_id: tacticId,
       priority,
       planned_date: day,
-      start_time: start,
+      start_time: noTime ? null : start,
       planned_hours: hours,
+      category_id: area.category_id,
+      color: area.color,
       subject_id: subjectId,
       topic_id: subjectId ? target.topic_id : null,
       exam_id: subjectId ? target.exam_id : null,
@@ -447,7 +453,7 @@ function CycleTaskDialog({
   }
 
   return (
-    <Modal title={c.newAt(`${fmtDate(day)} · ${start}`)} onClose={onClose}>
+    <Modal title={c.newAt(`${fmtDate(day)} · ${noTime ? c.noTime : start}`)} onClose={onClose}>
       {top(title)}
       <div className="field">
         <span>{c.whatKind}</span>
@@ -485,14 +491,26 @@ function CycleTaskDialog({
           ))}
         </div>
       </div>
+      <AreaColorFields
+        categories={colors.categories}
+        categoryId={area.category_id}
+        color={area.color}
+        autoColor={colors.autoColorOf({ tactic_id: tacticId, category_id: area.category_id })}
+        onChange={(patch) => setArea({ ...area, ...patch })}
+      />
       <div className="row">
         <label className="field">
           <span>{c.date}</span>
           <DateInput min={first} max={last} value={day} onChange={(v) => v && setDay(v)} />
         </label>
-        <label className="field">
-          <span>{c.start}</span>
-          <TimeInput value={start} onChange={setStart} />
+        {!noTime && (
+          <label className="field">
+            <span>{c.start}</span>
+            <TimeInput value={start} onChange={setStart} />
+          </label>
+        )}
+        <label className="row small-text">
+          <input type="checkbox" checked={noTime} onChange={(x) => setNoTime(x.target.checked)} /> {c.noTime}
         </label>
         <label className="field">
           <span>{c.duration}</span>
@@ -1014,6 +1032,7 @@ function TaskDialog({
   const { t, date: fmtDate } = useI18n()
   const c = t.calendar
   const [details, setDetails] = useState(false)
+  const colors = useTaskColors(goals, tactics)
   const duplicate = async () => {
     // A fresh copy: same week, details and time, not yet done; then it opens.
     const copy = await repo.createTask({
@@ -1030,7 +1049,10 @@ function TaskDialog({
       exam_id: task.exam_id ?? null,
       priority: task.priority ?? null,
       project_id: task.project_id ?? null,
-      kind: 'todo',
+      category_id: task.category_id ?? null,
+      color: task.color ?? null,
+      // A block's copy is a block too (without the tasks inside).
+      kind: isBlock(task, tactics) ? 'block' : 'todo',
     })
     onDuplicate(copy)
   }
@@ -1082,6 +1104,13 @@ function TaskDialog({
         </Link>
       </div>
       {isBlock(task, tactics) && <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />}
+      <AreaColorFields
+        categories={colors.categories}
+        categoryId={task.category_id ?? null}
+        color={task.color ?? null}
+        autoColor={colors.autoColorOf(task)}
+        onChange={(patch) => repo.updateTask(task.id, patch)}
+      />
       <div className="row">
         <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, topic_id: null, exam_id: null })} />
         <StudyTargetSelect
@@ -1121,11 +1150,9 @@ function TaskDialog({
           </button>
         </div>
         <div className="row">
-          {!isBlock(task, tactics) && (
-            <button className="btn" onClick={() => setDetails(true)}>
-              {c.moreDetails}
-            </button>
-          )}
+          <button className="btn" onClick={() => setDetails(true)}>
+            {c.moreDetails}
+          </button>
           <button className="btn" onClick={duplicate}>
             ⧉ {c.duplicate}
           </button>

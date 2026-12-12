@@ -29,7 +29,7 @@ import DeadlinesCard from '../components/DeadlinesCard'
 import { InboxReview } from '../components/Inbox'
 import { RemindersCard } from '../components/Reminders'
 import { checkSet, isPlanned, missedLastTime } from '../logic/habits'
-import { executionPoints, formatHours, formatPct, isDue, weekExecution } from '../logic/metrics'
+import { executionPoints, formatHours, formatPct, insideBlock, isDue, sumActualHours, weekExecution } from '../logic/metrics'
 import { addDays, cycleEnd, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
 import { TimeInput } from '../components/DateTimeInput'
 import WeekPlanner from './WeekPlanner'
@@ -281,7 +281,9 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const blocksEarlier = weekTasks.filter((x) => block(x) && x.status === 'todo' && x.planned_date !== null && x.planned_date < today)
   // Blocks without a day (e.g. "Run 3× per week"): marked here too, any day.
   const blocksNoDay = weekTasks.filter((x) => block(x) && x.planned_date === null && (x.status === 'todo' || x.updated_at.slice(0, 10) === today))
-  const tasksToday = list.filter((x) => !block(x))
+  // Tasks inside a block are shown (and ticked) under it, not again on their own.
+  const blockIds = new Set(tasks.filter(block).map((x) => x.id))
+  const tasksToday = list.filter((x) => !block(x) && !(x.block_id && blockIds.has(x.block_id)))
   // The tasks placed inside a block, shown (and tickable) under it.
   const inBlock = (x: Task, canAdd = false) =>
     canAdd || tasks.some((y) => y.block_id === x.id) ? (
@@ -293,11 +295,11 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const blocksTomorrow = tasks.filter((x) => x.planned_date === tomorrow && block(x))
   const others = weekTasks.filter((x) => !block(x) && x.status === 'todo' && x.planned_date !== today && x.id !== mustDo?.id)
 
-  // Day score: today's tasks that belong to a tactic.
-  const scored = list.filter((x) => x.tactic_id !== null)
+  // Day score: today's tasks that belong to a tactic (a task inside a block counts through the block).
+  const scored = list.filter((x) => x.tactic_id !== null && !insideBlock(x))
   const points = executionPoints({ done: scored.filter((x) => x.status === 'done').length, partial: scored.filter((x) => x.status === 'partial').length })
   const dayPct = scored.length ? points / scored.length : null
-  const actual = list.reduce((s, x) => s + (x.actual_hours ?? 0), 0)
+  const actual = sumActualHours(list)
   const planned = list.reduce((s, x) => s + (x.planned_hours ?? 0), 0)
   const focusMin = focus.filter((s) => s.date === today).reduce((s, x) => s + x.minutes, 0)
   const weekPct = weekExecution(cycle, week, weekTasks, goals, tactics, today).overall.pct

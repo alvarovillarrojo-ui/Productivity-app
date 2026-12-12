@@ -341,7 +341,15 @@ export async function updateTask(
   id: string,
   changes: Partial<Omit<Task, AutoFields>>,
 ): Promise<void> {
-  await db.tasks.update(id, { ...changes, updated_at: now() })
+  const stamp = now()
+  await db.transaction('rw', db.tasks, async () => {
+    await db.tasks.update(id, { ...changes, updated_at: stamp })
+    // A block that changes day (or week) takes the tasks inside it along.
+    const move: Partial<Task> = {}
+    if (changes.planned_date !== undefined && changes.planned_date !== null) move.planned_date = changes.planned_date
+    if (changes.week_number !== undefined) move.week_number = changes.week_number
+    if (Object.keys(move).length) await db.tasks.filter((t) => t.block_id === id).modify({ ...move, updated_at: stamp })
+  })
 }
 
 /** Moves tasks to another week of their cycle (Day → Week): they lose their day, time and block. */
@@ -589,10 +597,12 @@ export async function ensureFixedAreas(names: Record<FixedArea, string>): Promis
 
 /** Deletes a category (never a fixed area). Its events keep the colour they had, without a category. */
 export async function deleteCategory(id: string): Promise<void> {
-  await db.transaction('rw', db.categories, db.events, async () => {
+  await db.transaction('rw', db.categories, db.events, db.tasks, async () => {
     const category = await db.categories.get(id)
     if (!category || category.fixed) return
     await db.events.filter((e) => e.category_id === id).modify({ category_id: null, color: category.color })
+    // Tasks and blocks of that area are left without an area (back to their goal's colour).
+    await db.tasks.filter((t) => t.category_id === id).modify({ category_id: null })
     await db.categories.delete(id)
   })
 }
