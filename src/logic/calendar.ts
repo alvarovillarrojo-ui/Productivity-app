@@ -193,3 +193,27 @@ export function groupEventsByTitle(events: CalendarEvent[]): EventGroup[] {
     })
     .sort((a, b) => b.events.length - a.events.length || a.title.localeCompare(b.title))
 }
+
+// ---------- dragging in the week view ----------
+
+/** Event ids the app makes from other things (exams `exam:…`, projects `project:…`, reminders `reminder:…`): edited where they come from. */
+export const isDerivedEventId = (id: string): boolean => id.includes(':')
+
+/**
+ * Can this item be dragged to another day or time in the week view? Tasks
+ * and blocks with a time, and one-off events with a time. Repeating events
+ * and the app's own events (exams, project deadlines, reminders) open their
+ * window instead.
+ */
+export function canDrag(item: CalendarItem): boolean {
+  if (item.start === null || item.end === null) return false
+  if (item.kind === 'task') return !!item.task
+  const e = item.event
+  return !!e && !isDerivedEventId(e.id) && !e.repeat_weekly
+}
+
+/** Where a dragged item starts: snapped to `step` minutes and kept inside the day. */
+export function dropStart(rawMinutes: number, duration: number, step = 15): number {
+  const snapped = Math.round(rawMinutes / step) * step
+  return Math.max(0, Math.min(24 * 60 - duration, snapped))
+}

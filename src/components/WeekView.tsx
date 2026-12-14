@@ -2,13 +2,15 @@
 // with the tasks inside them, tasks with a time), plus an all-day row. Used
 // by the Calendar screen and by Day → Week (the planner), which also shows
 // each day's free time under its name.
+import { useRef, useState } from 'react'
 import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
 import type { ISODate, Task } from '../data/types'
 import { useI18n } from '../i18n'
-import { DEFAULT_CALENDAR_HOURS, fromMinutes, layoutBox, layoutDay, type CalendarItem } from '../logic/calendar'
+import { canDrag, DEFAULT_CALENDAR_HOURS, dropStart, fromMinutes, layoutBox, layoutDay, type CalendarItem } from '../logic/calendar'
 import { formatWeekday } from '../logic/weeks'
 import CalendarItemButton from './CalendarItemButton'
+import { useNow } from './FocusRunner'
 
 const HOUR_PX = 48
 
@@ -21,6 +23,7 @@ export default function WeekView({
   insideOf,
   onItem,
   onSlot,
+  onMove,
   freeOf,
 }: {
   days: ISODate[]
@@ -32,6 +35,8 @@ export default function WeekView({
   onItem: (i: CalendarItem) => void
   /** Tap on an empty slot (nothing happens without it). */
   onSlot?: (date: ISODate, time: string) => void
+  /** Drag an item with the mouse to another day/time (nothing is draggable without it). `start` in minutes. */
+  onMove?: (item: CalendarItem, date: ISODate, start: number) => void
   /** A line under each day's name, e.g. its free time. */
   freeOf?: (date: ISODate) => string
 }) {
@@ -46,8 +51,57 @@ export default function WeekView({
   const endHour = Math.max(hoursSetting.end, ...timed.map((i) => Math.ceil(i.end / 60)))
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i)
   const height = hours.length * HOUR_PX
-  const now = new Date()
+  // The red line of the current time moves every 30 seconds.
+  const now = new Date(useNow(30_000))
   const nowMin = now.getHours() * 60 + now.getMinutes()
+
+  // Dragging with the mouse (not on touch screens, where a finger scrolls).
+  const [drag, setDrag] = useState<{ key: string; dx: number; dy: number; hint: string } | null>(null)
+  const justDragged = useRef(false)
+  const dropAt = (x: number, y: number, grabY: number, duration: number): { day: ISODate; start: number } | null => {
+    const col = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.day) as HTMLElement | undefined
+    if (!col) return null
+    const top = y - grabY - col.getBoundingClientRect().top
+    return { day: col.dataset.day as ISODate, start: dropStart(startHour * 60 + (top / HOUR_PX) * 60, duration) }
+  }
+  const startDrag = (e: React.PointerEvent<HTMLDivElement>, item: CalendarItem & { start: number; end: number }) => {
+    if (!onMove || e.pointerType === 'touch' || e.button !== 0 || !canDrag(item)) return
+    if ((e.target as HTMLElement).closest('button')) return // the tick boxes of a block
+    e.preventDefault()
+    const x0 = e.clientX
+    const y0 = e.clientY
+    const grabY = y0 - e.currentTarget.getBoundingClientRect().top
+    const duration = item.end - item.start
+    let moved = false
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - x0
+      const dy = ev.clientY - y0
+      if (!moved && Math.hypot(dx, dy) < 5) return
+      moved = true
+      const to = dropAt(ev.clientX, ev.clientY, grabY, duration)
+      setDrag({ key: item.key, dx, dy, hint: to ? `${formatWeekday(to.day, locale, 'short')} ${fromMinutes(to.start)}` : '' })
+    }
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      setDrag(null)
+      if (!moved) return
+      justDragged.current = true // the click that follows is not a tap
+      setTimeout(() => (justDragged.current = false), 0)
+      const to = dropAt(ev.clientX, ev.clientY, grabY, duration)
+      if (to && !(to.day === item.date && to.start === item.start)) onMove(item, to.day, to.start)
+    }
+    const cancel = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      setDrag(null)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+  }
 
   const clickSlot = (e: React.MouseEvent<HTMLDivElement>, day: ISODate) => {
     if (!onSlot || e.target !== e.currentTarget) return // clicked a block, not the background
@@ -92,12 +146,14 @@ export default function WeekView({
           return (
             <div
               key={d}
+              data-day={d}
               className={d === today ? 'wk-col today' : 'wk-col'}
               style={{ height, backgroundSize: `100% ${HOUR_PX}px` }}
               onClick={(e) => clickSlot(e, d)}
             >
               {dayItems.map((i) => {
                 const lane = lanes.get(i.key)!
+                const dragging = drag?.key === i.key
                 return (
                   <CalendarItemButton
                     key={i.key}
@@ -105,11 +161,15 @@ export default function WeekView({
                     color={colorOf(i)}
                     inside={insideOf(i)}
                     short={i.end - lane.top <= 40}
-                    onClick={() => onItem(i)}
+                    onClick={() => !justDragged.current && onItem(i)}
+                    onPointerDown={onMove && canDrag(i) ? (e) => startDrag(e, i) : undefined}
+                    draggable={!!onMove && canDrag(i)}
+                    hint={dragging ? drag.hint : undefined}
                     style={{
                       top: ((lane.top - startHour * 60) / 60) * HOUR_PX,
                       height: Math.max(20, ((i.end - lane.top) / 60) * HOUR_PX - 2, lane.top > i.start ? 17 : 0),
                       ...layoutBox(lane),
+                      ...(dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, zIndex: 100, opacity: 0.85 } : {}),
                     }}
                   />
                 )

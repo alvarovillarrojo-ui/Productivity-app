@@ -173,3 +173,14 @@ export function formatClock(ms: number): string {
   const total = Math.ceil(ms / 1000)
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
+
+/**
+ * Pomodoros added by hand (done without the timer): when each one started.
+ * The first at `date` + `time` (local time), the next ones after it, each
+ * `minutes` long with a short break in between. ISO strings, oldest first.
+ */
+export function manualStarts(date: string, time: string, count: number, minutes: number, breakMinutes: number): string[] {
+  const first = new Date(`${date}T${time}:00`).getTime()
+  const n = Math.max(1, Math.min(20, Math.round(count)))
+  return Array.from({ length: n }, (_, i) => new Date(first + i * (minutes + breakMinutes) * 60_000).toISOString())
+}

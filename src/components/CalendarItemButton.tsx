@@ -17,6 +17,9 @@ export default function CalendarItemButton({
   badge,
   inside = [],
   short,
+  onPointerDown,
+  draggable,
+  hint,
 }: {
   item: CalendarItem
   color: string
@@ -29,6 +32,12 @@ export default function CalendarItemButton({
   compact?: boolean
   /** Its box is short (e.g. moved down in a pile): time and title on one line. */
   short?: boolean
+  /** Week view: starts dragging it with the mouse. */
+  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void
+  /** It can be dragged (grab cursor). */
+  draggable?: boolean
+  /** While dragged: where it would land ("mié 10:15"). */
+  hint?: string
 }) {
   const { t } = useI18n()
   const title = item.kind === 'event' ? item.event!.title : item.task!.title
@@ -43,9 +52,10 @@ export default function CalendarItemButton({
     <div
       role="button"
       tabIndex={0}
-      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}${oneLine ? ' one-line' : ''}`}
+      className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}${oneLine ? ' one-line' : ''}${draggable ? ' can-drag' : ''}${hint !== undefined ? ' dragging' : ''}`}
       style={{ ...style, background: color, borderColor: color }}
       title={[`${time} ${title}`.trim(), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
+      onPointerDown={onPointerDown}
       onClick={(e) => {
         e.stopPropagation()
         onClick()
@@ -57,6 +67,7 @@ export default function CalendarItemButton({
         }
       }}
     >
+      {hint ? <span className="cal-drop-hint">{hint}</span> : null}
       <span className="cal-item-title">
         {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
         {item.event?.kind === 'deadline' ? '🚩 ' : ''}

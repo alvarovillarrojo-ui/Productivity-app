@@ -411,7 +411,12 @@ h3 { font-size: 1rem; margin: 0.5rem 0; }
 .cal-item.status-done { opacity: 0.55; }
 .cal-item.status-missed { opacity: 0.55; text-decoration: line-through; }
 .cal-item.event { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.12) 6px 12px); }
-.now-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--bad); pointer-events: none; }
+/* Current time, like Google Calendar: a red line with a dot, drawn over the events. */
+.now-line { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: #ea4335; pointer-events: none; z-index: 60; }
+.now-line::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ea4335; }
+.cal-item.can-drag { cursor: grab; user-select: none; touch-action: auto; }
+.cal-item.dragging { overflow: visible; cursor: grabbing; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.cal-drop-hint { position: absolute; top: -1.4rem; left: 0; background: #111827; color: #fff; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.35rem; border-radius: 4px; white-space: nowrap; text-transform: capitalize; pointer-events: none; }
 .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .month-head { background: var(--surface); text-align: center; font-size: 0.8rem; color: var(--muted); padding: 0.35rem; text-transform: capitalize; }
 .month-cell {

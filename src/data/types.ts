@@ -270,6 +270,8 @@ export interface FocusSession {
   minutes: number
   /** true = a full pomodoro; false = stopped early. */
   completed: boolean
+  /** Added by hand (done without the timer). */
+  manual?: boolean
   /** For a free focus (no task): the subject studied, if chosen. */
   subject_id?: string | null
   /** …and the topic or exam/project within it. */

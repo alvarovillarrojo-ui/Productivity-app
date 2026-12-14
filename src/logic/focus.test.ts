@@ -9,6 +9,7 @@ import {
   resume,
   startFocus,
   switchTask,
+  manualStarts,
 } from './focus'
 
 const MIN = 60_000
@@ -90,5 +91,17 @@ describe('pomodoro timer', () => {
     expect(formatClock(25 * MIN)).toBe('25:00')
     expect(formatClock(61_500)).toBe('01:02')
     expect(formatClock(0)).toBe('00:00')
+  })
+})
+
+describe('pomodoros added by hand', () => {
+  it('one after another, with the short break in between', () => {
+    const starts = manualStarts('2026-12-14', '09:00', 3, 25, 5).map((s) => new Date(s))
+    expect(starts.map((d) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`)).toEqual(['9:00', '9:30', '10:00'])
+    expect(starts[0].getDate()).toBe(14)
+  })
+  it('at least 1 and at most 20', () => {
+    expect(manualStarts('2026-12-14', '09:00', 0, 25, 5)).toHaveLength(1)
+    expect(manualStarts('2026-12-14', '09:00', 99, 25, 5)).toHaveLength(20)
   })
 })

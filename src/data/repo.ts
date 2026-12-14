@@ -643,7 +643,7 @@ export async function listFocusSessions(from: ISODate): Promise<FocusSession[]> 
 /** What a free pomodoro was for (subject → topic or exam/project). */
 type FocusFor = Pick<FocusState, 'subjectId' | 'topicId' | 'examId' | 'label'>
 
-async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: string, completed: boolean, study: FocusFor = {}): Promise<void> {
+async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: string, completed: boolean, study: FocusFor = {}, manual = false): Promise<void> {
   if (minutes < 1) return
   const task = taskId ? await db.tasks.get(taskId) : undefined
   await db.focus_sessions.add({
@@ -657,11 +657,23 @@ async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: 
     subject_id: task ? null : (study.subjectId ?? null),
     topic_id: task ? null : (study.topicId ?? null),
     exam_id: task ? null : (study.examId ?? null),
+    ...(manual ? { manual: true } : {}),
   })
   if (task) {
     const hours = Math.round(((task.actual_hours ?? 0) + minutes / 60) * 100) / 100
     await db.tasks.update(task.id, { actual_hours: hours, updated_at: now() })
   }
+}
+
+/**
+ * Pomodoros done without the timer, added by hand: one full pomodoro per
+ * start (see `manualStarts`), each adding its minutes to the task.
+ */
+export async function addManualFocus(taskId: string | null, starts: string[], minutes: number, study: FocusFor = {}): Promise<void> {
+  if (minutes < 1) return
+  await db.transaction('rw', db.focus_sessions, db.tasks, async () => {
+    for (const startedAt of starts) await saveFocusInTx(taskId, minutes, startedAt, true, study, true)
+  })
 }
 
 /** Deletes a pomodoro by mistake; its minutes come off its task's actual hours. */

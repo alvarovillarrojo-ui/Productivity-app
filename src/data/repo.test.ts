@@ -538,6 +538,20 @@ describe('focus (pomodoro)', () => {
     expect((await db.tasks.get(task.id))?.actual_hours).toBe(1)
   })
 
+  it('pomodoros added by hand are full ones, marked manual, and add to the task', async () => {
+    const { cycle } = await seed()
+    const task = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Read', actual_hours: 1 })
+    await repo.addManualFocus(task.id, ['2026-11-23T09:00:00.000Z', '2026-11-23T09:30:00.000Z'], 30)
+    const list = await repo.listFocusSessions('2026-01-01')
+    expect(list.map((s) => [s.minutes, s.completed, s.manual, s.task_title])).toEqual([
+      [30, true, true, 'Read'],
+      [30, true, true, 'Read'],
+    ])
+    expect((await db.tasks.get(task.id))?.actual_hours).toBe(2)
+    await repo.addManualFocus(null, ['2026-11-23T11:00:00.000Z'], 25, { subjectId: 's1', label: null })
+    expect((await repo.listFocusSessions('2026-01-01'))[2]).toMatchObject({ task_id: null, subject_id: 's1', manual: true })
+  })
+
   it('stopping early saves the whole minutes done, or nothing when discarded', async () => {
     const { cycle } = await seed()
     const task = await repo.createTask({ cycle_id: cycle.id, week_number: 1, title: 'Read' })

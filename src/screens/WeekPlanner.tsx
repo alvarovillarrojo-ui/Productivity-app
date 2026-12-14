@@ -10,7 +10,7 @@
 //   - "Week planned" removes the weekend reminder on Home.
 //   - The REVIEW of the previous week is at the end, folded.
 import { Fragment, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useCycleTasks, useGoals, useTactics } from '../data/hooks'
 import { useLive } from '../data/useLive'
@@ -23,7 +23,7 @@ import TextField from '../components/TextField'
 import { MinutesField } from '../components/NumberField'
 import UpcomingCard from '../components/UpcomingCard'
 import WeekView from '../components/WeekView'
-import { useReminderOpener } from '../components/Reminders'
+import { useCalendarEditor } from './CalendarScreen'
 import { blockBadge } from '../components/BlockTasks'
 import { TimeInput } from '../components/DateTimeInput'
 import { BlocksToFill } from '../components/BlockTasks'
@@ -36,7 +36,7 @@ import { calendarItems, isValidTime, toMinutes, type CalendarItem } from '../log
 import { formatMinutes, type Slot } from '../logic/day'
 import { executionPoints, formatHours, formatPct, missCauses, topCause, weekExecution } from '../logic/metrics'
 import { studyHours, studyRangeFor } from '../logic/study'
-import { byPriority, tasksInBlock } from '../logic/taskActions'
+import { byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
 import {
   busyOfDay,
   defaultPlanTarget,
@@ -61,11 +61,10 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const goals = useGoals(cycle.id)
   const tactics = useTactics(cycle.id)
   const tasks = useCycleTasks(cycle.id)
-  const { events, subjectOfEvent } = useCalendarEvents()
+  const { events, categories, subjectOfEvent } = useCalendarEvents()
   const dayWindow = useLive(repo.getDayWindow, [], repo.DEFAULT_DAY_WINDOW)
   const window: Slot = { start: toMinutes(dayWindow.start), end: toMinutes(dayWindow.end) }
   const [openTaskId, setOpenTaskId] = useState<string | null>(null)
-  const navigate = useNavigate()
   const openTask = openTaskId ? (tasks.find((x) => x.id === openTaskId) ?? null) : null
 
   const [target, setTarget] = useState<PlanTarget>(() => defaultPlanTarget(today))
@@ -89,13 +88,12 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
   const shownTasks = tasks.filter((x) => !(x.block_id && ids.has(x.block_id)))
   const taskColors = useTaskColors(goals, tactics)
   const colorOf = (i: CalendarItem) => (i.kind === 'event' ? eventColorOf(i.event!) : taskColors.colorOf(i.task!))
-  // A block opens "what will you do in it", a task its panel, an exam its subject.
-  const reminders = useReminderOpener()
+  // The same windows as the Calendar screen (create, edit, move, duplicate,
+  // delete), except that a block opens "what will you do in it".
+  const editor = useCalendarEditor({ cycle, goals, tactics, tasks, categories, subjectOfEvent })
   const openItem = (i: CalendarItem) => {
-    if (i.task) return setOpenTaskId(i.task.id)
-    if (i.event && reminders.open(i.event.id)) return
-    const subject = i.event ? subjectOfEvent(i.event.id) : null
-    if (subject) navigate(`/students/${subject}`)
+    if (i.task && isBlock(i.task, tactics)) return setOpenTaskId(i.task.id)
+    editor.openItem(i)
   }
 
   return (
@@ -133,6 +131,8 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
             insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
             onItem={openItem}
+            onSlot={editor.openSlot}
+            onMove={editor.moveItem}
             freeOf={(d) => w.dayFree(formatMinutes(free.get(d) ?? 0))}
           />
 
@@ -214,7 +214,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
 
       {review !== null && <WeekReviewCard cycle={cycle} week={review} today={today} tasks={tasks} goals={goals} tactics={tactics} />}
 
-      {reminders.dialog}
+      {editor.element}
       {openTask && <TaskWindow task={openTask} tasks={tasks} tactics={tactics} onClose={() => setOpenTaskId(null)} />}
     </div>
   )

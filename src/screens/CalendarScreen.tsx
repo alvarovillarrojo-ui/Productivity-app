@@ -78,8 +78,7 @@ export default function CalendarScreen() {
   const tactics = useTactics(cycle?.id)
   const tasks = useCycleTasks(cycle?.id)
   const { events, categories, subjectOfEvent } = useCalendarEvents()
-  const navigate = useNavigate()
-  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const editor = useCalendarEditor({ cycle, goals, tactics, tasks, categories, subjectOfEvent })
 
   const tacticGoal = new Map(tactics.map((x) => [x.id, x.goal_id]))
   const taskColors = useTaskColors(goals, tactics)
@@ -90,28 +89,6 @@ export default function CalendarScreen() {
   const toggleGroup = (g: CalendarGroup) => repo.toggleCalendarGroup(g)
   const groupOf = (item: CalendarItem) => groupOfItem(item, tacticGoal, categories)
   const visible = (items: CalendarItem[]) => (hidden.size ? items.filter((i) => !hidden.has(groupOf(i))) : items)
-  const reminders = useReminderOpener()
-  const openItem = (item: CalendarItem) => {
-    if (item.kind === 'event' && reminders.open(item.event!.id)) return
-    // An exam opens its subject (exams are edited in Studies); a project's deadline opens the project.
-    const projectId = item.kind === 'event' ? projectIdOfEvent(item.event!.id) : null
-    if (projectId) return navigate(`/projects/${projectId}`)
-    const subjectId = item.kind === 'event' ? subjectOfEvent(item.event!.id) : null
-    if (subjectId) return navigate(`/students/${subjectId}`)
-    return item.kind === 'event'
-      ? setDialog({
-          kind: 'event',
-          event: item.event!,
-          date: item.date,
-          time: item.event!.start_time,
-        })
-      : setDialog({
-          kind: 'task',
-          task: item.task!,
-          date: item.date,
-          time: item.task!.start_time ?? '09:00',
-        })
-  }
 
   const days = weekDates(date)
   const grid = monthGrid(date)
@@ -138,12 +115,26 @@ export default function CalendarScreen() {
     const nextHour = Math.min(new Date().getHours() + 1, 23)
     const day = showsToday ? today : view === 'week' ? days[0] : `${date.slice(0, 7)}-01`
     const time = showsToday ? `${String(nextHour).padStart(2, '0')}:00` : '09:00'
-    setDialog({ kind: 'event', event: null, date: day, time, isNew: true })
+    editor.openSlot(day, time)
   }
+
+  // Ctrl + → / Ctrl + ← (⌘ on a Mac): next / previous week (or month). Not
+  // while typing in a field or with a window open.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
+      const el = e.target as HTMLElement | null
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
+      if (document.querySelector('.modal')) return
+      e.preventDefault()
+      step(e.key === 'ArrowRight' ? 1 : -1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <section className="stack calendar">
-      {reminders.dialog}
       <div className="row spread">
         <h1>{c.title}</h1>
         <div className="row">
@@ -161,13 +152,13 @@ export default function CalendarScreen() {
         </div>
       </div>
       <div className="row">
-        <button className="btn" aria-label={c.prev} onClick={() => step(-1)}>
+        <button className="btn" aria-label={c.prev} title={c.prevKey} onClick={() => step(-1)}>
           ‹
         </button>
         <button className="btn" onClick={() => go(view, today)}>
           {c.today}
         </button>
-        <button className="btn" aria-label={c.next} onClick={() => step(1)}>
+        <button className="btn" aria-label={c.next} title={c.nextKey} onClick={() => step(1)}>
           ›
         </button>
         <strong className="cal-label">{label}</strong>
@@ -198,13 +189,14 @@ export default function CalendarScreen() {
             colorOf={colorOf}
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
             insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
-            onItem={openItem}
-            onSlot={(d, time) => setDialog({ kind: 'event', event: null, date: d, time, isNew: true })}
+            onItem={editor.openItem}
+            onSlot={editor.openSlot}
+            onMove={editor.moveItem}
           />
           <p className="muted small-text">
             {c.clickSlot} <Link to="/data?action=ics">{c.importIcs}</Link>
           </p>
-          <Legend goals={goals} categories={categories} events={events} onEdit={() => setDialog({ kind: 'categories' })} />
+          <Legend goals={goals} categories={categories} events={events} onEdit={editor.openCategories} />
           {inCycle && (
             <div className="card">
               <h2>{c.unscheduled(unplaced.length)}</h2>
@@ -221,14 +213,7 @@ export default function CalendarScreen() {
                         style={{
                           borderLeft: `4px solid ${colorOf({ kind: 'task', task } as CalendarItem)}`,
                         }}
-                        onClick={() =>
-                          setDialog({
-                            kind: 'task',
-                            task,
-                            date: task.planned_date ?? (days.includes(today) ? today : days[0]),
-                            time: '09:00',
-                          })
-                        }
+                        onClick={() => editor.openTask(task, task.planned_date ?? (days.includes(today) ? today : days[0]), '09:00')}
                       >
                         {task.status === 'done' ? '✓ ' : ''}
                         {task.title}
@@ -250,60 +235,126 @@ export default function CalendarScreen() {
           onDay={(d) => go('week', d)}
         />
       )}
-      {view === 'month' && <Legend goals={goals} categories={categories} events={events} onEdit={() => setDialog({ kind: 'categories' })} />}
+      {view === 'month' && <Legend goals={goals} categories={categories} events={events} onEdit={editor.openCategories} />}
 
-      {dialog?.kind === 'event' && (
-        <EventDialog
-          key={`${dialog.event?.id ?? 'new'}-${dialog.initial ? 'copy' : ''}-${dialog.date}`}
-          event={dialog.event}
-          date={dialog.date}
-          time={dialog.time}
-          initial={dialog.initial}
-          initialTitle={dialog.title}
-          categories={categories}
-          top={
-            dialog.isNew && (
-              <>
-                <CycleSwitch cycle={cycle} date={dialog.date} on={false} onChange={(title) => setDialog({ kind: 'newTask', date: dialog.date, time: dialog.time ?? '09:00', title })} />
-              </>
-            )
-          }
-          bottom={dialog.isNew && <PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time ?? '09:00' })} />}
-          onDuplicate={(copy) => setDialog({ kind: 'event', event: null, date: copy.date, time: copy.start_time, initial: copy })}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'newTask' && cycle && (
-        <CycleTaskDialog
-          cycle={cycle}
-          goals={goals}
-          tactics={tactics}
-          date={dialog.date}
-          time={dialog.time}
-          initialTitle={dialog.title}
-          tasks={tasks}
-          top={(title: string) => <CycleSwitch cycle={cycle} date={dialog.date} on onChange={() => setDialog({ kind: 'event', event: null, date: dialog.date, time: dialog.time, isNew: true, title })} />}
-          bottom={<PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time })} />}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog?.kind === 'categories' && <CategoriesDialog categories={categories} goals={goals} onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'task' && cycle && (
-        <TaskDialog
-          key={dialog.task.id}
-          task={tasks.find((x) => x.id === dialog.task.id) ?? dialog.task}
-          cycle={cycle}
-          goals={goals}
-          tactics={tactics}
-          tasks={tasks}
-          date={dialog.date}
-          time={dialog.time}
-          onDuplicate={(copy) => setDialog({ kind: 'task', task: copy, date: copy.planned_date ?? dialog.date, time: copy.start_time ?? dialog.time })}
-          onClose={() => setDialog(null)}
-        />
-      )}
+      {editor.element}
     </section>
   )
+}
+
+/**
+ * The calendar's windows (create, edit, duplicate, move…) for any week
+ * calendar: the Calendar screen and Day → Week (the planner) share them.
+ * Returns what to call on a tap, an empty slot or a drag, and the windows to
+ * render (`element`).
+ */
+export function useCalendarEditor({
+  cycle,
+  goals,
+  tactics,
+  tasks,
+  categories,
+  subjectOfEvent,
+}: {
+  cycle: Cycle | null
+  goals: Goal[]
+  tactics: Tactic[]
+  tasks: Task[]
+  categories: EventCategory[]
+  subjectOfEvent: (eventId: string) => string | null
+}) {
+  const navigate = useNavigate()
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const reminders = useReminderOpener()
+  // Tasks inside a block are shown by the block, not on their own.
+  const ids = new Set(tasks.map((x) => x.id))
+  const shown = tasks.filter((x) => !(x.block_id && ids.has(x.block_id)))
+
+  const openItem = (item: CalendarItem) => {
+    if (item.kind === 'event' && reminders.open(item.event!.id)) return
+    // An exam opens its subject (exams are edited in Studies); a project's deadline opens the project.
+    const projectId = item.kind === 'event' ? projectIdOfEvent(item.event!.id) : null
+    if (projectId) return navigate(`/projects/${projectId}`)
+    const subjectId = item.kind === 'event' ? subjectOfEvent(item.event!.id) : null
+    if (subjectId) return navigate(`/students/${subjectId}`)
+    return item.kind === 'event'
+      ? setDialog({ kind: 'event', event: item.event!, date: item.date, time: item.event!.start_time })
+      : setDialog({ kind: 'task', task: item.task!, date: item.date, time: item.task!.start_time ?? '09:00' })
+  }
+  const openSlot = (date: ISODate, time: string) => setDialog({ kind: 'event', event: null, date, time, isNew: true })
+  const openTask = (task: Task, date: ISODate, time: string) => setDialog({ kind: 'task', task, date, time })
+  const openCategories = () => setDialog({ kind: 'categories' })
+
+  /** Dropped with the mouse on another day/time: same length, new place. */
+  const moveItem = (item: CalendarItem, date: ISODate, start: number) => {
+    if (item.start === null || item.end === null) return
+    const length = item.end - item.start
+    if (item.event) {
+      void repo.updateEvent(item.event.id, { date, start_time: fromMinutes(start), end_time: fromMinutes(start + length) })
+      return
+    }
+    if (!item.task || !cycle) return
+    const week = weekNumberOf(cycle, date)
+    if (week < 1 || week > cycle.length_weeks) return // outside the cycle: not a day of the plan
+    void repo.updateTask(item.task.id, { planned_date: date, start_time: fromMinutes(start), week_number: week })
+  }
+
+  const element = (
+    <>
+      {reminders.dialog}
+        {dialog?.kind === 'event' && (
+          <EventDialog
+            key={`${dialog.event?.id ?? 'new'}-${dialog.initial ? 'copy' : ''}-${dialog.date}`}
+            event={dialog.event}
+            date={dialog.date}
+            time={dialog.time}
+            initial={dialog.initial}
+            initialTitle={dialog.title}
+            categories={categories}
+            top={
+              dialog.isNew && (
+                <>
+                  <CycleSwitch cycle={cycle} date={dialog.date} on={false} onChange={(title) => setDialog({ kind: 'newTask', date: dialog.date, time: dialog.time ?? '09:00', title })} />
+                </>
+              )
+            }
+            bottom={dialog.isNew && <PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time ?? '09:00' })} />}
+            onDuplicate={(copy) => setDialog({ kind: 'event', event: null, date: copy.date, time: copy.start_time, initial: copy })}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {dialog?.kind === 'newTask' && cycle && (
+          <CycleTaskDialog
+            cycle={cycle}
+            goals={goals}
+            tactics={tactics}
+            date={dialog.date}
+            time={dialog.time}
+            initialTitle={dialog.title}
+            tasks={tasks}
+            top={(title: string) => <CycleSwitch cycle={cycle} date={dialog.date} on onChange={() => setDialog({ kind: 'event', event: null, date: dialog.date, time: dialog.time, isNew: true, title })} />}
+            bottom={<PlaceTask cycle={cycle} tasks={shown} date={dialog.date} onPick={(task) => setDialog({ kind: 'task', task, date: dialog.date, time: dialog.time })} />}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {dialog?.kind === 'categories' && <CategoriesDialog categories={categories} goals={goals} onClose={() => setDialog(null)} />}
+        {dialog?.kind === 'task' && cycle && (
+          <TaskDialog
+            key={dialog.task.id}
+            task={tasks.find((x) => x.id === dialog.task.id) ?? dialog.task}
+            cycle={cycle}
+            goals={goals}
+            tactics={tactics}
+            tasks={tasks}
+            date={dialog.date}
+            time={dialog.time}
+            onDuplicate={(copy) => setDialog({ kind: 'task', task: copy, date: copy.planned_date ?? dialog.date, time: copy.start_time ?? dialog.time })}
+            onClose={() => setDialog(null)}
+          />
+        )}
+    </>
+  )
+  return { openItem, openSlot, openTask, openCategories, moveItem, element }
 }
 
 // ---------- creating: event or task of the cycle ----------

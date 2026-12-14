@@ -15,9 +15,11 @@ import { useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals, useTactics, useWeekTasks } from '../data/hooks'
 import { useLive } from '../data/useLive'
-import type { FocusSession } from '../data/types'
+import type { FocusSession, Task } from '../data/types'
 import { useI18n } from '../i18n'
 import NumberField from '../components/NumberField'
+import Modal from '../components/Modal'
+import { DateInput, TimeInput } from '../components/DateTimeInput'
 import { useFocusState, useNow } from '../components/FocusRunner'
 import { unlockSound } from '../components/sound'
 import SubjectSelect from '../components/SubjectSelect'
@@ -28,6 +30,7 @@ import {
   formatClock,
   isPaused,
   isRunning,
+  manualStarts,
   pause,
   phaseMinutes,
   remainingMs,
@@ -61,6 +64,8 @@ export default function FocusScreen() {
   // undefined = nothing picked in the dropdown; null = free focus.
   const [chosen, setChosen] = useState<string | null | undefined>(params.get('task') ?? undefined)
   const [message, setMessage] = useState('')
+  // "+ Add pomodoros" window (done without the timer).
+  const [adding, setAdding] = useState(false)
   const [freeSubject, setFreeSubject] = useState<string | null>(null)
   const [freeTarget, setFreeTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
 
@@ -331,7 +336,12 @@ export default function FocusScreen() {
       {task && <p className="muted small-text">{task.title}: {formatHours(task.actual_hours ?? 0)}{task.planned_hours ? ` / ${formatHours(task.planned_hours)}` : ''}</p>}
 
       <div className="card">
-        <h2>{f.today}</h2>
+        <div className="row spread">
+          <h2>{f.today}</h2>
+          <button className="btn small" onClick={() => setAdding(true)}>
+            + {f.addManual}
+          </button>
+        </div>
         <p className="muted small-text">{f.totals(formatHours(minutesToday / 60), formatHours(minutesWeek / 60))}</p>
         {todaySessions.length === 0 ? (
           <p className="muted">{f.noSessions}</p>
@@ -340,7 +350,7 @@ export default function FocusScreen() {
             {todaySessions.map((s) => (
               <li key={s.id}>
                 <span className="muted">{new Date(s.started_at).toTimeString().slice(0, 5)}</span> {s.task_title || f.free} ·{' '}
-                {s.minutes} min{!s.completed && <span className="muted"> ({f.early})</span>}{' '}
+                {s.minutes} min{!s.completed && <span className="muted"> ({f.early})</span>}{s.manual && <span className="muted"> ({f.manualTag})</span>}{' '}
                 <button
                   className="link danger small-text"
                   aria-label={f.deleteSession(s.task_title || f.free)}
@@ -356,6 +366,17 @@ export default function FocusScreen() {
       </div>
 
       <FocusSettingsForm settings={settings} />
+      {adding && (
+        <AddPomodoros
+          tasks={byPriority(weekTasks)}
+          settings={settings}
+          initialTask={taskId ?? null}
+          onDone={(text) => {
+            setAdding(false)
+            if (text) setMessage(text)
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -411,5 +432,117 @@ function WeakPointNote({ topicId }: { topicId: string }) {
       </span>
       <WeakPointInput topicId={topicId} onAdded={() => setAdded(true)} />
     </div>
+  )
+}
+
+/**
+ * Pomodoros done without the timer (you forgot to start it, studied away
+ * from the computer…), added by hand: which task (or free focus with a
+ * subject), the day, when the first one started, how many and how long.
+ * They count like any finished pomodoro.
+ */
+function AddPomodoros({
+  tasks,
+  settings,
+  initialTask,
+  onDone,
+}: {
+  tasks: Task[]
+  settings: FocusSettings
+  initialTask: string | null
+  onDone: (message: string) => void
+}) {
+  const { t } = useI18n()
+  const f = t.focus
+  const [taskId, setTaskId] = useState<string | null>(initialTask && tasks.some((x) => x.id === initialTask) ? initialTask : null)
+  const [subject, setSubject] = useState<string | null>(null)
+  const [target, setTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
+  const [date, setDate] = useState(todayISO())
+  const [count, setCount] = useState<number | null>(1)
+  const [minutes, setMinutes] = useState<number | null>(settings.focus)
+  // By default it ended just now: the first one started (count × length) ago, on a 5-minute mark.
+  const [time, setTime] = useState(() => {
+    const d = new Date(Date.now() - settings.focus * 60_000)
+    return fromMinutes(Math.floor((d.getHours() * 60 + d.getMinutes()) / 5) * 5)
+  })
+  const n = Math.max(1, Math.min(20, Math.round(count ?? 1)))
+  const length = Math.max(1, Math.round(minutes ?? settings.focus))
+  const task = tasks.find((x) => x.id === taskId)
+
+  const save = async () => {
+    await repo.addManualFocus(taskId, manualStarts(date, time, n, length, settings.shortBreak), length, {
+      subjectId: taskId ? null : subject,
+      topicId: taskId ? null : target.topic_id,
+      examId: taskId ? null : target.exam_id,
+      label: null,
+    })
+    onDone(f.manualAdded(n, formatHours((n * length) / 60), task?.title ?? f.freeFocus))
+  }
+
+  return (
+    <Modal title={f.addManualTitle} onClose={() => onDone('')}>
+      <p className="muted small-text">{f.addManualHint}</p>
+      <label className="field">
+        <span>{f.task}</span>
+        <select value={taskId ?? ''} onChange={(e) => setTaskId(e.target.value || null)}>
+          <option value="">{f.freeFocus}</option>
+          {tasks.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.status === 'done' ? '✓ ' : ''}
+              {x.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!taskId && (
+        <>
+          <label className="field">
+            <span>{t.students.subject}</span>
+            <SubjectSelect
+              value={subject}
+              onChange={(id) => {
+                setSubject(id)
+                setTarget({ topic_id: null, exam_id: null })
+              }}
+            />
+          </label>
+          {subject && (
+            <label className="field">
+              <span>{t.students.studyFor}</span>
+              <StudyTargetSelect subjectId={subject} value={target} onChange={setTarget} />
+            </label>
+          )}
+        </>
+      )}
+      <div className="row">
+        <label className="field">
+          <span>{f.manualDay}</span>
+          <DateInput value={date} max={todayISO()} onChange={(v) => v && setDate(v)} />
+        </label>
+        <label className="field">
+          <span>{f.manualStart}</span>
+          <TimeInput step={300} value={time} onChange={setTime} />
+        </label>
+      </div>
+      <div className="row">
+        <label className="field">
+          <span>{f.manualCount}</span>
+          <NumberField className="num small" min={1} max={20} step={1} value={count} onChange={setCount} />
+        </label>
+        <label className="field">
+          <span>{f.manualMinutes}</span>
+          <NumberField className="num small" min={1} step={1} value={minutes} onChange={setMinutes} />
+        </label>
+      </div>
+      <p className="muted small-text">{f.manualTotal(formatHours((n * length) / 60))}</p>
+      <div className="row">
+        <button className="btn primary" onClick={save}>
+          {f.manualSave(n)}
+        </button>
+        <button className="btn" onClick={() => onDone('')}>
+          {t.common.cancel}
+        </button>
+      </div>
+    </Modal>
   )
 }

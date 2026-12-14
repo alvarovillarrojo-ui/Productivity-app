@@ -237,6 +237,10 @@ font bundled, indigo accent, CSS variables at the top.
   also change week in its panel (TaskDetail "Semana"; it leaves its block).
 - **Pomodoros** can be deleted (✕ in Enfoque's list, `repo.deleteFocusSession`,
   takes the minutes off the task); "Descartar" asks first when ≥ 1 min.
+  "+ Añadir pomodoros" adds ones done without the timer (`AddPomodoros`,
+  `manualStarts`, `repo.addManualFocus`): task or free + subject, day, first
+  start, how many, minutes each; full pomodoros with `manual: true`
+  ("a mano"), short break between them.
 - **Day screen:** no "Empezar/Cerrar el día" buttons and no "Planificado/Reactivo"
   (removed with the owner: they did nothing). The Opening shows a note when week
   tasks have no day/time. Old `mode`/`opened_at`/`closed_at` data is kept.
@@ -298,6 +302,18 @@ font bundled, indigo accent, CSS variables at the top.
   amber, 30 min at their time or all day); tapping one opens
   `ReminderDialog` (`useReminderOpener`). They take no free time (`busyOn`)
   and are not focus choices. No phone notifications.
+- **Week view editing** (decided with the owner): the Calendar screen and the
+  planner share the same windows (`useCalendarEditor` in CalendarScreen.tsx:
+  create from a slot, edit, duplicate, delete; in the planner a block still
+  opens TaskWindow). With the MOUSE (not touch) a timed task/block or a
+  one-off timed event can be dragged to another day/time (`canDrag`,
+  `dropStart` = 15-min snap, logic/calendar.ts); repeating events and the
+  app's own events (`exam:`, `project:`, `reminder:`) can't. A dragged task
+  gets the cycle week of its new day (outside the cycle: ignored) and its
+  tasks inside move along. The red "now" line (Google style, with a dot) is
+  drawn over the events and moves every 30 s. **Ctrl/⌘ + → / ←** = next /
+  previous week (or month) in the Calendar, not while typing or with a
+  window open.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
 - **Inbox**, shown as "Notas rápidas" / "Quick notes" (`inbox` table): notes jotted down on Home; dealt with in Day →

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes } from './calendar'
+import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -123,5 +123,25 @@ describe('events with the same title', () => {
       ['Corporate Finance', ['b', 'a', 'c'], ['09:00–10:30', '15:00–16:30']],
       ['Dentist', ['d'], [null]],
     ])
+  })
+})
+
+describe('dragging in the week view', () => {
+  const items = (events: CalendarEvent[], tasks: Task[] = []) => calendarItems(events, tasks, '2026-11-09', '2026-11-15')
+  it('timed tasks and one-off timed events can be dragged', () => {
+    expect(items([event()], [task()]).map(canDrag)).toEqual([true, true])
+  })
+  it('repeating events, exams, project deadlines, reminders and all-day items cannot', () => {
+    const list = items(
+      [event({ repeat_weekly: true }), event({ id: 'exam:1' }), event({ id: 'project:p' }), event({ id: 'reminder:r' }), event({ id: 'f', start_time: null, end_time: null })],
+      [task({ start_time: null })],
+    )
+    expect(list.map(canDrag)).toEqual(list.map(() => false))
+  })
+  it('the drop snaps to 15 minutes and stays inside the day', () => {
+    expect(dropStart(9 * 60 + 7, 60)).toBe(9 * 60 + 15 - 15)
+    expect(dropStart(9 * 60 + 8, 60)).toBe(9 * 60 + 15)
+    expect(dropStart(-30, 60)).toBe(0)
+    expect(dropStart(23 * 60 + 50, 90)).toBe(22 * 60 + 30)
   })
 })
