@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Exam, Project, Subject } from '../data/types'
-import { DEFAULT_UPCOMING_FILTER, filterUpcoming, upcomingItems } from './upcoming'
+import { DEFAULT_UPCOMING_FILTER, filterUpcoming, savedTypes, upcomingItems, UPCOMING_TYPES } from './upcoming'
 
 const subject = (id: string, archived = false): Subject => ({ id, name: id, color: null, info: '', weekly_hours_target: null, archived, sort_order: 0, created_at: '', updated_at: '' })
 const exam = (over: Partial<Exam>): Exam => ({
@@ -45,6 +45,12 @@ describe('what is coming', () => {
       ['exam', '2026-12-20', 19],
       ['project', '2027-02-01', 62],
     ])
+  })
+  it('quizzes are their own type; old saved filters that showed exams also show quizzes', () => {
+    expect(savedTypes(null)).toEqual([...UPCOMING_TYPES])
+    expect(savedTypes({ types: ['exam', 'work'] })).toEqual(['exam', 'quiz', 'work'])
+    expect(savedTypes({ types: ['exam', 'work'], v: 1 })).toEqual(['exam', 'work'])
+    expect(savedTypes({ types: ['work'] })).toEqual(['work'])
   })
   it('filters by range, type, subject and goal', () => {
     const f = DEFAULT_UPCOMING_FILTER

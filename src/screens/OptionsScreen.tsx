@@ -13,6 +13,7 @@ import { useLive } from '../data/useLive'
 import type { CalendarEvent, EventCategory, FocusSound } from '../data/types'
 import { LANGUAGES, useI18n, type Lang } from '../i18n'
 import AreasEditor from '../components/AreasEditor'
+import { DEADLINE_GROUPS, DEFAULT_DEADLINE_COLORS } from '../logic/study'
 import ColorPicker from '../components/ColorPicker'
 import NumberField from '../components/NumberField'
 import { TimeInput } from '../components/DateTimeInput'
@@ -40,6 +41,7 @@ export default function OptionsScreen() {
           <h2>🎨 {o.areasTitle}</h2>
         </summary>
         <AreasEditor categories={categories} goals={goals} />
+        <DeadlineColors />
         {goals.length > 0 && (
           <div className="stack-tight">
             <h3>{o.goalColors}</h3>
@@ -325,6 +327,35 @@ function OtherSettings() {
           ))}
         </select>
       </div>
+    </div>
+  )
+}
+
+/** Exams red, quizzes orange, class works blue: change them here. */
+function DeadlineColors() {
+  const { t } = useI18n()
+  const o = t.options
+  const saved = useLive(() => repo.getSetting('deadlineColors'), [], null)
+  return (
+    <div className="stack-tight">
+      <h3>{o.deadlineColors}</h3>
+      {DEADLINE_GROUPS.map((g) => (
+        <div key={g} className="row">
+          <span className="grow">{o.deadlineKinds[g]}</span>
+          <ColorPicker
+            value={saved?.[g] ?? null}
+            auto={DEFAULT_DEADLINE_COLORS[g]}
+            label={o.deadlineKinds[g]}
+            autoLabel={t.goalsScreen.autoColor}
+            onChange={(color) => {
+              const next = { ...(saved ?? {}) }
+              if (color) next[g] = color
+              else delete next[g]
+              repo.setSetting('deadlineColors', next)
+            }}
+          />
+        </div>
+      ))}
     </div>
   )
 }

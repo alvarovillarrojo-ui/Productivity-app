@@ -7,7 +7,7 @@ import type { CalendarEvent, EventCategory, Exam, Project, Reminder, Subject } f
 import { reminderEvents } from '../logic/reminders'
 import { projectDeadlineEvents } from '../logic/projects'
 import { useI18n } from '../i18n'
-import { examEvents, examIdOfEvent } from '../logic/study'
+import { deadlineColors, deadlineGroup, examEvents, examIdOfEvent } from '../logic/study'
 import { goalColor, REMINDER_COLOR } from './colors'
 import { areaColors, resolveEventColor } from '../logic/areas'
 
@@ -26,11 +26,13 @@ export function useCalendarEvents(): {
   const events = stored.map((e) => ({ ...e, color: resolveEventColor(e, categories, areas) }))
   const exams = useLive(() => repo.listExams(), [], [] as Exam[])
   const subjects = useLive(repo.listSubjects, [], [] as Subject[])
+  // Exams red, quizzes orange, class works blue (or the colours chosen in Options).
+  const kindColors = deadlineColors(useLive(() => repo.getSetting('deadlineColors'), [], null))
   const asEvents = examEvents(
     exams.filter((e) => !subjects.find((s) => s.id === e.subject_id)?.archived),
     subjects,
     (k) => t.students.kinds[k],
-    () => areas.deadline,
+    (exam) => kindColors[deadlineGroup(exam.kind)],
   )
   const subjectOfEvent = (id: string) => {
     const examId = examIdOfEvent(id)

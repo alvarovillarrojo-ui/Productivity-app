@@ -313,7 +313,22 @@ font bundled, indigo accent, CSS variables at the top.
   tasks inside move along. The red "now" line (Google style, with a dot) is
   drawn over the events and moves every 30 s. **Ctrl/⌘ + → / ←** = next /
   previous week (or month) in the Calendar, not while typing or with a
-  window open.
+  window open. Pulling the **top or bottom edge** of a draggable item
+  (`.cal-resize`, `resizeTo`, 15-min steps) changes its start or end
+  (tasks: `planned_hours`); `onMove` then gets an `end`.
+- **Keyboard shortcuts** (components/Shortcuts.tsx, chosen with the owner):
+  I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios ·
+  P Planificar semana · ? the list (also a sidebar button). Calendar: H today,
+  N new, V week ↔ month, Ctrl+←/→. Supr in a window clicks its
+  `data-shortcut="delete"` button (it still asks). Never while typing
+  (`ignoreKey`), nor with a window open.
+- **Exams vs quizzes vs class works** (`deadlineGroup`, logic/study.ts):
+  exams (midterm, final, other) 📖 red, quizzes ❓ orange, class works
+  (assignment, project, group) 📝 blue; colours changeable in Options
+  (`deadlineColors` setting, in backups). Used in the calendar (no 🚩 on
+  them) and "Lo que se acerca" (coloured edge + kind tag; quizzes have their
+  own chip, `savedTypes` adds it to old saved filters).
+- A subject's page is wider (max 1280 px) so the exams table fits.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
 - **Inbox**, shown as "Notas rápidas" / "Quick notes" (`inbox` table): notes jotted down on Home; dealt with in Day →

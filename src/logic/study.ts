@@ -227,7 +227,7 @@ export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Ex
     const subject = byId.get(e.subject_id)
     if (!subject) return []
     // The type always goes first: "Proyecto · Finanzas · Entrega 1".
-    const name = [kindLabel(e.kind), subject.name, e.title].filter(Boolean).join(' · ')
+    const name = DEADLINE_ICONS[deadlineGroup(e.kind)] + ' ' + [kindLabel(e.kind), subject.name, e.title].filter(Boolean).join(' · ')
     return [
       {
         id: examEventId(e.id, deliverable?.id),
@@ -246,6 +246,22 @@ export function examEvents(exams: Exam[], subjects: Subject[], kindLabel: (k: Ex
     ]
   })
 }
+
+// ---------- exams vs quizzes vs class works (colour and icon) ----------
+
+/** How a deadline looks: a sit-down exam, a quiz, or a class work (assignment, project, group work). */
+export type DeadlineGroup = 'exam' | 'quiz' | 'work'
+export const DEADLINE_GROUPS: DeadlineGroup[] = ['exam', 'quiz', 'work']
+export const deadlineGroup = (kind: Exam['kind']): DeadlineGroup =>
+  kind === 'quiz' ? 'quiz' : isClassWork({ kind }) ? 'work' : 'exam'
+export const DEADLINE_ICONS: Record<DeadlineGroup, string> = { exam: '📖', quiz: '❓', work: '📝' }
+/** Default colours (the user can change them in Options): red, orange, blue. */
+export const DEFAULT_DEADLINE_COLORS: Record<DeadlineGroup, string> = { exam: '#dc2626', quiz: '#ea580c', work: '#2563eb' }
+/** The chosen colours, with defaults for any not chosen. */
+export const deadlineColors = (saved: Partial<Record<DeadlineGroup, string>> | null | undefined): Record<DeadlineGroup, string> => ({
+  ...DEFAULT_DEADLINE_COLORS,
+  ...Object.fromEntries(Object.entries(saved ?? {}).filter(([, v]) => typeof v === 'string' && v)),
+})
 
 // ---------- class works (Studies + Home: "Upcoming class works") ----------
 

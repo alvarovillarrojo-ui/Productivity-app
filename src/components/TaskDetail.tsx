@@ -177,6 +177,7 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
           <button
             className="link danger"
             type="button"
+            data-shortcut="delete"
             style={{ marginLeft: 'auto' }}
             onClick={async () => {
               if (!confirm(t.tasks.confirmDelete(task.title))) return

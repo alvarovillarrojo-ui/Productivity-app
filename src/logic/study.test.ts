@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime, deadlineGroup, deadlineColors, DEFAULT_DEADLINE_COLORS } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -72,7 +72,7 @@ describe('exams and topics', () => {
   it('puts the type first in an exam event, then the subject and the title', () => {
     const subject: Subject = { id: 's', name: 'Finanzas', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
     const [ev] = examEvents([exam({ id: 'p', kind: 'project', title: 'Entrega 1' })], [subject], () => 'Proyecto', () => '#000')
-    expect(ev.title).toBe('Proyecto · Finanzas · Entrega 1')
+    expect(ev.title).toBe('📝 Proyecto · Finanzas · Entrega 1')
   })
   it('an exam or one of its dates lasts its duration in the calendar (1 h if none)', () => {
     const subject: Subject = { id: 's', name: 'Fin', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
@@ -84,10 +84,15 @@ describe('exams and topics', () => {
     expect(examEndTime('23:30', 2)).toBe('23:59') // never past midnight
     expect(examEndTime(null, 2)).toBeNull()
   })
+  it('exams, quizzes and class works each have their own look', () => {
+    expect((['final', 'midterm', 'other', 'quiz', 'project', 'group', 'assignment'] as const).map(deadlineGroup)).toEqual(['exam', 'exam', 'exam', 'quiz', 'work', 'work', 'work'])
+    expect(deadlineColors({ quiz: '#111111' })).toEqual({ ...DEFAULT_DEADLINE_COLORS, quiz: '#111111' })
+    expect(deadlineColors(null)).toEqual(DEFAULT_DEADLINE_COLORS)
+  })
   it('turns exams into one-off calendar events', () => {
     const subject: Subject = { id: 's', name: 'Corporate Finance', color: '#e34948', info: '', weekly_hours_target: null, archived: false, sort_order: 0, created_at: '', updated_at: '' }
     const [ev] = examEvents([exam({ id: 'e1', title: '', start_time: '18:30' })], [subject], () => 'Final', () => '#e34948')
-    expect(ev).toMatchObject({ id: 'exam:e1', title: 'Final · Corporate Finance', start_time: '18:30', end_time: '19:30', repeat_weekly: false, color: '#e34948' })
+    expect(ev).toMatchObject({ id: 'exam:e1', title: '📖 Final · Corporate Finance', start_time: '18:30', end_time: '19:30', repeat_weekly: false, color: '#e34948' })
   })
 })
 
@@ -107,9 +112,9 @@ describe('projects with several dates', () => {
   it('each deliverable is its own calendar event, linked back to the project', () => {
     const evs = examEvents([group], [subject], () => 'Group work', (_e, d) => (d ? 'deliverable' : 'final'))
     expect(evs.map((e) => [e.id, e.title, e.date])).toEqual([
-      ['exam:g1:d1', 'Group work · Strategy — Report', '2026-12-01'],
-      ['exam:g1:d2', 'Group work · Strategy — Presentation', '2026-12-10'],
-      ['exam:g1', 'Group work · Strategy', '2026-12-15'],
+      ['exam:g1:d1', '📝 Group work · Strategy — Report', '2026-12-01'],
+      ['exam:g1:d2', '📝 Group work · Strategy — Presentation', '2026-12-10'],
+      ['exam:g1', '📝 Group work · Strategy', '2026-12-15'],
     ])
     expect(evs.map((e) => e.color)).toEqual(['deliverable', 'deliverable', 'final'])
     expect(evs.every((e) => e.kind === 'deadline')).toBe(true)

@@ -799,6 +799,7 @@ const BACKUP_SETTING_TYPES = {
   focusSound: 'object',
   dayWindow: 'object',
   gradeGoal: 'number',
+  deadlineColors: 'object',
   calendarHidden: 'array',
   worksRange: 'numberOrNull',
   studyRange: 'string',

@@ -217,3 +217,14 @@ export function dropStart(rawMinutes: number, duration: number, step = 15): numb
   const snapped = Math.round(rawMinutes / step) * step
   return Math.max(0, Math.min(24 * 60 - duration, snapped))
 }
+
+/**
+ * Stretching an item by its top or bottom edge: the edge goes where the mouse
+ * is (snapped to `step`), the other edge stays, and it never gets shorter than
+ * `step` minutes or leaves the day.
+ */
+export function resizeTo(edge: 'top' | 'bottom', rawMinutes: number, start: number, end: number, step = 15): { start: number; end: number } {
+  const snapped = Math.round(rawMinutes / step) * step
+  if (edge === 'top') return { start: Math.max(0, Math.min(end - step, snapped)), end }
+  return { start, end: Math.min(24 * 60, Math.max(start + step, snapped)) }
+}

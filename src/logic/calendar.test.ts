@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes } from './calendar'
+import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes, resizeTo } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -143,5 +143,15 @@ describe('dragging in the week view', () => {
     expect(dropStart(9 * 60 + 8, 60)).toBe(9 * 60 + 15)
     expect(dropStart(-30, 60)).toBe(0)
     expect(dropStart(23 * 60 + 50, 90)).toBe(22 * 60 + 30)
+  })
+})
+
+describe('stretching an item by its edge', () => {
+  it('moves only the edge you pull, in 15-min steps, never shorter than 15 min', () => {
+    expect(resizeTo('bottom', 11 * 60 + 37, 600, 660)).toEqual({ start: 600, end: 690 }) // 10:00–11:30
+    expect(resizeTo('top', 9 * 60 + 2, 600, 660)).toEqual({ start: 540, end: 660 }) // 9:00–11:00
+    expect(resizeTo('bottom', 500, 600, 660)).toEqual({ start: 600, end: 615 })
+    expect(resizeTo('top', 700, 600, 660)).toEqual({ start: 645, end: 660 })
+    expect(resizeTo('bottom', 24 * 60 + 50, 600, 660).end).toBe(24 * 60)
   })
 })

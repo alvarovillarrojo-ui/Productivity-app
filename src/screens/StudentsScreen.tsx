@@ -329,7 +329,7 @@ function SubjectPage({ id }: { id: string }) {
   }
 
   return (
-    <section className="stack students">
+    <section className="stack students subject-page">
       <Link to="/students" className="small-text">
         {s.back}
       </Link>

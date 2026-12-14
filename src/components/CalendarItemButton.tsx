@@ -68,9 +68,15 @@ export default function CalendarItemButton({
       }}
     >
       {hint ? <span className="cal-drop-hint">{hint}</span> : null}
+      {draggable && !compact ? (
+        <>
+          <span className="cal-resize top" data-edge="top" aria-hidden />
+          <span className="cal-resize bottom" data-edge="bottom" aria-hidden />
+        </>
+      ) : null}
       <span className="cal-item-title">
         {status === 'done' ? '✓ ' : status === 'partial' ? '½ ' : status === 'missed' ? '✗ ' : ''}
-        {item.event?.kind === 'deadline' ? '🚩 ' : ''}
+        {item.event?.kind === 'deadline' && !item.event.id.startsWith('exam:') ? '🚩 ' : ''}
         {item.event?.repeat_weekly ? '↻ ' : ''}
         {oneLine && item.start !== null ? `${fromMinutes(item.start)} ` : ''}
         {title}

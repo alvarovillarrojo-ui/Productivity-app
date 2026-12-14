@@ -38,6 +38,7 @@ import SetupScreen from './screens/SetupScreen'
 import HomeGate from './components/HomeGate'
 import StorageStatus from './components/StorageStatus'
 import AutoRecurring from './components/AutoRecurring'
+import Shortcuts, { openShortcuts } from './components/Shortcuts'
 import { LANGUAGES, useI18n, type Lang } from './i18n'
 
 interface NavItem {
@@ -91,6 +92,9 @@ export default function App() {
         <nav className="stack-tight">{nav.map((n) => link(n))}</nav>
         <div className="sidebar-bottom">
           <FocusBadge />
+          <button type="button" className="link small-text shortcuts-link" title={t.shortcuts.hint} onClick={openShortcuts}>
+            ⌨️ {t.shortcuts.title} (?)
+          </button>
           <LanguageSelect />
         </div>
       </aside>
@@ -154,6 +158,7 @@ export default function App() {
 
       <FocusRunner />
       <FloatingTimerHost />
+      <Shortcuts />
       <AutoRecurring />
     </div>
   )

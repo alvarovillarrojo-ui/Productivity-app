@@ -10,10 +10,10 @@
 // Subjects that are archived and finished projects are left out.
 import type { CalendarEvent, Deliverable, Exam, ISODate, Project, Subject } from '../data/types'
 import { eventDates } from './calendar'
-import { isClassWork } from './study'
+import { deadlineGroup } from './study'
 import { addDays, daysBetween } from './weeks'
 
-export const UPCOMING_TYPES = ['exam', 'work', 'project', 'deadline'] as const
+export const UPCOMING_TYPES = ['exam', 'quiz', 'work', 'project', 'deadline'] as const
 export type UpcomingType = (typeof UPCOMING_TYPES)[number]
 
 export interface UpcomingFilter {
@@ -66,7 +66,7 @@ export function upcomingItems(src: UpcomingSources, today: ISODate): UpcomingIte
   const fromExams = src.exams
     .filter((e) => active.has(e.subject_id))
     .flatMap((exam) => {
-      const type: UpcomingType = isClassWork(exam) ? 'work' : 'exam'
+      const type: UpcomingType = deadlineGroup(exam.kind)
       const goalIds = examGoals(exam.id)
       const dates = [
         { date: exam.date, time: exam.start_time, deliverable: null as Deliverable | null },
@@ -95,6 +95,16 @@ export function upcomingItems(src: UpcomingSources, today: ISODate): UpcomingIte
   return [...fromExams, ...fromProjects, ...fromEvents].sort(
     (a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.key.localeCompare(b.key),
   )
+}
+
+/**
+ * The saved filter's types. Filters saved before quizzes had their own chip
+ * (no `v`) show quizzes whenever they showed exams.
+ */
+export function savedTypes(saved: { types?: string[]; v?: number } | null | undefined): UpcomingType[] {
+  const types = saved?.types ?? [...UPCOMING_TYPES]
+  const withQuiz = saved && !saved.v && types.includes('exam') ? [...types, 'quiz'] : types
+  return UPCOMING_TYPES.filter((x) => withQuiz.includes(x))
 }
 
 /** Keeps the items that match the filter. */

@@ -7,7 +7,7 @@ import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
 import type { ISODate, Task } from '../data/types'
 import { useI18n } from '../i18n'
-import { canDrag, DEFAULT_CALENDAR_HOURS, dropStart, fromMinutes, layoutBox, layoutDay, type CalendarItem } from '../logic/calendar'
+import { canDrag, DEFAULT_CALENDAR_HOURS, dropStart, fromMinutes, layoutBox, layoutDay, resizeTo, type CalendarItem } from '../logic/calendar'
 import { formatWeekday } from '../logic/weeks'
 import CalendarItemButton from './CalendarItemButton'
 import { useNow } from './FocusRunner'
@@ -35,8 +35,12 @@ export default function WeekView({
   onItem: (i: CalendarItem) => void
   /** Tap on an empty slot (nothing happens without it). */
   onSlot?: (date: ISODate, time: string) => void
-  /** Drag an item with the mouse to another day/time (nothing is draggable without it). `start` in minutes. */
-  onMove?: (item: CalendarItem, date: ISODate, start: number) => void
+  /**
+   * Drag an item with the mouse to another day/time, or stretch it by its top
+   * or bottom edge (then `end` is given). Nothing is draggable without it.
+   * Minutes from midnight.
+   */
+  onMove?: (item: CalendarItem, date: ISODate, start: number, end?: number) => void
   /** A line under each day's name, e.g. its free time. */
   freeOf?: (date: ISODate) => string
 }) {
@@ -56,7 +60,8 @@ export default function WeekView({
   const nowMin = now.getHours() * 60 + now.getMinutes()
 
   // Dragging with the mouse (not on touch screens, where a finger scrolls).
-  const [drag, setDrag] = useState<{ key: string; dx: number; dy: number; hint: string } | null>(null)
+  // `box`: while stretching an edge, the new start/end shown.
+  const [drag, setDrag] = useState<{ key: string; dx: number; dy: number; hint: string; box?: { start: number; end: number } } | null>(null)
   const justDragged = useRef(false)
   const dropAt = (x: number, y: number, grabY: number, duration: number): { day: ISODate; start: number } | null => {
     const col = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.day) as HTMLElement | undefined
@@ -64,10 +69,42 @@ export default function WeekView({
     const top = y - grabY - col.getBoundingClientRect().top
     return { day: col.dataset.day as ISODate, start: dropStart(startHour * 60 + (top / HOUR_PX) * 60, duration) }
   }
+  // Pulling the top or bottom edge: the other edge stays, the day doesn't change.
+  const startResize = (e: React.PointerEvent<HTMLDivElement>, item: CalendarItem & { start: number; end: number }, edge: 'top' | 'bottom') => {
+    if (!onMove) return
+    const col = e.currentTarget.parentElement!
+    const y0 = e.clientY
+    let moved = false
+    let box = { start: item.start, end: item.end }
+    const at = (y: number) => startHour * 60 + ((y - col.getBoundingClientRect().top) / HOUR_PX) * 60
+    const move = (ev: PointerEvent) => {
+      if (!moved && Math.abs(ev.clientY - y0) < 3) return
+      moved = true
+      box = resizeTo(edge, at(ev.clientY), item.start, item.end)
+      setDrag({ key: item.key, dx: 0, dy: 0, hint: `${fromMinutes(box.start)}–${fromMinutes(box.end)}`, box })
+    }
+    const stop = (save: boolean) => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      setDrag(null)
+      if (!moved) return
+      justDragged.current = true
+      setTimeout(() => (justDragged.current = false), 0)
+      if (save && (box.start !== item.start || box.end !== item.end)) onMove(item, item.date, box.start, box.end)
+    }
+    const up = () => stop(true)
+    const cancel = () => stop(false)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+  }
   const startDrag = (e: React.PointerEvent<HTMLDivElement>, item: CalendarItem & { start: number; end: number }) => {
     if (!onMove || e.pointerType === 'touch' || e.button !== 0 || !canDrag(item)) return
     if ((e.target as HTMLElement).closest('button')) return // the tick boxes of a block
     e.preventDefault()
+    const edge = ((e.target as HTMLElement).closest('[data-edge]') as HTMLElement | null)?.dataset.edge as 'top' | 'bottom' | undefined
+    if (edge) return startResize(e, item, edge)
     const x0 = e.clientX
     const y0 = e.clientY
     const grabY = y0 - e.currentTarget.getBoundingClientRect().top
@@ -154,6 +191,7 @@ export default function WeekView({
               {dayItems.map((i) => {
                 const lane = lanes.get(i.key)!
                 const dragging = drag?.key === i.key
+                const box = dragging ? drag.box : undefined
                 return (
                   <CalendarItemButton
                     key={i.key}
@@ -169,7 +207,10 @@ export default function WeekView({
                       top: ((lane.top - startHour * 60) / 60) * HOUR_PX,
                       height: Math.max(20, ((i.end - lane.top) / 60) * HOUR_PX - 2, lane.top > i.start ? 17 : 0),
                       ...layoutBox(lane),
-                      ...(dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, zIndex: 100, opacity: 0.85 } : {}),
+                      ...(box
+                        ? { top: ((box.start - startHour * 60) / 60) * HOUR_PX, height: Math.max(12, ((box.end - box.start) / 60) * HOUR_PX - 2), zIndex: 100 }
+                        : {}),
+                      ...(dragging && !box ? { transform: `translate(${drag.dx}px, ${drag.dy}px)`, zIndex: 100, opacity: 0.85 } : {}),
                     }}
                   />
                 )

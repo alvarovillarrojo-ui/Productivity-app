@@ -416,6 +416,9 @@ h3 { font-size: 1rem; margin: 0.5rem 0; }
 .now-line::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #ea4335; }
 .cal-item.can-drag { cursor: grab; user-select: none; touch-action: auto; }
 .cal-item.dragging { overflow: visible; cursor: grabbing; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.cal-resize { position: absolute; left: 0; right: 0; height: 6px; cursor: ns-resize; z-index: 2; }
+.cal-resize.top { top: -1px; }
+.cal-resize.bottom { bottom: -1px; }
 .cal-drop-hint { position: absolute; top: -1.4rem; left: 0; background: #111827; color: #fff; font-size: 0.7rem; font-weight: 600; padding: 0.1rem 0.35rem; border-radius: 4px; white-space: nowrap; text-transform: capitalize; pointer-events: none; }
 .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
 .month-head { background: var(--surface); text-align: center; font-size: 0.8rem; color: var(--muted); padding: 0.35rem; text-transform: capitalize; }
@@ -523,6 +526,8 @@ details.card summary { cursor: pointer; font-weight: 600; }
 .radar-days { min-width: 5.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .radar li.urgent .radar-days { color: var(--bad); }
 .radar li.soon .radar-days { color: var(--warn); }
+.upcoming-list li[style] { border-left: 3px solid transparent; padding-left: 0.5rem; }
+.kind-tag { display: inline-block; font-size: 0.72rem; font-weight: 600; line-height: 1.3; padding: 0 0.4rem; border: 1px solid; border-radius: 999px; vertical-align: 1px; }
 .lag-list li::before { content: '• '; color: var(--warn); }
 .other-open { margin-top: 0.6rem; }
 .must-do-banner { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; background: #fefce8; border: 1px solid #fde68a; border-radius: 10px; padding: 0.5rem 0.75rem; }
@@ -652,9 +657,10 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 
 /* ---------- project / group work dates ---------- */
 .deliverables-row td { padding-top: 0; }
-.deliverables { padding: 0.3rem 0 0.5rem 0.8rem; border-left: 3px solid var(--border); white-space: normal; max-width: 34rem; }
+.deliverables { padding: 0.3rem 0 0.5rem 0.8rem; border-left: 3px solid var(--border); white-space: normal; max-width: 52rem; }
 .deliverable { gap: 0.4rem; }
-.deliverable input { max-width: 12rem; }
+.deliverable input { max-width: 16rem; }
+@media (min-width: 900px) { .deliverable { flex-wrap: nowrap; } }
 
 /* ---------- study hours by topic / exam ---------- */
 .hours-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
@@ -894,3 +900,16 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .phase-note-expand { display: block; margin-left: auto; }
 .modal.modal-wide { width: min(56rem, 100%); }
 .phase-note-big { font-size: 1rem; line-height: 1.5; min-height: 60vh; resize: vertical; box-sizing: border-box; }
+
+/* keyboard shortcuts list */
+.shortcut-table { border-collapse: collapse; width: 100%; }
+.shortcut-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
+.shortcut-keys { white-space: nowrap; width: 7rem; }
+kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.78rem/1.4 inherit; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); }
+
+/* A subject's page is wider on big screens, so the exams table fits whole. */
+.content:has(.subject-page) { max-width: 1280px; }
+.exams-table { min-width: 100%; }
+.exams-table td:nth-child(2) { width: 100%; }
+.exams-table td:nth-child(2) input { width: 100%; min-width: 14rem; }
+.exams-table select { min-width: 8.5rem; }

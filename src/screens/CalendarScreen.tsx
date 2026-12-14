@@ -6,6 +6,7 @@
 //     block). Blocks are coloured by goal; done tasks are faded with a ✓.
 // Click an empty slot to add an event or place a task there; click a block to
 // change it. The address remembers the view: #/calendar?view=month&date=…
+import { ignoreKey } from '../components/Shortcuts'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
@@ -118,10 +119,20 @@ export default function CalendarScreen() {
     editor.openSlot(day, time)
   }
 
-  // Ctrl + → / Ctrl + ← (⌘ on a Mac): next / previous week (or month). Not
-  // while typing in a field or with a window open.
+  // Ctrl + → / Ctrl + ← (⌘ on a Mac): next / previous week (or month).
+  // H = today, N = new, V = week ↔ month. Not while typing in a field or with
+  // a window open (components/Shortcuts.tsx has the rest).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (!e.repeat && !e.shiftKey && !ignoreKey(e)) {
+        const key = e.key.toLowerCase()
+        const act = key === 'h' ? () => go(view, today) : key === 'n' ? newHere : key === 'v' ? () => go(view === 'week' ? 'month' : 'week', date) : null
+        if (act) {
+          e.preventDefault()
+          act()
+          return
+        }
+      }
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return
       const el = e.target as HTMLElement | null
       if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return
@@ -286,17 +297,23 @@ export function useCalendarEditor({
   const openCategories = () => setDialog({ kind: 'categories' })
 
   /** Dropped with the mouse on another day/time: same length, new place. */
-  const moveItem = (item: CalendarItem, date: ISODate, start: number) => {
+  // Moved (same length) or stretched by an edge (`end` given: new length).
+  const moveItem = (item: CalendarItem, date: ISODate, start: number, end?: number) => {
     if (item.start === null || item.end === null) return
-    const length = item.end - item.start
+    const length = end !== undefined ? end - start : item.end - item.start
     if (item.event) {
-      void repo.updateEvent(item.event.id, { date, start_time: fromMinutes(start), end_time: fromMinutes(start + length) })
+      void repo.updateEvent(item.event.id, { date, start_time: fromMinutes(start), end_time: fromMinutes(Math.min(start + length, 24 * 60 - 1)) })
       return
     }
     if (!item.task || !cycle) return
     const week = weekNumberOf(cycle, date)
     if (week < 1 || week > cycle.length_weeks) return // outside the cycle: not a day of the plan
-    void repo.updateTask(item.task.id, { planned_date: date, start_time: fromMinutes(start), week_number: week })
+    void repo.updateTask(item.task.id, {
+      planned_date: date,
+      start_time: fromMinutes(start),
+      week_number: week,
+      ...(end !== undefined ? { planned_hours: Math.round((length / 60) * 100) / 100 } : {}),
+    })
   }
 
   const element = (
@@ -1055,7 +1072,7 @@ function EventDialog({
                 ⧉ {c.duplicate}
               </button>
             )}
-            <button className="link danger" onClick={remove}>
+            <button className="link danger" data-shortcut="delete" onClick={remove}>
               {t.common.delete}
             </button>
           </div>
@@ -1224,6 +1241,7 @@ function TaskDialog({
           )}
           <button
             className="link danger"
+            data-shortcut="delete"
             onClick={async () => {
               if (!confirm(t.tasks.confirmDelete(task.title))) return
               await repo.deleteTask(task.id)

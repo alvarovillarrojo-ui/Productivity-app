@@ -7,12 +7,15 @@ import * as repo from '../data/repo'
 import { useLive } from '../data/useLive'
 import type { CalendarEvent, Exam, Goal, Project, Subject, Tactic } from '../data/types'
 import { useI18n } from '../i18n'
-import { DEFAULT_UPCOMING_FILTER, filterUpcoming, upcomingItems, UPCOMING_TYPES, type UpcomingFilter, type UpcomingItem, type UpcomingType } from '../logic/upcoming'
+import { DEFAULT_UPCOMING_FILTER, filterUpcoming, savedTypes, upcomingItems, UPCOMING_TYPES, type UpcomingFilter, type UpcomingItem, type UpcomingType } from '../logic/upcoming'
 import { todayISO } from '../logic/weeks'
+import { DEADLINE_ICONS, deadlineColors } from '../logic/study'
+import { areaColors } from '../logic/areas'
+import type { EventCategory } from '../data/types'
 import { WORKS_RANGES } from './ClassWorksCard'
 import { subjectColorOf } from './useCalendarEvents'
 
-const ICONS: Record<UpcomingType, string> = { exam: '📖', work: '📝', project: '📁', deadline: '🚩' }
+const ICONS: Record<UpcomingType, string> = { ...DEADLINE_ICONS, project: '📁', deadline: '🚩' }
 /** Shown before "see all". */
 const FIRST = 8
 
@@ -25,16 +28,20 @@ export default function UpcomingCard({ goals, tactics }: { goals: Goal[]; tactic
   const events = useLive(repo.listEvents, [], [] as CalendarEvent[])
   const stored = useLive(async () => (await repo.getSetting('upcomingFilter')) ?? null, [], null)
   const [all, setAll] = useState(false)
+  // Each kind has its colour: exams red, quizzes orange, class works blue; projects and other deadlines the Deadlines colour.
+  const kindColors = deadlineColors(useLive(() => repo.getSetting('deadlineColors'), [], null))
+  const categories = useLive(repo.listCategories, [], [] as EventCategory[])
+  const colorOf = (type: UpcomingType): string => (type === 'project' || type === 'deadline' ? areaColors(categories).deadline : kindColors[type])
 
   // The saved filter, ignoring a subject or goal that no longer exists.
   const saved = { ...DEFAULT_UPCOMING_FILTER, ...(stored ?? {}) }
   const filter: UpcomingFilter = {
     range: saved.range,
-    types: UPCOMING_TYPES.filter((x) => saved.types.includes(x)),
+    types: savedTypes(stored),
     subjectId: subjects.some((s) => s.id === saved.subjectId) ? saved.subjectId : null,
     goalId: goals.some((g) => g.id === saved.goalId) ? saved.goalId : null,
   }
-  const save = (patch: Partial<UpcomingFilter>) => repo.setSetting('upcomingFilter', { ...filter, ...patch })
+  const save = (patch: Partial<UpcomingFilter>) => repo.setSetting('upcomingFilter', { ...filter, ...patch, v: 1 })
   const toggleType = (type: UpcomingType) => {
     const on = filter.types.includes(type)
     if (on && filter.types.length === 1) return // keep at least one
@@ -89,7 +96,7 @@ export default function UpcomingCard({ goals, tactics }: { goals: Goal[]; tactic
         {UPCOMING_TYPES.map((type) => {
           const on = filter.types.includes(type)
           return (
-            <button key={type} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => toggleType(type)}>
+            <button key={type} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => toggleType(type)} style={on ? { borderColor: colorOf(type) } : undefined}>
               {ICONS[type]} {u.types[type]}
             </button>
           )
@@ -108,10 +115,14 @@ export default function UpcomingCard({ goals, tactics }: { goals: Goal[]; tactic
           {shown.map((x) => {
             const subject = subjectOf(x)
             return (
-              <li key={x.key} className={x.daysLeft <= 3 ? 'urgent' : x.daysLeft <= 7 ? 'soon' : undefined}>
+              <li key={x.key} className={x.daysLeft <= 3 ? 'urgent' : x.daysLeft <= 7 ? 'soon' : undefined} style={{ borderLeftColor: colorOf(x.type) }}>
                 <span className="radar-days">{days(x.daysLeft)}</span>
                 <span>
-                  {ICONS[x.type]} <Link to={linkOf(x)}>{label(x)}</Link>
+                  {ICONS[x.type]}{' '}
+                  <span className="kind-tag" style={{ color: colorOf(x.type), borderColor: colorOf(x.type) }}>
+                    {x.exam ? t.students.kinds[x.exam.kind] : u.kindTag[x.type as 'project' | 'deadline']}
+                  </span>{' '}
+                  <Link to={linkOf(x)}>{label(x)}</Link>
                   <span className="muted small-text">
                     {subject && (
                       <>

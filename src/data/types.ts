@@ -541,7 +541,9 @@ export interface SettingValues {
   calendarHours: { start: number; end: number }
   /** The exam period: hours you can study (logic/examPlan.ts). */
   examPeriod: ExamPeriod
-  upcomingFilter: { range: number | null; types: ('exam' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null }
+  upcomingFilter: { range: number | null; types: ('exam' | 'quiz' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null; v?: number }
+  /** Colours of exams, quizzes and class works (calendar, "what's coming"); missing = defaults. */
+  deadlineColors: Partial<Record<'exam' | 'quiz' | 'work', string>>
 }
 export type SettingKey = keyof SettingValues
 

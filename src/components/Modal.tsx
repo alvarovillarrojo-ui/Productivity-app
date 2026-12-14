@@ -1,10 +1,21 @@
 // A simple pop-up window. Closes with Escape, the × button or a click on the
 // dark background.
 import { useEffect, type ReactNode } from 'react'
+import { ignoreKey } from './Shortcuts'
 
 export default function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      // Delete key = the window's "Borrar" button (it still asks first), not while typing.
+      if (e.key === 'Delete' && !ignoreKey(e, true)) {
+        const del = document.querySelector<HTMLButtonElement>('.modal [data-shortcut="delete"]')
+        if (del) {
+          e.preventDefault()
+          del.click()
+        }
+      }
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
