@@ -1,6 +1,6 @@
 // Keyboard shortcuts (on a computer). Single keys, never while typing in a
 // field or with a window open:
-//   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios · P Planificar semana
+//   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios · G Progreso · P Planificar semana
 //   ? this list
 // The Calendar adds its own (H, N, V, Ctrl + ← / →) and any window with a
 // "Borrar" button marked data-shortcut="delete" deletes with the Delete key.
@@ -10,7 +10,7 @@ import { useI18n } from '../i18n'
 import Modal from './Modal'
 
 /** Key → screen. */
-export const SCREEN_KEYS: Record<string, string> = { i: '/', d: '/day', c: '/calendar', t: '/tasks', e: '/focus', s: '/students', p: '/plan' }
+export const SCREEN_KEYS: Record<string, string> = { i: '/', d: '/day', c: '/calendar', t: '/tasks', e: '/focus', s: '/students', g: '/students?tab=progress', p: '/plan' }
 
 /** True when a key press should be left alone: typing, a window open, or Ctrl/Alt/⌘ held. */
 export function ignoreKey(e: KeyboardEvent, allowModal = false): boolean {
@@ -79,6 +79,7 @@ function ShortcutsList({ onClose }: { onClose: () => void }) {
           {row(['T'], t.nav.tasks)}
           {row(['E'], t.nav.focus)}
           {row(['S'], t.nav.students)}
+          {row(['G'], `${t.nav.students} → ${t.students.tabs.progress}`)}
           {row(['P'], t.nav.plan)}
         </tbody>
       </table>

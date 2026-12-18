@@ -913,7 +913,8 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .exams-table th, .exams-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
 
 /* ---------- progress map (Estudios) ---------- */
-.map-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; }
+.map-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.6rem; }
+@media (max-width: 700px) { .map-kpi .kpi-value { font-size: 1.3rem; } }
 .map-kpi { display: flex; flex-direction: column; gap: 0.15rem; background: var(--surface); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
 .pace-ahead { color: var(--good); }
 .pace-behind { color: var(--bad); }
@@ -937,3 +938,18 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .map-undo .link { color: #a5b4fc; font-weight: 600; }
 .chip.half { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); border-color: var(--accent); }
 @media (max-width: 700px) { .map-undo { bottom: 5rem; } }
+.map-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.map-summary-row { display: grid; grid-template-columns: minmax(7rem, 1.4fr) minmax(4rem, 2fr) 3rem minmax(6rem, 1.3fr) minmax(5.5rem, 1fr); gap: 0.6rem; align-items: center; width: 100%; padding: 0.45rem 0.5rem; border: none; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+.map-summary-row:hover { background: var(--surface); }
+.map-summary-name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-summary-bar { margin: 0; }
+.map-summary-pct { text-align: right; }
+.map-subject summary { cursor: pointer; }
+.map-subject summary h2 { display: inline; }
+@media (max-width: 700px) {
+  .map-summary-row { grid-template-columns: 1fr 3rem; row-gap: 0.2rem; }
+  .map-summary-bar { grid-column: 1 / -1; grid-row: 2; }
+  .map-summary-pace, .map-summary-days { grid-column: span 1; }
+}
+.map-summary-bar { display: block; height: 0.55rem; background: var(--surface); border-radius: 999px; overflow: hidden; }
+.map-summary-bar span { display: block; height: 100%; border-radius: 999px; }

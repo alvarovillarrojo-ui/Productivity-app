@@ -752,7 +752,7 @@ export const es: Dict = {
   },
 
   students: {
-    tabs: { subjects: 'Asignaturas', period: 'Periodo de exámenes' },
+    tabs: { subjects: 'Asignaturas', progress: 'Progreso', period: 'Periodo de exámenes' },
     period: {
       intro: 'Todos tus exámenes por riesgo. Todo se mide contra la fecha "listo" (unos días antes del examen) y con horas reales: tus horas planificadas × tu margen.',
       settings: 'Horas de estudio',
@@ -846,6 +846,11 @@ export const es: Dict = {
       hint: 'Toca una casilla para avanzar (vacía → a medias → hecha); clic derecho o mantener pulsado para volver. Lo pequeño son las horas previstas; el punto, que hay notas.',
       marked: (topic: string, phase: string, state: string) => `${topic} · ${phase}: ${state}`,
       undo: 'Deshacer',
+      summary: 'Todas las asignaturas',
+      readyShort: (days: number) => (days < 0 ? '«listo» ya pasó' : days === 0 ? '«listo» hoy' : `${days} d hasta «listo»`),
+      noExam: 'sin examen',
+      openSubject: 'Abrir la asignatura →',
+      noSubjects: 'Aún no hay asignaturas.',
     },
     howAmI: {
       title: 'Cómo voy',

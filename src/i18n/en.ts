@@ -755,7 +755,7 @@ export const en = {
   },
 
   students: {
-    tabs: { subjects: 'Subjects', period: 'Exam period' },
+    tabs: { subjects: 'Subjects', progress: 'Progress', period: 'Exam period' },
     period: {
       intro: 'All your exams by risk. Everything is measured against the "ready" date (a few days before the exam) and with real hours: your planned hours × your margin.',
       settings: 'Study hours',
@@ -849,6 +849,11 @@ export const en = {
       hint: 'Tap a cell to move it forward (empty → half → done); right click or long press to go back. The small number is the expected hours; the dot means there are notes.',
       marked: (topic: string, phase: string, state: string) => `${topic} · ${phase}: ${state}`,
       undo: 'Undo',
+      summary: 'All subjects',
+      readyShort: (days: number) => (days < 0 ? '"ready" has passed' : days === 0 ? '"ready" today' : `${days} d to "ready"`),
+      noExam: 'no exam',
+      openSubject: 'Open the subject →',
+      noSubjects: 'No subjects yet.',
     },
     howAmI: {
       title: 'How am I doing',

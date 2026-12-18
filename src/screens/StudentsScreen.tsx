@@ -41,7 +41,8 @@ import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSe
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
 import { PhaseDetails, PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
-import ProgressMap from '../components/ProgressMap'
+import ProgressMap, { ProgressGrid, ProgressHeader } from '../components/ProgressMap'
+import { daysToReady, nextStudyExam, pace, subjectProgress } from '../logic/progressMap'
 import { examTopics, hasPhaseHours, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicEstimate, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
@@ -104,7 +105,7 @@ function Overview() {
   const goal = useLive(async () => (await repo.getSetting('gradeGoal')) ?? DEFAULT_GRADE_GOAL, [], DEFAULT_GRADE_GOAL)
   const [showArchived, setShowArchived] = useState(false)
   const [params] = useSearchParams()
-  const tab = params.get('tab') === 'period' ? 'period' : 'subjects'
+  const tab = studiesTab(params.get('tab'))
 
   const active = subjects.filter((x) => !x.archived)
   const archived = subjects.filter((x) => x.archived)
@@ -139,6 +140,8 @@ function Overview() {
       <StudiesTabs />
       {tab === 'period' ? (
         <ExamPeriodTab />
+      ) : tab === 'progress' ? (
+        <ProgressTab />
       ) : (
         <>
       <StudyRangePicker value={range} />
@@ -221,15 +224,101 @@ function Overview() {
   )
 }
 
-/** "Subjects | Exam period" switch at the top of the Students tab. */
+const studiesTab = (v: string | null): 'subjects' | 'progress' | 'period' => (v === 'period' || v === 'progress' ? v : 'subjects')
+
+/**
+ * Estudios → Progreso: every subject's progress map, ordered by exam date
+ * (the nearest one open), with a summary row per subject on top.
+ */
+function ProgressTab() {
+  const { t } = useI18n()
+  const m = t.students.map
+  const { subjects, topics, exams, tasks, sessions, logs, today, inRange } = useStudyData()
+  const period = useLive(async () => (await repo.getSetting('examPeriod')) ?? null, [], null)
+  const active = subjects.filter((x) => !x.archived)
+  const examOf = new Map(active.map((x) => [x.id, nextStudyExam(exams, x.id, today)]))
+  const ordered = [...active].sort((a, b) => (examOf.get(a.id)?.date ?? '9999').localeCompare(examOf.get(b.id)?.date ?? '9999') || a.sort_order - b.sort_order)
+  const [open, setOpen] = useState<Set<string> | null>(null)
+  const isOpen = (id: string) => (open ? open.has(id) : id === ordered[0]?.id)
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(open ?? (ordered[0] ? [ordered[0].id] : []))
+    if (on) next.add(id)
+    else next.delete(id)
+    setOpen(next)
+  }
+  const jump = (id: string) => {
+    toggle(id, true)
+    setTimeout(() => document.getElementById(`map-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  if (ordered.length === 0) return <p className="muted">{s_noSubjects(t)}</p>
+  const data = ordered.map((x) => {
+    const mineTopics = topics.filter((tp) => tp.subject_id === x.id)
+    const mineExams = exams.filter((e) => e.subject_id === x.id)
+    const p = subjectProgress(mineTopics, phasesOf(x))
+    const exam = examOf.get(x.id) ?? null
+    const pc = exam ? pace({ expected: p.hoursExpected, done: p.hoursDone, period, today, ready: readyDate(exam) }) : null
+    const logged = studyBreakdown(x.id, mineTopics, mineExams, tasks, sessions, logs, inRange).total
+    return { subject: x, topics: mineTopics, exams: mineExams, p, exam, pc, logged, color: subjectColor(x, subjects.indexOf(x)) }
+  })
+  return (
+    <div className="stack">
+      <div className="card stack-tight">
+        <h2>{m.summary}</h2>
+        <ul className="map-summary">
+          {data.map((d) => (
+            <li key={d.subject.id}>
+              <button type="button" className="map-summary-row" onClick={() => jump(d.subject.id)}>
+                <span className="map-summary-name">
+                  <span className="dot-color" style={{ background: d.color }} /> {d.subject.name}
+                </span>
+                <span className="bar map-summary-bar" aria-hidden>
+                  <span style={{ width: `${Math.round(d.p.pct * 100)}%`, background: d.color }} />
+                </span>
+                <strong className="map-summary-pct">{formatPct(d.p.pct)}</strong>
+                <span className={`small-text map-summary-pace${d.pc ? ` pace-${d.pc.status}` : ' muted'}`}>
+                  {d.pc ? (d.pc.status === 'onTrack' ? m.onTrack : d.pc.status === 'ahead' ? m.ahead(formatHours(d.pc.diff)) : m.behind(formatHours(-d.pc.diff))) : '–'}
+                </span>
+                <span className="small-text muted map-summary-days">{d.exam ? m.readyShort(daysToReady(d.exam, today)) : m.noExam}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {data.map((d) => (
+        <details key={d.subject.id} id={`map-${d.subject.id}`} className="card stack map-subject" open={isOpen(d.subject.id)} onToggle={(e) => (e.currentTarget.open !== isOpen(d.subject.id) ? toggle(d.subject.id, e.currentTarget.open) : undefined)}>
+          <summary>
+            <h2>
+              <span className="dot-color" style={{ background: d.color }} /> {d.subject.name} <span className="muted small-text">· {formatPct(d.p.pct)}</span>
+            </h2>
+          </summary>
+          <Link className="small-text" to={`/students/${d.subject.id}`}>
+            {m.openSubject}
+          </Link>
+          <ProgressHeader subject={d.subject} topics={d.topics} exams={d.exams} period={period} logged={d.logged} color={d.color} today={today} />
+          {phasesOf(d.subject).length === 0 ? (
+            <p className="muted">{m.noPhases}</p>
+          ) : d.topics.length === 0 ? (
+            <p className="muted">{m.noTopics}</p>
+          ) : (
+            <ProgressGrid subject={d.subject} topics={d.topics} exams={d.exams} period={period} logged={d.logged} color={d.color} today={today} />
+          )}
+        </details>
+      ))}
+    </div>
+  )
+}
+
+const s_noSubjects = (t: ReturnType<typeof useI18n>['t']) => t.students.map.noSubjects
+
+/** "Subjects | Progress | Exam period" switch at the top of the Students tab. */
 function StudiesTabs() {
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'period' ? 'period' : 'subjects'
+  const tab = studiesTab(params.get('tab'))
   return (
     <div className="seg studies-tabs" role="tablist">
-      {(['subjects', 'period'] as const).map((k) => (
-        <button key={k} role="tab" className={tab === k ? 'on' : undefined} aria-selected={tab === k} onClick={() => setParams(k === 'period' ? { tab: 'period' } : {})}>
+      {(['subjects', 'progress', 'period'] as const).map((k) => (
+        <button key={k} role="tab" className={tab === k ? 'on' : undefined} aria-selected={tab === k} onClick={() => setParams(k === 'subjects' ? {} : { tab: k })}>
           {t.students.tabs[k]}
         </button>
       ))}
