@@ -64,8 +64,8 @@ describe('phases', () => {
     expect(topicHoursLeft(topic({ phase_hours: { a: 4, b: 2, c: 1 }, phases_done: ['a', 'b', 'c'] }), phases)).toBe(0)
   })
   it('forgets the ticks, hours and notes of deleted phases', () => {
-    const kept = keepPhases(topic({ phases_done: ['a', 'x'], phase_hours: { a: 1, x: 2 }, phase_notes: { x: 'old', a: 'keep' } }), new Set(['a']))
-    expect(kept).toEqual({ phases_done: ['a'], phase_hours: { a: 1 }, phase_notes: { a: 'keep' } })
+    const kept = keepPhases(topic({ phases_done: ['a', 'x'], phases_half: ['x'], phase_hours: { a: 1, x: 2 }, phase_notes: { x: 'old', a: 'keep' } }), new Set(['a']))
+    expect(kept).toEqual({ phases_done: ['a'], phases_half: [], phase_hours: { a: 1 }, phase_notes: { a: 'keep' } })
   })
   it('"how am I doing" by phase: expected, done (ticked) and topics', () => {
     const phases = [P('a'), P('b')]

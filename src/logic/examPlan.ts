@@ -53,25 +53,57 @@ export function phaseShares(phases: StudyPhase[]): Map<string, number> {
   return shares
 }
 
-/** How much of a topic is done, 0–1. */
-export function topicDone(topic: Pick<Topic, 'status' | 'phases_done'>, phases: StudyPhase[]): number {
-  if (phases.length === 0) return topic.status === 'mastered' ? 1 : topic.status === 'progress' ? 0.5 : 0
+/** A phase of a topic: not started, half done or done. */
+export type PhaseState = 'none' | 'half' | 'done'
+
+export function phaseState(topic: Pick<Topic, 'phases_done' | 'phases_half'>, phaseId: string): PhaseState {
+  if ((topic.phases_done ?? []).includes(phaseId)) return 'done'
+  return (topic.phases_half ?? []).includes(phaseId) ? 'half' : 'none'
+}
+
+/** How much a phase counts: done 1, half done ½, else 0. */
+export const phaseCredit = (topic: Pick<Topic, 'phases_done' | 'phases_half'>, phaseId: string): number => {
+  const s = phaseState(topic, phaseId)
+  return s === 'done' ? 1 : s === 'half' ? 0.5 : 0
+}
+
+type TopicProgressFields = Pick<Topic, 'status' | 'phases_done'> & Partial<Pick<Topic, 'phases_half' | 'estimated_hours' | 'phase_hours'>>
+
+/**
+ * How much each phase weighs in a topic: its expected hours when every phase
+ * has them, else its share of the weights. A phase with 0 expected hours does
+ * not apply to that topic (weight 0). Adds up to 1 (or nothing applies).
+ */
+export function phaseWeights(topic: Partial<Pick<Topic, 'estimated_hours' | 'phase_hours'>>, phases: StudyPhase[]): Map<string, number> {
+  const exp = phaseExpected({ estimated_hours: topic.estimated_hours ?? null, phase_hours: topic.phase_hours ?? null }, phases)
   const shares = phaseShares(phases)
-  const done = new Set(topic.phases_done ?? [])
+  const applies = phases.filter((p) => exp.get(p.id) !== 0)
+  const byHours = applies.length > 0 && applies.every((p) => (exp.get(p.id) ?? null) !== null)
+  const raw = new Map(applies.map((p) => [p.id, byHours ? exp.get(p.id)! : (shares.get(p.id) ?? 0)]))
+  const total = [...raw.values()].reduce((s, v) => s + v, 0)
+  const result = new Map<string, number>()
+  for (const p of phases) result.set(p.id, total > 0 ? (raw.get(p.id) ?? 0) / total : 0)
+  return result
+}
+
+/** How much of a topic is done, 0–1 (half-done phases count half). */
+export function topicDone(topic: TopicProgressFields, phases: StudyPhase[]): number {
+  if (phases.length === 0) return topic.status === 'mastered' ? 1 : topic.status === 'progress' ? 0.5 : 0
   let sum = 0
-  for (const [id, share] of shares) if (done.has(id)) sum += share
+  for (const [id, w] of phaseWeights(topic, phases)) sum += w * phaseCredit(topic, id)
   return Math.min(1, sum)
 }
 
 /** The topic's status: from its phases when the subject has some, else as set by hand. */
-export function topicStatus(topic: Pick<Topic, 'status' | 'phases_done'>, phases: StudyPhase[]): TopicStatus {
+export function topicStatus(topic: Pick<Topic, 'status' | 'phases_done'> & Partial<Pick<Topic, 'phases_half'>>, phases: StudyPhase[]): TopicStatus {
   if (phases.length === 0) return topic.status
   const ids = new Set(phases.map((p) => p.id))
   const done = (topic.phases_done ?? []).filter((id) => ids.has(id)).length
-  return done === 0 ? 'todo' : done >= phases.length ? 'mastered' : 'progress'
+  const half = (topic.phases_half ?? []).filter((id) => ids.has(id)).length
+  return done + half === 0 ? 'todo' : done >= phases.length ? 'mastered' : 'progress'
 }
 
-type TopicHoursFields = Pick<Topic, 'status' | 'phases_done' | 'estimated_hours' | 'phase_hours'>
+type TopicHoursFields = Pick<Topic, 'status' | 'phases_done' | 'estimated_hours' | 'phase_hours'> & Partial<Pick<Topic, 'phases_half'>>
 
 /**
  * Expected hours of each phase of a topic: the hours given for that phase
@@ -107,25 +139,32 @@ export function topicHoursLeft(topic: TopicHoursFields, phases: StudyPhase[]): n
     if (topic.estimated_hours === null || topic.estimated_hours === undefined) return null
     return round1(topic.estimated_hours * (1 - topicDone(topic, phases)))
   }
-  const done = new Set(topic.phases_done ?? [])
   let left = 0
-  for (const [id, h] of phaseExpected(topic, phases)) if (!done.has(id)) left += h ?? 0
+  for (const [id, h] of phaseExpected(topic, phases)) left += (h ?? 0) * (1 - phaseCredit(topic, id))
   return round1(left)
 }
 
 /** A topic's phase data without the phases that no longer exist. */
-export function keepPhases(topic: Pick<Topic, 'phases_done' | 'phase_hours' | 'phase_notes'>, ids: Set<string>): Pick<Topic, 'phases_done' | 'phase_hours' | 'phase_notes'> {
+export function keepPhases(
+  topic: Pick<Topic, 'phases_done' | 'phase_hours' | 'phase_notes'> & Partial<Pick<Topic, 'phases_half'>>,
+  ids: Set<string>,
+): Pick<Topic, 'phases_done' | 'phases_half' | 'phase_hours' | 'phase_notes'> {
   const pick = <V>(r: Record<string, V> | null | undefined) => (r ? Object.fromEntries(Object.entries(r).filter(([id]) => ids.has(id))) : (r ?? null))
-  return { phases_done: (topic.phases_done ?? []).filter((id) => ids.has(id)), phase_hours: pick(topic.phase_hours), phase_notes: pick(topic.phase_notes) }
+  return {
+    phases_done: (topic.phases_done ?? []).filter((id) => ids.has(id)),
+    phases_half: (topic.phases_half ?? []).filter((id) => ids.has(id)),
+    phase_hours: pick(topic.phase_hours),
+    phase_notes: pick(topic.phase_notes),
+  }
 }
 
 export interface PhaseRow {
   phase: StudyPhase
   /** Expected hours of this phase over all the topics (known ones). */
   expected: number
-  /** Expected hours of the topics where this phase is ticked. */
+  /** Expected hours of the topics where this phase is ticked (half done counts half). */
   done: number
-  /** Topics with this phase ticked, out of all. */
+  /** Topics with this phase done (half done counts ½), out of the topics it applies to (not 0 h). */
   topicsDone: number
   topics: number
   /** Topics with no hours known for this phase. */
@@ -134,18 +173,19 @@ export interface PhaseRow {
 
 /** "How am I doing" by phase for a subject: expected vs done, and the totals. */
 export function phaseProgress(topics: TopicHoursFields[], phases: StudyPhase[]): { rows: PhaseRow[]; expected: number; done: number; missing: number } {
-  const rows: PhaseRow[] = phases.map((phase) => ({ phase, expected: 0, done: 0, topicsDone: 0, topics: topics.length, missing: 0 }))
+  const rows: PhaseRow[] = phases.map((phase) => ({ phase, expected: 0, done: 0, topicsDone: 0, topics: 0, missing: 0 }))
   for (const t of topics) {
     const exp = phaseExpected(t, phases)
-    const done = new Set(t.phases_done ?? [])
     for (const r of rows) {
       const h = exp.get(r.phase.id) ?? null
-      const ticked = done.has(r.phase.id)
-      if (ticked) r.topicsDone++
+      if (h === 0) continue // this phase does not apply to this topic
+      const credit = phaseCredit(t, r.phase.id)
+      r.topics++
+      r.topicsDone += credit
       if (h === null) r.missing++
       else {
         r.expected += h
-        if (ticked) r.done += h
+        r.done += h * credit
       }
     }
   }

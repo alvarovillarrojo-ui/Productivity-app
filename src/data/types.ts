@@ -361,6 +361,8 @@ export interface Topic {
   sort_order: number
   /** Ids of the subject's phases already done (unknown ids are ignored). */
   phases_done?: string[] | null
+  /** Ids of the phases half done (never also in phases_done); they count half. */
+  phases_half?: string[] | null
   /** Hours you think the whole topic needs, all phases included. */
   estimated_hours?: number | null
   /** Expected hours per phase (phase id → hours); a phase listed here overrides its share of estimated_hours. */

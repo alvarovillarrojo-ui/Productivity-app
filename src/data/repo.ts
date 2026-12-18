@@ -13,7 +13,7 @@ import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
 import { addDays, todayISO, weekStart } from '../logic/weeks'
-import { DEFAULT_PHASE_NAMES, makePhases, topicStatus, keepPhases } from '../logic/examPlan'
+import { DEFAULT_PHASE_NAMES, makePhases, topicStatus, keepPhases, type PhaseState } from '../logic/examPlan'
 import { mergePhases, topicChanges, topicIdsOf } from '../logic/subjectsImport'
 import type {
   AllData,
@@ -903,6 +903,23 @@ export async function setPhaseDetail(topicId: string, phaseId: string, changes: 
   })
 }
 
+/** Sets a phase of a topic to not started / half done / done; its status follows. */
+export async function setPhaseState(topicId: string, phaseId: string, state: PhaseState): Promise<void> {
+  await db.transaction('rw', db.subjects, db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic) return
+    const phases = (await db.subjects.get(topic.subject_id))?.phases ?? []
+    const done = new Set((topic.phases_done ?? []).filter((id) => id !== phaseId))
+    const half = new Set((topic.phases_half ?? []).filter((id) => id !== phaseId))
+    if (state === 'done') done.add(phaseId)
+    if (state === 'half') half.add(phaseId)
+    const order = phases.map((p) => p.id)
+    const phases_done = order.filter((id) => done.has(id))
+    const phases_half = order.filter((id) => half.has(id))
+    await db.topics.update(topicId, { phases_done, phases_half, status: topicStatus({ ...topic, phases_done, phases_half }, phases) })
+  })
+}
+
 /** Ticks or unticks a phase of a topic; its status follows. */
 export async function togglePhaseDone(topicId: string, phaseId: string): Promise<void> {
   await db.transaction('rw', db.subjects, db.topics, async () => {
@@ -913,7 +930,8 @@ export async function togglePhaseDone(topicId: string, phaseId: string): Promise
     if (done.has(phaseId)) done.delete(phaseId)
     else done.add(phaseId)
     const phases_done = phases.map((p) => p.id).filter((id) => done.has(id))
-    await db.topics.update(topicId, { phases_done, status: topicStatus({ ...topic, phases_done }, phases) })
+    const phases_half = (topic.phases_half ?? []).filter((id) => id !== phaseId)
+    await db.topics.update(topicId, { phases_done, phases_half, status: topicStatus({ ...topic, phases_done, phases_half }, phases) })
   })
 }
 

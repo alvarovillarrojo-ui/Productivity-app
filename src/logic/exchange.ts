@@ -868,7 +868,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   },
   topics: {
     id: 'id', subject_id: 'id', name: 'text', status: 'topicStatus', difficult: 'bool', notes: 'text', sort_order: 'num',
-    phases_done: 'idListOptional', estimated_hours: 'numOptional', weak_points: 'weakPointsOptional',
+    phases_done: 'idListOptional', phases_half: 'idListOptional', estimated_hours: 'numOptional', weak_points: 'weakPointsOptional',
     phase_hours: 'numMapOptional', phase_notes: 'textMapOptional',
   },
   exams: {
