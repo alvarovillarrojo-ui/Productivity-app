@@ -5,7 +5,8 @@ import { useState } from 'react'
 import * as repo from '../data/repo'
 import type { StudyPhase, Subject, Topic } from '../data/types'
 import { useI18n } from '../i18n'
-import { phaseProgress, phaseShares } from '../logic/examPlan'
+import { phaseProgress, phaseShares, phaseState } from '../logic/examPlan'
+import { nextCellState } from '../logic/progressMap'
 import { formatHours, formatPct } from '../logic/metrics'
 import Modal from './Modal'
 import NumberField from './NumberField'
@@ -123,20 +124,25 @@ export function PhasesCard({ subject, subjects }: { subject: Subject; subjects: 
 export function PhaseTicks({ topic, phases }: { topic: Topic; phases: StudyPhase[] }) {
   const { t } = useI18n()
   const p = t.students.phases
-  const done = new Set(topic.phases_done ?? [])
+  const m = t.students.map
   return (
     <div className="phase-ticks row">
       {phases.map((ph) => {
-        const on = done.has(ph.id)
+        // Three states, like the progress map: tap = next, right click = back.
+        const state = phaseState(topic, ph.id)
         return (
           <button
             key={ph.id}
-            className={on ? 'chip small on' : 'chip small'}
-            aria-pressed={on}
-            title={[p.tick(ph.name, on), ph.description].filter(Boolean).join(' · ')}
-            onClick={() => repo.togglePhaseDone(topic.id, ph.id)}
+            className={state === 'done' ? 'chip small on' : state === 'half' ? 'chip small half' : 'chip small'}
+            aria-pressed={state === 'done' ? true : state === 'half' ? 'mixed' : false}
+            title={[`${ph.name}: ${m.states[state]}`, ph.description, m.cellHint].filter(Boolean).join(' · ')}
+            onClick={() => repo.setPhaseState(topic.id, ph.id, nextCellState(state, 1))}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              void repo.setPhaseState(topic.id, ph.id, nextCellState(state, -1))
+            }}
           >
-            {on ? '☑' : '☐'} {ph.name}
+            {state === 'done' ? '☑' : state === 'half' ? '◐' : '☐'} {ph.name}
             {topic.phase_notes?.[ph.id] ? <span aria-label={p.hasNote}> 📝</span> : null}
           </button>
         )

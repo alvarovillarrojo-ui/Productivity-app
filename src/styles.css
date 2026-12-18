@@ -911,3 +911,29 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .exams-table td:nth-child(2) input { width: 100%; min-width: 9rem; }
 .exams-table select { min-width: 7.5rem; }
 .exams-table th, .exams-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
+
+/* ---------- progress map (Estudios) ---------- */
+.map-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; }
+.map-kpi { display: flex; flex-direction: column; gap: 0.15rem; background: var(--surface); border-radius: var(--radius-sm); padding: 0.6rem 0.8rem; }
+.pace-ahead { color: var(--good); }
+.pace-behind { color: var(--bad); }
+.map-scroll { overflow-x: auto; }
+.progress-map { border-collapse: separate; border-spacing: 4px; font-size: 0.85rem; }
+.progress-map th { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-align: center; white-space: nowrap; padding: 0 0.2rem; }
+.progress-map .map-topic { position: sticky; left: 0; z-index: 1; background: var(--bg); text-align: left; min-width: 8rem; max-width: 14rem; }
+.progress-map tbody .map-topic { color: var(--text); }
+.map-topic-name { text-align: left; white-space: normal; font-weight: 500; color: var(--text); }
+.map-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 4.2rem; min-height: 44px; padding: 0.2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; user-select: none; -webkit-touch-callout: none; }
+.map-cell:hover { filter: brightness(0.96); }
+.map-cell.next { border: 3px solid var(--accent); }
+.map-cell.na { cursor: default; color: var(--muted); background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 5px, var(--bg) 5px, var(--bg) 10px); }
+.map-mark { font-weight: 700; font-size: 0.95rem; line-height: 1; min-height: 0.95rem; }
+.map-hours { font-size: 0.68rem; opacity: 0.8; }
+.map-note { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.7; }
+.map-next { position: absolute; top: -0.65rem; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; font-size: 0.6rem; font-weight: 700; padding: 0 0.35rem; border-radius: 999px; white-space: nowrap; }
+.map-row-end { white-space: nowrap; padding-left: 0.4rem; }
+.map-foot { font-size: 0.75rem; text-align: center; white-space: nowrap; }
+.map-undo { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 900; display: flex; gap: 0.8rem; align-items: center; background: #111827; color: #fff; padding: 0.55rem 0.9rem; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); font-size: 0.9rem; max-width: calc(100vw - 2rem); }
+.map-undo .link { color: #a5b4fc; font-weight: 600; }
+.chip.half { background: color-mix(in srgb, var(--accent) 25%, var(--bg)); border-color: var(--accent); }
+@media (max-width: 700px) { .map-undo { bottom: 5rem; } }

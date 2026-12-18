@@ -40,7 +40,8 @@ import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassW
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
-import { PhaseDetails, PhaseProgressCard, PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
+import { PhaseDetails, PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
+import ProgressMap from '../components/ProgressMap'
 import { examTopics, hasPhaseHours, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicEstimate, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
@@ -301,6 +302,7 @@ function SubjectPage({ id }: { id: string }) {
   const navigate = useNavigate()
   const { subjects, topics, exams, tasks, sessions, logs, cycle, today, week, inWeek, range, inRange } = useStudyData()
   const subject = subjects.find((x) => x.id === id)
+  const period = useLive(async () => (await repo.getSetting('examPeriod')) ?? null, [], null)
   if (subjects.length > 0 && !subject) {
     return (
       <section className="stack">
@@ -384,7 +386,7 @@ function SubjectPage({ id }: { id: string }) {
 
       <ExamsCard subjectId={id} exams={mine} today={today} topics={myTopics} phases={phasesOf(subject)} />
       <PhasesCard subject={subject} subjects={subjects} />
-      <PhaseProgressCard topics={myTopics} phases={phasesOf(subject)} logged={breakdown.total} />
+      <ProgressMap subject={subject} topics={myTopics} exams={mine} period={period} logged={breakdown.total} color={color} today={today} />
       <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
       <HoursCard
         subjectId={id}
