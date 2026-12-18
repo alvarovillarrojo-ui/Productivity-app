@@ -17,6 +17,7 @@
           "notes": "Mean-variance, efficient frontier",
           "estimated_hours": 8,
           "phases_done": ["Teoría"],
+          "phases_half": ["Ejercicios Python"],
           "weak_points": ["Tangency portfolio with a risk-free asset"]
         },
         {

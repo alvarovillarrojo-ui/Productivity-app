@@ -162,6 +162,10 @@ describe('exam period in the subjects file (updates, never duplicates)', () => {
   it('a topic gets phases done added (never unticked) and only new weak points', () => {
     const changes = topicChanges(topic, { name: 'DCF', notes: '', phases_done: ['Ejercicios', 'Unknown'], weak_points: ['beta', 'Duration'] }, subject.phases!, () => 'w2', 'now')
     expect(changes.phases_done).toEqual(['p1', 'p2'])
+    // half done: added, but never over a phase that is done
+    const half = topicChanges({ ...topic, phases_half: ['p2'] }, { name: 'DCF', notes: '', phases_done: ['Ejercicios'], phases_half: ['Teoría'] }, subject.phases!, () => 'w', 'now')
+    expect([half.phases_done, half.phases_half]).toEqual([['p1', 'p2'], []])
+    expect(topicChanges(topic, { name: 'DCF', notes: '', phases_half: ['Ejercicios'] }, subject.phases!, () => 'w', 'now').phases_half).toEqual(['p2'])
     expect(changes.weak_points!.map((w) => w.text)).toEqual(['Beta', 'Duration'])
     expect(changes.estimated_hours).toBeUndefined()
     expect(topicIdsOf(['dcf', 'gone', 'DCF'], [topic])).toEqual(['t1'])

@@ -10,7 +10,8 @@
 //       "topics"?: [ "Topic name" | { "name", "notes"?, "estimated_hours"?,
 //                    "phase_hours"?: { "Phase name": hours },
 //                    "phase_notes"?: { "Phase name": "text" },
-//                    "phases_done"?: ["Phase name"], "weak_points"?: ["text"] } ],
+//                    "phases_done"?: ["Phase name"], "phases_half"?: ["Phase name"],
+//                    "weak_points"?: ["text"] } ],
 //       "exams"?: [ { "kind", "title"?, "date", "time"?, "weight"?, "notes"?,
 //                     "topics"?: ["Topic name"], "ready_days_before"?,
 //                     "deliverables"?: [ { "title", "date", "time"? } ] } ] } ] }
@@ -39,6 +40,8 @@ export interface FileTopic {
   estimated_hours?: number | null
   /** Names of the phases already done. */
   phases_done?: string[]
+  /** Names of the phases half done. */
+  phases_half?: string[]
   weak_points?: string[]
   /** Expected hours per phase, by phase name. */
   phase_hours?: Record<string, number>
@@ -173,6 +176,7 @@ export function parseSubjectsFile(input: unknown): { issues: DataIssue[]; subjec
           notes: text(tp.notes, `${tPath}.notes`),
           ...opt('estimated_hours', 'estimated_hours' in tp ? num(tp.estimated_hours, `${tPath}.estimated_hours`) : undefined),
           ...opt('phases_done', names(tp.phases_done, `${tPath}.phases_done`)),
+          ...opt('phases_half', names(tp.phases_half, `${tPath}.phases_half`)),
           ...opt('weak_points', names(tp.weak_points, `${tPath}.weak_points`)),
           ...opt('phase_hours', byPhase(tp.phase_hours, `${tPath}.phase_hours`, (x, q) => num(x, q) ?? undefined)),
           ...opt('phase_notes', byPhase(tp.phase_notes, `${tPath}.phase_notes`, (x, q) => text(x, q) || undefined)),
@@ -254,7 +258,7 @@ export interface SubjectsPlan {
 
 /** Does the file say anything for the exam period about this topic / exam? */
 const hasTopicPlan = (t: FileTopic) =>
-  t.estimated_hours !== undefined || t.phases_done !== undefined || t.weak_points !== undefined || t.phase_hours !== undefined || t.phase_notes !== undefined
+  t.estimated_hours !== undefined || t.phases_done !== undefined || t.phases_half !== undefined || t.weak_points !== undefined || t.phase_hours !== undefined || t.phase_notes !== undefined
 const hasExamPlan = (e: FileExam) => e.topics !== undefined || e.ready_days_before !== undefined
 
 /** How an exam is recognised: its title, or (without a title) its type and date. */
@@ -345,7 +349,7 @@ export function topicIdsOf(names: string[], topics: Pick<Topic, 'id' | 'name'>[]
  * (never unticked) and new weak points (texts it doesn't have yet).
  */
 export function topicChanges(
-  topic: Pick<Topic, 'phases_done' | 'weak_points' | 'phase_hours' | 'phase_notes'>,
+  topic: Pick<Topic, 'phases_done' | 'weak_points' | 'phase_hours' | 'phase_notes'> & Partial<Pick<Topic, 'phases_half'>>,
   file: FileTopic,
   phases: StudyPhase[],
   newId: () => string,
@@ -364,6 +368,12 @@ export function topicChanges(
   if (file.phases_done !== undefined) {
     const done = new Set([...(topic.phases_done ?? []), ...phaseIdsOf(file.phases_done, phases)])
     changes.phases_done = phases.map((p) => p.id).filter((id) => done.has(id))
+  }
+  // Half done: added like the ticks, never over a phase that is done.
+  if (file.phases_half !== undefined || changes.phases_done) {
+    const done = new Set(changes.phases_done ?? topic.phases_done ?? [])
+    const half = new Set([...(topic.phases_half ?? []), ...phaseIdsOf(file.phases_half ?? [], phases)])
+    changes.phases_half = phases.map((p) => p.id).filter((id) => half.has(id) && !done.has(id))
   }
   if (file.weak_points !== undefined) {
     const have = new Set((topic.weak_points ?? []).map((w) => nameKey(w.text)))

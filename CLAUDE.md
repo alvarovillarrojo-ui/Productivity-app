@@ -268,8 +268,9 @@ font bundled, indigo accent, CSS variables at the top.
     notes (`phase_notes`) per phase. A phase with hours overrides its share
     of `estimated_hours`; the topic estimate is then the sum and hours left =
     hours of the phases not ticked (`phaseExpected`, `topicEstimate`).
-    "Cómo voy" (`PhaseProgressCard`, `phaseProgress`) on the subject page:
-    expected vs done (ticked) hours per phase, total, hours logged. Phase notes are 4-line boxes you can stretch, and
+    A phase of a topic is not started / **half done** (`phases_half`, counts
+    ½) / done (`phaseState`, `repo.setPhaseState`); the phase ticks have the
+    three states too (click forward, right click back). Phase notes are 4-line boxes you can stretch, and
     "⤢ Ampliar" opens them in a big window (`BigNote`, saved on close).
     Topics tick `phases_done`; progress = weights done. With phases the
     topic `status` is DERIVED (none/some/all, kept in sync by
@@ -293,6 +294,21 @@ font bundled, indigo accent, CSS variables at the top.
     100–115 %, red below. A weekly split per subject creates "📚 Subject"
     blocks (≤ 2 h, no day) for the planner. Home shows `ExamWarning` while
     something is amber/red; the week report has an `exams` block.
+- **Progress map** (logic/progressMap.ts, components/ProgressMap.tsx, decided
+  with the owner for the January finals): a grid topics × phases per subject.
+  Cell: tap = forward (none → half → done → none), right click / long press =
+  back, saved at once with "Deshacer"; small = expected hours, dot = notes;
+  0 h = "no aplica" (striped, not counted). Row end: topic % + open weak
+  points; foot: per phase "done/topics". "Siguiente" = first open cell topic
+  by topic, the LAST phase (mock) only once the rest of the topic is done
+  (`nextStep`). Header: % done by expected hours, hours done/expected +
+  really logged, pace = expected × plannedHours(period start, today) ÷
+  plannedHours(period start, ready) (`pace`; hidden without a period start),
+  exam date + days to "ready". It REPLACES "Cómo voy" on the subject page;
+  Estudios → "Progreso" tab (`?tab=progress`, key **G**) has every subject
+  ordered by exam date (nearest open) with a summary row each. Topics are
+  reordered with ↑ ↓ (`repo.moveTopic`). Escape in a text box keeps what you
+  wrote (TextField blurs; inside a window the first Esc only leaves the box).
 - **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
   text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
   Made on Home (`RemindersCard`); also shown in Day → Opening and Closing
@@ -318,7 +334,7 @@ font bundled, indigo accent, CSS variables at the top.
   (tasks: `planned_hours`); `onMove` then gets an `end`.
 - **Keyboard shortcuts** (components/Shortcuts.tsx, chosen with the owner):
   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios ·
-  P Planificar semana · ? the list (also a sidebar button). Calendar: H today,
+  G Estudios → Progreso · P Planificar semana · ? the list (also a sidebar button). Calendar: H today,
   N new, V week ↔ month, Ctrl+←/→. Supr in a window clicks its
   `data-shortcut="delete"` button (it still asks). Never while typing
   (`ignoreKey`), nor with a window open.

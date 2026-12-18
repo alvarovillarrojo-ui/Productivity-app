@@ -58,7 +58,7 @@ const TEXTS = {
       '  - Optional for exams: "topics": the names of the topics it covers, exactly as in "topics" (leave it out if it covers all of them); "ready_days_before": how many days before the exam I want to be ready (only if I tell you; the app uses 3).',
       'Exam preparation (optional, only what I tell you or ask for):',
       '- "phases": how I study this subject, in order, e.g. ["Theory", "Exercises", "Past exams"]; a phase can be { "name", "weight", "description" } with the % of a topic\'s work and what the phase is. Leave it out if I don\'t say (the app uses "1ª vuelta", "Repaso", "Simulacro").',
-      '- In each topic: "estimated_hours" (hours the whole topic needs, all phases), or better "phase_hours" ({ "phase name": expected hours } for each phase), "phase_notes" ({ "phase name": "notes" }), "phases_done" (names of the phases I have already done), "weak_points" (short texts of what I don\'t master yet).',
+      '- In each topic: "estimated_hours" (hours the whole topic needs, all phases), or better "phase_hours" ({ "phase name": expected hours } for each phase), "phase_notes" ({ "phase name": "notes" }), "phases_done" (names of the phases I have already done), "phases_half" (names of the phases I have half done), "weak_points" (short texts of what I don\'t master yet).',
       '- Importing again UPDATES subjects and topics with the same name (it adds phases done and new weak points, never deletes), so you can give me the whole file again with changes.',
     ],
     rules: [
@@ -89,7 +89,7 @@ const TEXTS = {
       '  - Opcional en exámenes: "topics": los nombres de los temas que entran, exactamente como en "topics" (omítelo si entran todos); "ready_days_before": cuántos días antes del examen quiero estar listo (solo si te lo digo; la app usa 3).',
       'Preparación de exámenes (opcional, solo lo que te diga o pida):',
       '- "phases": cómo estudio esta asignatura, en orden, p. ej. ["Teoría", "Ejercicios", "Exámenes antiguos"]; una fase puede ser { "name", "weight", "description" } con el % del trabajo de un tema y qué es la fase. Omítelo si no te lo digo (la app usa "1ª vuelta", "Repaso", "Simulacro").',
-      '- En cada tema: "estimated_hours" (horas que necesita el tema entero, todas las fases), o mejor "phase_hours" ({ "nombre de la fase": horas esperadas } para cada fase), "phase_notes" ({ "nombre de la fase": "notas" }), "phases_done" (nombres de las fases que ya he hecho), "weak_points" (textos cortos de lo que aún no domino).',
+      '- En cada tema: "estimated_hours" (horas que necesita el tema entero, todas las fases), o mejor "phase_hours" ({ "nombre de la fase": horas esperadas } para cada fase), "phase_notes" ({ "nombre de la fase": "notas" }), "phases_done" (nombres de las fases que ya he hecho), "phases_half" (nombres de las fases que tengo a medias), "weak_points" (textos cortos de lo que aún no domino).',
       '- Importar otra vez ACTUALIZA las asignaturas y temas con el mismo nombre (añade fases hechas y puntos flojos nuevos, nunca borra), así que puedes darme el archivo entero otra vez con cambios.',
     ],
     rules: [

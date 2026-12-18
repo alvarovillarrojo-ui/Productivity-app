@@ -1063,6 +1063,7 @@ export async function importSubjects(plan: SubjectsPlan): Promise<void> {
         const next = { ...kept, ...(file ? topicChanges(kept, file, phases, newId, stamp) : {}) }
         await db.topics.update(t.id, {
           phases_done: next.phases_done,
+          phases_half: next.phases_half ?? [],
           estimated_hours: next.estimated_hours ?? null,
           weak_points: next.weak_points ?? null,
           phase_hours: next.phase_hours ?? null,
