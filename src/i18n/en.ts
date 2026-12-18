@@ -922,6 +922,8 @@ export const en = {
     confirmDeleteExam: 'Delete this exam?',
     topics: 'Topics',
     topicPlaceholder: 'New topic… (Enter to add)',
+    topicUp: (n: string) => `Move "${n}" up`,
+    topicDown: (n: string) => `Move "${n}" down`,
     topicStatus: { todo: 'To study', progress: 'In progress', mastered: 'Mastered' },
     difficultFlag: 'Difficult',
     notes: 'Notes',

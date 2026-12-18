@@ -836,6 +836,20 @@ export async function updateTopic(id: string, changes: Partial<Omit<Topic, 'id' 
   await db.topics.update(id, changes)
 }
 
+/** Moves a topic one place up (-1) or down (+1) in its subject; the order is renumbered 0, 1, 2… */
+export async function moveTopic(topicId: string, step: -1 | 1): Promise<void> {
+  await db.transaction('rw', db.topics, async () => {
+    const topic = await db.topics.get(topicId)
+    if (!topic) return
+    const list = (await db.topics.where('subject_id').equals(topic.subject_id).toArray()).sort((a, b) => a.sort_order - b.sort_order)
+    const i = list.findIndex((x) => x.id === topicId)
+    const j = i + step
+    if (j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j], list[i]]
+    await Promise.all(list.map((x, n) => (x.sort_order === n ? null : db.topics.update(x.id, { sort_order: n }))))
+  })
+}
+
 export async function deleteTopic(id: string): Promise<void> {
   await db.topics.delete(id)
 }

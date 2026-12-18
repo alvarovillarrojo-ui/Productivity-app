@@ -854,3 +854,17 @@ describe('import subjects', () => {
     expect(parseBackup(JSON.parse(JSON.stringify(buildBackup(await repo.exportAll(), 'x')))).issues).toEqual([])
   })
 })
+
+describe('topics order', () => {
+  it('a topic moves one place up or down, and stays put at the ends', async () => {
+    const s = await repo.createSubject('Fin')
+    const [a, b, c] = [await repo.createTopic(s.id, 'A'), await repo.createTopic(s.id, 'B'), await repo.createTopic(s.id, 'C')]
+    await repo.moveTopic(c.id, -1)
+    expect((await repo.listTopics(s.id)).map((x) => x.name)).toEqual(['A', 'C', 'B'])
+    await repo.moveTopic(a.id, -1)
+    await repo.moveTopic(b.id, 1)
+    expect((await repo.listTopics(s.id)).map((x) => x.name)).toEqual(['A', 'C', 'B'])
+    await repo.moveTopic(a.id, 1)
+    expect((await repo.listTopics(s.id)).map((x) => x.name)).toEqual(['C', 'A', 'B'])
+  })
+})

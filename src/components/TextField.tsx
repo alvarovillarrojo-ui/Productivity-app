@@ -1,5 +1,6 @@
 // A text input (or textarea) that saves when you leave the field or press
-// Enter, instead of on every keystroke. Escape undoes the edit.
+// Enter, instead of on every keystroke. Escape leaves the field and KEEPS
+// what you wrote (decided with the owner).
 import { useEffect, useState } from 'react'
 
 interface Props {
@@ -36,13 +37,13 @@ export default function TextField({ value, onSave, required, multiline, rows = 3
   }
 
   return multiline ? (
-    <textarea {...common} rows={rows} onKeyDown={(e) => e.key === 'Escape' && setText(value)} />
+    <textarea {...common} rows={rows} onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()} />
   ) : (
     <input
       {...common}
       onKeyDown={(e) => {
         if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') setText(value)
+        if (e.key === 'Escape') e.currentTarget.blur()
       }}
     />
   )

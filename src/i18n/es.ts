@@ -918,6 +918,8 @@ export const es: Dict = {
     confirmDeleteExam: '¿Borrar este examen?',
     topics: 'Temas',
     topicPlaceholder: 'Nuevo tema… (Intro para añadir)',
+    topicUp: (n: string) => `Subir «${n}»`,
+    topicDown: (n: string) => `Bajar «${n}»`,
     topicStatus: { todo: 'Por estudiar', progress: 'En curso', mastered: 'Dominado' },
     difficultFlag: 'Difícil',
     notes: 'Notas',

@@ -647,7 +647,7 @@ function TopicsCard({ subjectId, topics, hours, phases }: { subjectId: string; t
       ) : (
         <ul className="topic-list">
           {shown.map((x) => (
-            <TopicRow key={x.id} topic={x} hours={hours.get(x.id) ?? 0} phases={phases} />
+            <TopicRow key={x.id} topic={x} hours={hours.get(x.id) ?? 0} phases={phases} first={x.id === topics[0]?.id} last={x.id === topics[topics.length - 1]?.id} />
           ))}
         </ul>
       )}
@@ -655,7 +655,7 @@ function TopicsCard({ subjectId, topics, hours, phases }: { subjectId: string; t
   )
 }
 
-function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phases: StudyPhase[] }) {
+function TopicRow({ topic, hours, phases, first, last }: { topic: Topic; hours: number; phases: StudyPhase[]; first: boolean; last: boolean }) {
   const { t } = useI18n()
   const s = t.students
   const [open, setOpen] = useState(topic.notes !== '')
@@ -697,6 +697,12 @@ function TopicRow({ topic, hours, phases }: { topic: Topic; hours: number; phase
           )}
           <button className="link small-text" onClick={() => setOpen(!open)}>
             📝 {s.notes}
+          </button>
+          <button className="link" aria-label={s.topicUp(topic.name)} title={s.topicUp(topic.name)} disabled={first} onClick={() => repo.moveTopic(topic.id, -1)}>
+            ↑
+          </button>
+          <button className="link" aria-label={s.topicDown(topic.name)} title={s.topicDown(topic.name)} disabled={last} onClick={() => repo.moveTopic(topic.id, 1)}>
+            ↓
           </button>
           <button className="link danger" aria-label={t.common.delete} onClick={() => confirm(s.confirmDeleteTopic(topic.name)) && repo.deleteTopic(topic.id)}>
             ✕

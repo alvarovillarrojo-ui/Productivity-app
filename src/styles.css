@@ -364,7 +364,7 @@ h3 { font-size: 1rem; margin: 0.5rem 0; }
 .suggestion-group p { margin: 0 0 0.35rem; }
 
 /* ---------- modal ---------- */
-.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 1rem 1rem; z-index: 50; overflow-y: auto; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 1rem 1rem; z-index: 1000; overflow-y: auto; }
 .modal { width: min(32rem, 100%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); }
 .modal h2 { margin: 0; }
 .modal h3 { margin: 0.25rem 0 0; }
@@ -906,10 +906,8 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .shortcut-table td { padding: 0.25rem 0.5rem 0.25rem 0; vertical-align: top; }
 .shortcut-keys { white-space: nowrap; width: 7rem; }
 kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.78rem/1.4 inherit; padding: 0.05rem 0.4rem; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; background: var(--bg); }
-
-/* A subject's page is wider on big screens, so the exams table fits whole. */
-.content:has(.subject-page) { max-width: 1280px; }
 .exams-table { min-width: 100%; }
 .exams-table td:nth-child(2) { width: 100%; }
-.exams-table td:nth-child(2) input { width: 100%; min-width: 14rem; }
-.exams-table select { min-width: 8.5rem; }
+.exams-table td:nth-child(2) input { width: 100%; min-width: 9rem; }
+.exams-table select { min-width: 7.5rem; }
+.exams-table th, .exams-table td { padding-left: 0.35rem; padding-right: 0.35rem; }
