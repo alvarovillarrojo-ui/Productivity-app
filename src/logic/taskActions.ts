@@ -166,6 +166,18 @@ function isNumberedCopy(title: string, name: string): boolean {
 }
 
 /**
+ * When a tactic is renamed, the new title of one of its blocks: "Old" →
+ * "New" and "Old (2/5)" → "New (2/5)". A block whose title you changed by
+ * hand keeps it (null).
+ */
+export function renamedBlockTitle(title: string, oldName: string, newName: string): string | null {
+  if (oldName === newName) return null
+  if (title === oldName) return newName
+  if (isNumberedCopy(title, oldName)) return newName + title.slice(oldName.length)
+  return null
+}
+
+/**
  * Is this a BLOCK of the plan (created automatically from a tactic) rather
  * than a task you have to do? New items say so in `kind`. Older items (from
  * before blocks existed) are recognised by their title: the tactic's name,

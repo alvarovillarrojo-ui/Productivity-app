@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -233,5 +233,15 @@ describe('subjectIdsOf', () => {
     expect(subjectIdsOf({ subject_id: 'fin' }, [{ subject_id: 'eco' }])).toEqual(['fin'])
     expect(subjectIdsOf({ subject_id: null }, [{ subject_id: 'eco' }, { subject_id: null }, { subject_id: 'fin' }, { subject_id: 'eco' }])).toEqual(['eco', 'fin'])
     expect(subjectIdsOf({ subject_id: null })).toEqual([])
+  })
+})
+
+describe('renamedBlockTitle', () => {
+  it('renames plain and numbered block titles, keeps hand-written ones', () => {
+    expect(renamedBlockTitle('Gym', 'Gym', 'Gimnasio')).toBe('Gimnasio')
+    expect(renamedBlockTitle('Gym (2/3)', 'Gym', 'Gimnasio')).toBe('Gimnasio (2/3)')
+    expect(renamedBlockTitle('Gym piernas', 'Gym', 'Gimnasio')).toBeNull()
+    expect(renamedBlockTitle('Gym (extra)', 'Gym', 'Gimnasio')).toBeNull()
+    expect(renamedBlockTitle('Gym', 'Gym', 'Gym')).toBeNull()
   })
 })

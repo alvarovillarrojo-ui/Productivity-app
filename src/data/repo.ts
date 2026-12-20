@@ -8,7 +8,7 @@ import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
 import { db } from './db'
 import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
-import { passedCopy, planRecurring, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
+import { passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
@@ -241,7 +241,21 @@ export async function updateTactic(
   id: string,
   changes: Partial<Omit<Tactic, 'id'>>,
 ): Promise<void> {
-  await db.tactics.update(id, changes)
+  await db.transaction('rw', db.tactics, db.tasks, async () => {
+    const before = await db.tactics.get(id)
+    await db.tactics.update(id, changes)
+    // Blocks copy the tactic's name when they are made: a new name reaches
+    // them too (all weeks), unless their title was changed by hand.
+    const newName = changes.name
+    if (!before || newName === undefined || newName === before.name) return
+    const now = new Date().toISOString()
+    const blocks = await db.tasks.where('tactic_id').equals(id).toArray()
+    for (const task of blocks) {
+      if (task.kind === 'todo') continue
+      const title = renamedBlockTitle(task.title, before.name, newName)
+      if (title !== null) await db.tasks.update(task.id, { title, updated_at: now })
+    }
+  })
 }
 
 /** Deletes a tactic. Its tasks are kept and become "Other". */
