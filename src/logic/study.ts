@@ -59,26 +59,38 @@ export interface StudyRange {
   log?: (l: StudyLog) => boolean
 }
 
-/** One piece of study time: hours, and what it was for. */
-interface StudyPiece {
+/** One piece of study time: hours, what it was for, and where it comes from. */
+export interface StudyPiece {
   hours: number
   topic_id: string | null
   exam_id: string | null
+  /** A task's hours, a free pomodoro or time logged by hand. */
+  source: 'task' | 'session' | 'log'
+  /** Id of that task, pomodoro or log (to change what it was for). */
+  id: string
+  /** Its day, when it has one. */
+  date: ISODate | null
+  /** Task title, pomodoro label or log note ('' if none). */
+  title: string
 }
 
 /** All study time of a subject, from tasks, free pomodoros and logs. */
 function studyPieces(subjectId: string, tasks: Task[], sessions: FocusSession[], logs: StudyLog[], inRange: StudyRange): StudyPiece[] {
-  const piece = (hours: number, x: { topic_id?: string | null; exam_id?: string | null }): StudyPiece => ({
-    hours,
-    topic_id: x.topic_id ?? null,
-    exam_id: x.exam_id ?? null,
-  })
+  const piece = (
+    hours: number,
+    x: { id: string; topic_id?: string | null; exam_id?: string | null },
+    source: StudyPiece['source'],
+    date: ISODate | null,
+    title: string,
+  ): StudyPiece => ({ hours, topic_id: x.topic_id ?? null, exam_id: x.exam_id ?? null, source, id: x.id, date, title })
   return [
-    ...tasks.filter((t) => t.subject_id === subjectId && (inRange.task?.(t) ?? true)).map((t) => piece(t.actual_hours ?? 0, t)),
+    ...tasks
+      .filter((t) => t.subject_id === subjectId && (inRange.task?.(t) ?? true))
+      .map((t) => piece(t.actual_hours ?? 0, t, 'task', t.planned_date ?? null, t.title)),
     ...sessions
       .filter((s) => s.task_id === null && s.subject_id === subjectId && (inRange.session?.(s) ?? true))
-      .map((s) => piece(s.minutes / 60, s)),
-    ...logs.filter((l) => l.subject_id === subjectId && (inRange.log?.(l) ?? true)).map((l) => piece(l.hours, l)),
+      .map((s) => piece(s.minutes / 60, s, 'session', s.date, s.task_title ?? '')),
+    ...logs.filter((l) => l.subject_id === subjectId && (inRange.log?.(l) ?? true)).map((l) => piece(l.hours, l, 'log', l.date, l.note)),
   ]
 }
 
@@ -158,6 +170,32 @@ export function studyBreakdown(
   }
   r.total = round2(r.total)
   r.general = round2(r.general)
+  return r
+}
+
+/**
+ * The pieces of study time behind each line of "Hours by topic and exam"
+ * (key = topic id, exam id or 'general', as in studyBreakdown), newest first,
+ * so each one can be moved to another topic or exam.
+ */
+export function studyEntries(
+  subjectId: string,
+  topics: Pick<Topic, 'id'>[],
+  exams: Pick<Exam, 'id'>[],
+  tasks: Task[],
+  sessions: FocusSession[],
+  logs: StudyLog[],
+  inRange: StudyRange = {},
+): Map<string, StudyPiece[]> {
+  const topicIds = new Set(topics.map((t) => t.id))
+  const examIds = new Set(exams.map((e) => e.id))
+  const r = new Map<string, StudyPiece[]>()
+  for (const p of studyPieces(subjectId, tasks, sessions, logs, inRange)) {
+    if (p.hours <= 0) continue
+    const key = p.topic_id && topicIds.has(p.topic_id) ? p.topic_id : p.exam_id && examIds.has(p.exam_id) ? p.exam_id : 'general'
+    r.set(key, [...(r.get(key) ?? []), p])
+  }
+  for (const list of r.values()) list.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   return r
 }
 

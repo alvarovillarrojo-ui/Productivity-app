@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, openToPass, passedCopy, weeksToPrepare, routineDateInWeek } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -225,5 +225,13 @@ describe('routines every 2 weeks / every month', () => {
   it('every week, as before', () => {
     expect(routineDateInWeek(base, '2026-11-30')).toBe('2026-12-02')
     expect(routineDateInWeek({ ...base, weekday: null }, '2026-11-30')).toBeNull()
+  })
+})
+
+describe('subjectIdsOf', () => {
+  it('uses its own subject, else the subjects of the tasks inside (once each)', () => {
+    expect(subjectIdsOf({ subject_id: 'fin' }, [{ subject_id: 'eco' }])).toEqual(['fin'])
+    expect(subjectIdsOf({ subject_id: null }, [{ subject_id: 'eco' }, { subject_id: null }, { subject_id: 'fin' }, { subject_id: 'eco' }])).toEqual(['eco', 'fin'])
+    expect(subjectIdsOf({ subject_id: null })).toEqual([])
   })
 })

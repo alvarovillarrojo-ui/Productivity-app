@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, ExamPeriod, StudyPhase, Topic } from '../data/types'
-import { cellApplies, daysToReady, nextCellState, nextStep, nextStudyExam, pace, subjectProgress } from './progressMap'
+import { cellApplies, daysToReady, mapLoggedHours, nextCellState, nextStep, nextStudyExam, pace, subjectProgress } from './progressMap'
 import { phaseProgress, topicDone, topicHoursLeft, topicStatus } from './examPlan'
 
 const P = (id: string, weight: number | null = null): StudyPhase => ({ id, name: id, weight })
@@ -83,5 +83,16 @@ describe('pace', () => {
     const list = [ex('old', '2026-12-01'), ex('proj', '2027-01-05', 'project'), ex('f', '2027-01-17'), ex('m', '2027-01-12', 'midterm')]
     expect(nextStudyExam(list, 's', '2026-12-18')!.id).toBe('m')
     expect(daysToReady(ex('f', '2027-01-17'), '2027-01-10')).toBe(4)
+  })
+})
+
+describe('hours logged in the map', () => {
+  it('counts topics and study exams, not class works or loose hours', () => {
+    const b = { topics: new Map([['t1', 2], ['t2', 1.5]]), exams: new Map([['final', 1], ['caso', 5.5]]) }
+    const exams = [
+      { id: 'final', kind: 'final' },
+      { id: 'caso', kind: 'project' },
+    ] as Pick<Exam, 'id' | 'kind'>[]
+    expect(mapLoggedHours(b, exams)).toBe(4.5)
   })
 })

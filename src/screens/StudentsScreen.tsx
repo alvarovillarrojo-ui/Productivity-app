@@ -36,13 +36,13 @@ import { subjectColorOf } from '../components/useCalendarEvents'
 import ClassWorksCard from '../components/ClassWorksCard'
 import { formatHours, formatPct } from '../logic/metrics'
 import { isBlock } from '../logic/taskActions'
-import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassWork, nextExam, overallAverage, studyBreakdown, studyHours, studyRangeFor, subjectGrades, topicProgress, type StudyBreakdown, type StudyRangeKind } from '../logic/study'
+import { DEFAULT_STUDY_RANGE, STUDY_RANGES, difficultTopics, examDates, isClassWork, nextExam, overallAverage, studyBreakdown, studyEntries, type StudyPiece, studyHours, studyRangeFor, subjectGrades, topicProgress, type StudyBreakdown, type StudyRangeKind } from '../logic/study'
 import StudyTargetSelect, { type StudyTarget } from '../components/StudyTargetSelect'
 import { addDays, defaultWeek, todayISO } from '../logic/weeks'
 import { DateInput, TimeInput } from '../components/DateTimeInput'
 import { PhaseDetails, PhaseTicks, PhasesCard, WeakPoints } from '../components/StudyPhases'
 import ProgressMap, { ProgressGrid, ProgressHeader } from '../components/ProgressMap'
-import { daysToReady, nextStudyExam, pace, subjectProgress } from '../logic/progressMap'
+import { daysToReady, mapLoggedHours, nextStudyExam, pace, subjectProgress } from '../logic/progressMap'
 import { examTopics, hasPhaseHours, isStudyExam, openWeakPoints, phasesOf, readyDate, topicDone, topicEstimate, topicHoursLeft, DEFAULT_READY_DAYS } from '../logic/examPlan'
 
 const DEFAULT_GRADE_GOAL = 9
@@ -257,7 +257,7 @@ function ProgressTab() {
     const p = subjectProgress(mineTopics, phasesOf(x))
     const exam = examOf.get(x.id) ?? null
     const pc = exam ? pace({ expected: p.hoursExpected, done: p.hoursDone, period, today, ready: readyDate(exam) }) : null
-    const logged = studyBreakdown(x.id, mineTopics, mineExams, tasks, sessions, logs, inRange).total
+    const logged = mapLoggedHours(studyBreakdown(x.id, mineTopics, mineExams, tasks, sessions, logs, inRange), mineExams)
     return { subject: x, topics: mineTopics, exams: mineExams, p, exam, pc, logged, color: subjectColor(x, subjects.indexOf(x)) }
   })
   return (
@@ -411,6 +411,7 @@ function SubjectPage({ id }: { id: string }) {
   const hoursWeek = studyHours(id, tasks, sessions, inWeek, logs)
   const hoursRange = studyHours(id, tasks, sessions, inRange, logs)
   const breakdown = studyBreakdown(id, myTopics, mine, tasks, sessions, logs, inRange)
+  const entries = studyEntries(id, myTopics, mine, tasks, sessions, logs, inRange)
   const save = (changes: Partial<Subject>) => repo.updateSubject(id, changes)
 
   const remove = async () => {
@@ -475,13 +476,14 @@ function SubjectPage({ id }: { id: string }) {
 
       <ExamsCard subjectId={id} exams={mine} today={today} topics={myTopics} phases={phasesOf(subject)} />
       <PhasesCard subject={subject} subjects={subjects} />
-      <ProgressMap subject={subject} topics={myTopics} exams={mine} period={period} logged={breakdown.total} color={color} today={today} />
+      <ProgressMap subject={subject} topics={myTopics} exams={mine} period={period} logged={mapLoggedHours(breakdown, mine)} color={color} today={today} />
       <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
       <HoursCard
         subjectId={id}
         topics={myTopics}
         exams={mine}
         breakdown={breakdown}
+        entries={entries}
         logs={logs.filter((l) => l.subject_id === id)}
         today={today}
         color={color}
@@ -845,6 +847,7 @@ function HoursCard({
   topics,
   exams,
   breakdown,
+  entries,
   logs,
   today,
   color,
@@ -855,6 +858,8 @@ function HoursCard({
   topics: Topic[]
   exams: Exam[]
   breakdown: StudyBreakdown
+  /** The pieces behind each line (to move them to another topic or exam). */
+  entries: Map<string, StudyPiece[]>
   logs: StudyLog[]
   today: string
   color: string
@@ -867,6 +872,8 @@ function HoursCard({
   const [target, setTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
+  // The line whose pieces are shown (to change what they were for).
+  const [openRow, setOpenRow] = useState<string | null>(null)
 
   // One line per topic / exam with hours, plus "subject in general"; most hours first.
   const rows = [
@@ -939,12 +946,40 @@ function HoursCard({
       ) : (
         <ul className="hours-list">
           {rows.map((r) => (
-            <li key={r.key}>
-              <span className="hours-label">{r.label}</span>
-              <span className="mini-bar hours-bar">
-                <span style={{ width: `${max ? (r.hours / max) * 100 : 0}%`, background: color }} />
-              </span>
-              <strong className="hours-value">{formatHours(r.hours)}</strong>
+            <li key={r.key} className="hours-row">
+              <button
+                type="button"
+                className="hours-line"
+                aria-expanded={openRow === r.key}
+                title={s.moveHoursHint}
+                onClick={() => setOpenRow(openRow === r.key ? null : r.key)}
+              >
+                <span className="hours-label">
+                  {openRow === r.key ? '▾' : '▸'} {r.label}
+                </span>
+                <span className="mini-bar hours-bar">
+                  <span style={{ width: `${max ? (r.hours / max) * 100 : 0}%`, background: color }} />
+                </span>
+                <strong className="hours-value">{formatHours(r.hours)}</strong>
+              </button>
+              {openRow === r.key && (
+                <ul className="hours-pieces small-text">
+                  {(entries.get(r.key) ?? []).map((p) => (
+                    <li key={`${p.source}:${p.id}`}>
+                      <span className="grow">
+                        {s.pieceSource[p.source]}
+                        {p.title ? ` · ${p.title}` : ''}
+                        {p.date ? <span className="muted"> · {date(p.date)}</span> : null} · <strong>{formatHours(p.hours)}</strong>
+                      </span>
+                      <StudyTargetSelect
+                        subjectId={subjectId}
+                        value={{ topic_id: p.topic_id, exam_id: p.exam_id }}
+                        onChange={(target) => repo.setStudyTarget(p.source, p.id, target)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>

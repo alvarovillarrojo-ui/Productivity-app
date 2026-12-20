@@ -1096,6 +1096,16 @@ export async function deleteStudyLog(id: string): Promise<void> {
   await db.study_logs.delete(id)
 }
 
+/**
+ * Changes what a piece of study time was for (topic, or exam/project, or
+ * neither): a task's hours, a free pomodoro or time logged by hand.
+ */
+export async function setStudyTarget(source: 'task' | 'session' | 'log', id: string, target: { topic_id: string | null; exam_id: string | null }): Promise<void> {
+  if (source === 'task') await db.tasks.update(id, { ...target, updated_at: now() })
+  else if (source === 'session') await db.focus_sessions.update(id, target)
+  else await db.study_logs.update(id, target)
+}
+
 // ---------- projects (steps are tasks with project_id) ----------
 
 export async function listProjects(): Promise<Project[]> {

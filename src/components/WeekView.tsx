@@ -165,7 +165,7 @@ export default function WeekView({
             {items
               .filter((i) => i.date === d && i.start === null)
               .map((i) => (
-                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} onClick={() => onItem(i)} compact />
+                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} inside={insideOf(i)} onClick={() => onItem(i)} compact />
               ))}
           </div>
         ))}

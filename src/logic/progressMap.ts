@@ -7,6 +7,7 @@
 import type { Exam, ExamPeriod, ISODate, StudyPhase, Topic } from '../data/types'
 import { isStudyExam, phaseExpected, phaseProgress, phaseState, plannedHours, readyDate, topicDone, type PhaseState } from './examPlan'
 import { daysBetween } from './weeks'
+import type { StudyBreakdown } from './study'
 
 /** A phase with 0 expected hours in a topic does not apply to it (striped, not counted). */
 export const cellApplies = (expected: number | null | undefined): boolean => expected !== 0
@@ -92,3 +93,15 @@ export function pace(input: { expected: number; done: number; period: ExamPeriod
 
 /** Days from today to the exam's ready date (negative = already past). */
 export const daysToReady = (exam: Pick<Exam, 'date' | 'ready_days_before'>, today: ISODate): number => daysBetween(today, readyDate(exam))
+
+/**
+ * Hours really logged that the progress map counts: those on topics and on
+ * study exams (midterm, final, quiz…). Class works (a case, a project, group
+ * work) and hours not linked to anything are left out.
+ */
+export function mapLoggedHours(b: Pick<StudyBreakdown, 'topics' | 'exams'>, exams: Pick<Exam, 'id' | 'kind'>[]): number {
+  let h = 0
+  for (const v of b.topics.values()) h += v
+  for (const e of exams) if (isStudyExam(e)) h += b.exams.get(e.id) ?? 0
+  return Math.round(h * 100) / 100
+}

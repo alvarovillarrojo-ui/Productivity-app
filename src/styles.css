@@ -408,6 +408,8 @@ h3 { font-size: 1rem; margin: 0.5rem 0; }
 .cal-item.compact { position: static; width: 100%; }
 .cal-item-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-item-time { opacity: 0.9; font-size: 0.7rem; }
+.cal-item-subject { display: block; font-size: 0.7rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item-subject-inline { font-weight: 500; opacity: 0.95; }
 .cal-item.status-done { opacity: 0.55; }
 .cal-item.status-missed { opacity: 0.55; text-decoration: line-through; }
 .cal-item.event { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255, 255, 255, 0.12) 6px 12px); }
@@ -664,7 +666,12 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 
 /* ---------- study hours by topic / exam ---------- */
 .hours-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
-.hours-list li { display: grid; grid-template-columns: minmax(6rem, 14rem) 1fr auto; align-items: center; gap: 0.6rem; }
+.hours-list > li { display: block; }
+.hours-line { display: grid; grid-template-columns: minmax(6rem, 14rem) 1fr auto; align-items: center; gap: 0.6rem; width: 100%; background: none; border: 0; padding: 0.15rem 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.hours-line:hover .hours-label { color: var(--accent); }
+.hours-pieces { list-style: none; margin: 0.35rem 0 0.5rem 1rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.hours-pieces li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.hours-pieces select { max-width: 100%; }
 .hours-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hours-bar { margin: 0; }
 .hours-bar > span { display: block; height: 100%; border-radius: 999px; }

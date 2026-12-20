@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime, deadlineGroup, deadlineColors, DEFAULT_DEADLINE_COLORS } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyEntries, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime, deadlineGroup, deadlineColors, DEFAULT_DEADLINE_COLORS } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -147,6 +147,15 @@ describe('hours per topic and per exam/project', () => {
     expect(b.general).toBe(1.5) // the plain task + the log of a deleted topic
     expect(b.total).toBe(5.5)
     expect(studyHours('s', tasks, sessions, {}, logs)).toBe(5.5)
+  })
+  it('lists the pieces behind each line, with where they come from', () => {
+    const tasks = [task({ id: 't1', title: 'Leer', actual_hours: 2, topic_id: 'wacc' })]
+    const sessions = [session({ id: 'p1', minutes: 30, exam_id: 'case' })]
+    const logs = [log({ id: 'l1', hours: 1, note: 'repaso' })]
+    const e = studyEntries('s', topics, exams, tasks, sessions, logs)
+    expect(e.get('wacc')!.map((p) => [p.source, p.id, p.title])).toEqual([['task', 't1', 'Leer']])
+    expect(e.get('case')!.map((p) => [p.source, p.id, p.hours])).toEqual([['session', 'p1', 0.5]])
+    expect(e.get('general')!.map((p) => [p.source, p.id, p.title])).toEqual([['log', 'l1', 'repaso']])
   })
   it('respects the range (e.g. this week)', () => {
     const logs = [log({ date: '2026-11-24' }), log({ date: '2026-11-10' })]

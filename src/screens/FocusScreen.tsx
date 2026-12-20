@@ -9,13 +9,15 @@
 //   - today's sessions and totals
 // The timer itself runs in FocusRunner, so it keeps going on other screens.
 import { canFloat, openFloatingTimer } from '../components/FloatingTimer'
-import { WeakPointInput } from '../components/StudyPhases'
+import { BigNote, WeakPointInput } from '../components/StudyPhases'
+import TextField from '../components/TextField'
+import TaskWindow from '../components/TaskWindow'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals, useTactics, useWeekTasks } from '../data/hooks'
 import { useLive } from '../data/useLive'
-import type { FocusSession, Task } from '../data/types'
+import type { FocusSession, Subject, Tactic, Task, Topic } from '../data/types'
 import { useI18n } from '../i18n'
 import NumberField from '../components/NumberField'
 import Modal from '../components/Modal'
@@ -39,14 +41,14 @@ import {
   type FocusSettings,
 } from '../logic/focus'
 import { formatHours } from '../logic/metrics'
-import { byPriority, isBlock } from '../logic/taskActions'
+import { byPriority, isBlock, subjectIdsOf, tasksInBlock } from '../logic/taskActions'
 import { calendarItems, fromMinutes } from '../logic/calendar'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { reminderIdOfEvent } from '../logic/reminders'
 import { defaultWeek, mondayOf, todayISO } from '../logic/weeks'
 
 export default function FocusScreen() {
-  const { t } = useI18n()
+  const { t, date } = useI18n()
   const f = t.focus
   const now = useNow()
   const today = todayISO()
@@ -58,6 +60,8 @@ export default function FocusScreen() {
   const goals = useGoals(cycle?.id)
   const tactics = useTactics(cycle?.id)
   const { events, subjectOfEvent } = useCalendarEvents()
+  const subjects = useLive(repo.listSubjects, [], [] as Subject[])
+  const subjectName = (id: string) => subjects.find((x) => x.id === id)?.name
   // Which tasks to list: 'all', 'study' (with a subject) or 'goal:<id>'.
   const [show, setShow] = useState('all')
   const sessions = useLive(() => repo.listFocusSessions(mondayOf(today)), [today], [] as FocusSession[])
@@ -135,8 +139,31 @@ export default function FocusScreen() {
   const minutesToday = todaySessions.reduce((sum, s) => sum + s.minutes, 0)
   const minutesWeek = sessions.reduce((sum, s) => sum + s.minutes, 0)
   const finishedTask = state?.finished?.taskId ? weekTasks.find((x) => x.id === state.finished!.taskId) : undefined
-  // The topic being studied (of the task, or of the free pomodoro): weak points are noted for it.
-  const studyTopicId = task ? (task.topic_id ?? null) : state?.subjectId ? (state.topicId ?? null) : freeTarget.topic_id
+  // What is being studied: the subject(s) of the task (a block: its own, or
+  // those of the tasks inside), of today's exam event, or of the free pomodoro.
+  const inside = task ? tasksInBlock(task.id, weekTasks) : []
+  const studySubjectIds = task
+    ? subjectIdsOf(task, inside)
+    : [pickedEvent ? subjectOfEvent(pickedEvent) : (state?.subjectId ?? freeSubject)].filter((x): x is string => !!x)
+  // The topic(s): of the task (a block: of the tasks inside), or of the free pomodoro.
+  const studyTopicIds = task
+    ? task.topic_id
+      ? [task.topic_id]
+      : [...new Set(inside.map((x) => x.topic_id).filter((x): x is string => !!x))]
+    : [state?.subjectId ? (state.topicId ?? null) : freeTarget.topic_id].filter((x): x is string => !!x)
+  // Weak points are noted for the first one.
+  const studyTopicId = studyTopicIds[0] ?? null
+  // How a task reads in the list: when, how long and for which subject.
+  const optionLabel = (x: Task) => {
+    const when = [x.planned_date ? (x.planned_date === today ? t.day.today : date(x.planned_date)) : '', x.start_time ?? ''].filter(Boolean).join(' ')
+    const names = subjectIdsOf(x, tasksInBlock(x.id, weekTasks))
+      .map(subjectName)
+      .filter(Boolean)
+      .join(' · ')
+    return [`${isBlock(x, tactics) ? '🗓 ' : ''}${x.title}`, when, x.planned_hours ? formatHours(x.planned_hours) : '', names ? `📚 ${names}` : '']
+      .filter(Boolean)
+      .join(' · ')
+  }
 
   return (
     <section className="stack focus-screen">
@@ -175,9 +202,7 @@ export default function FocusScreen() {
           <optgroup label={f.tasksGroup}>
             {choices.map((x) => (
               <option key={x.id} value={x.id}>
-                {isBlock(x, tactics) ? '🗓 ' : ''}
-                {x.title}
-                {x.planned_date === today ? ` · ${t.day.today}` : ''}
+                {optionLabel(x)}
               </option>
             ))}
           </optgroup>
@@ -248,6 +273,10 @@ export default function FocusScreen() {
             disabled={!between}
           />
         </label>
+      )}
+
+      {(studySubjectIds.length > 0 || task) && (
+        <StudyingNow subjectIds={studySubjectIds} topicIds={studyTopicIds} task={task} tasks={weekTasks} tactics={tactics} subjectName={subjectName} />
       )}
 
       {studyTopicId && <WeakPointNote topicId={studyTopicId} />}
@@ -417,6 +446,64 @@ export function FocusSettingsForm({ settings, open }: { settings: FocusSettings;
         {f.autoStart}
       </label>
     </details>
+  )
+}
+
+/**
+ * What you are working on, one tap away: a link to each subject's page, the
+ * task (or block) itself, and the notes of the topic you are studying,
+ * written here and saved in the topic.
+ */
+function StudyingNow({
+  subjectIds,
+  topicIds,
+  task,
+  tasks,
+  tactics,
+  subjectName,
+}: {
+  subjectIds: string[]
+  topicIds: string[]
+  task: Task | undefined
+  tasks: Task[]
+  tactics: Tactic[]
+  subjectName: (id: string) => string | undefined
+}) {
+  const { t } = useI18n()
+  const f = t.focus
+  const [open, setOpen] = useState(false)
+  const topics = useLive(() => repo.listTopics(), [], [] as Topic[])
+  const [big, setBig] = useState<Topic | null>(null)
+  const mine = topicIds.map((id) => topics.find((x) => x.id === id)).filter((x): x is Topic => !!x)
+  return (
+    <div className="card-inset stack-tight focus-now">
+      <div className="row">
+        <span className="muted small-text">{f.workingOn}</span>
+        {subjectIds.map((id) =>
+          subjectName(id) ? (
+            <Link key={id} className="btn small" to={`/students/${id}`}>
+              📚 {subjectName(id)} →
+            </Link>
+          ) : null,
+        )}
+        {task && (
+          <button className="btn small" onClick={() => setOpen(true)}>
+            {isBlock(task, tactics) ? f.openBlock : f.openTask}
+          </button>
+        )}
+      </div>
+      {mine.map((tp) => (
+        <div key={tp.id} className="phase-note-wrap">
+          <span className="small-text">📝 {f.topicNotes(tp.name)}</span>
+          <TextField multiline rows={3} className="textarea phase-note" ariaLabel={f.topicNotes(tp.name)} placeholder={f.topicNotesPlaceholder} value={tp.notes ?? ''} onSave={(notes) => repo.updateTopic(tp.id, { notes })} />
+          <button className="link small-text phase-note-expand" onClick={() => setBig(tp)}>
+            ⤢ {t.students.phases.expand}
+          </button>
+        </div>
+      ))}
+      {big && <BigNote title={f.topicNotes(big.name)} value={big.notes ?? ''} onSave={(notes) => repo.updateTopic(big.id, { notes })} onClose={() => setBig(null)} />}
+      {open && task && <TaskWindow task={task} tasks={tasks} tactics={tactics} onClose={() => setOpen(false)} />}
+    </div>
   )
 }
 

@@ -187,6 +187,18 @@ export const byPriority = <T extends Pick<Task, 'priority'>>(list: T[]): T[] => 
 /** The tasks placed inside a block (what you will do in that session), high priority first. */
 export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriority(tasks.filter((t) => t.block_id === blockId))
 
+/**
+ * The subjects a task or block is for, so a block says what to study without
+ * opening it: its own subject; if it has none, the subjects of the tasks
+ * inside it (each once, in their order).
+ */
+export function subjectIdsOf(task: Pick<Task, 'subject_id'>, inside: Pick<Task, 'subject_id'>[] = []): string[] {
+  if (task.subject_id) return [task.subject_id]
+  const ids: string[] = []
+  for (const x of inside) if (x.subject_id && !ids.includes(x.subject_id)) ids.push(x.subject_id)
+  return ids
+}
+
 /** A task written inside a session: its title and, if chosen, its own subject and topic/exam. */
 export interface InsideItem {
   title: string

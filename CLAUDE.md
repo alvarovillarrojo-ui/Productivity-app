@@ -158,7 +158,12 @@ font bundled, indigo accent, CSS variables at the top.
   name or delete all at once via `repo.updateEvents`/`deleteEvents`),
   pomodoro sound (`focusSound`: tone, volume, repeats; components/sound.ts)
   and lengths, calendar hours (`calendarHours`), day window, language.
-- **Focus:** the next pomodoro starts by itself after a break (`autoStart`
+- **Focus:** each task in the picker reads "title · day time · duration ·
+  📚 subject"; "Estás con" links to each subject's page, opens the task/block
+  (TaskWindow) and has the studied topic's notes (saved in `Topic.notes`, with
+  Ampliar). A block's subject = its own, else those of its tasks inside
+  (`subjectIdsOf`), also shown on calendar boxes ("📚 …").
+  The next pomodoro starts by itself after a break (`autoStart`
   in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject
   there, or one of today's calendar events (saved as a free pomodoro with
   `label` = event title), or free focus.
@@ -255,7 +260,9 @@ font bundled, indigo accent, CSS variables at the top.
   - Exam types include **Project** and **Group work**, which can have extra
     dates (`deliverables`); each date is a calendar event `exam:<id>:<dId>`.
   - Tasks, free pomodoros and logs can name a `topic_id` or `exam_id`; the
-    subject page shows hours by topic and exam (`studyBreakdown`).
+    subject page shows hours by topic and exam (`studyBreakdown`). Tapping a
+    line lists its pieces (`studyEntries`) and each can be moved to another
+    topic/exam (`repo.setStudyTarget`).
   - A "Ver horas" selector (this week / this cycle / all, `studyRange`
     setting, default all, `studyRangeFor`) sets which hours the tab shows.
 - **Exam period** (logic/examPlan.ts, components/StudyPhases.tsx), built for
@@ -263,7 +270,7 @@ font bundled, indigo accent, CSS variables at the top.
   - Each subject has editable **phases** (`Subject.phases`, `{id, name,
     weight}`; new subjects get "1ª vuelta / Repaso / Simulacro"; old ones get
     a button or copy another's). Phases without weight share what is left.
-    A phase can have a `description` (what it is). Per topic, "⏱ Fases"
+    A phase can have a `description` (what it is; a 4-line box with "⤢ Ampliar"). Per topic, "⏱ Fases"
     opens `PhaseDetails`: expected hours (`phase_hours`, phase id → h) and
     notes (`phase_notes`) per phase. A phase with hours overrides its share
     of `estimated_hours`; the topic estimate is then the sum and hours left =
@@ -307,7 +314,9 @@ font bundled, indigo accent, CSS variables at the top.
   exam date + days to "ready". It REPLACES "Cómo voy" on the subject page;
   Estudios → "Progreso" tab (`?tab=progress`, key **G**) has every subject
   ordered by exam date (nearest open) with a summary row each. Topics are
-  reordered with ↑ ↓ (`repo.moveTopic`). Escape in a text box keeps what you
+  reordered with ↑ ↓ (`repo.moveTopic`). "Registradas en temas y exámenes" counts
+  only hours on topics and study exams (`mapLoggedHours`): class works (a case,
+  a project) and loose hours are left out (decided with the owner). Escape in a text box keeps what you
   wrote (TextField blurs; inside a window the first Esc only leaves the box).
 - **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
   text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
@@ -344,7 +353,6 @@ font bundled, indigo accent, CSS variables at the top.
   (`deadlineColors` setting, in backups). Used in the calendar (no 🚩 on
   them) and "Lo que se acerca" (coloured edge + kind tag; quizzes have their
   own chip, `savedTypes` adds it to old saved filters).
-- A subject's page is wider (max 1280 px) so the exams table fits.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
 - **Inbox**, shown as "Notas rápidas" / "Quick notes" (`inbox` table): notes jotted down on Home; dealt with in Day →

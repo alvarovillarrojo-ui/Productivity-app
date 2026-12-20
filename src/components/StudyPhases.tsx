@@ -20,7 +20,10 @@ export function PhasesCard({ subject, subjects }: { subject: Subject; subjects: 
   const p = t.students.phases
   const phases = subject.phases ?? []
   const [name, setName] = useState('')
+  // The phase whose description is open in a big window.
+  const [bigDesc, setBigDesc] = useState<StudyPhase | null>(null)
   const set = (list: StudyPhase[]) => repo.setPhases(subject.id, list)
+  const setDesc = (id: string, d: string) => set(phases.map((x) => (x.id === id ? { ...x, description: d.trim() || null } : x)))
   const shares = phaseShares(phases)
   const others = subjects.filter((x) => x.id !== subject.id && (x.phases ?? []).length > 0)
 
@@ -61,16 +64,31 @@ export function PhasesCard({ subject, subjects }: { subject: Subject; subjects: 
                 ✕
               </button>
               </div>
-              <TextField
-                className="phase-desc small-text"
-                ariaLabel={`${p.description} · ${ph.name}`}
-                placeholder={p.description}
-                value={ph.description ?? ''}
-                onSave={(d) => set(phases.map((x) => (x.id === ph.id ? { ...x, description: d.trim() || null } : x)))}
-              />
+              <div className="phase-note-wrap">
+                <TextField
+                  multiline
+                  rows={4}
+                  className="textarea phase-desc phase-note"
+                  ariaLabel={`${p.description} · ${ph.name}`}
+                  placeholder={p.description}
+                  value={ph.description ?? ''}
+                  onSave={(d) => setDesc(ph.id, d)}
+                />
+                <button className="link small-text phase-note-expand" title={p.expandDescHint} onClick={() => setBigDesc(ph)}>
+                  ⤢ {p.expand}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {bigDesc && (
+        <BigNote
+          title={`${p.descriptionTitle} · ${bigDesc.name}`}
+          value={bigDesc.description ?? ''}
+          onSave={(d) => setDesc(bigDesc.id, d)}
+          onClose={() => setBigDesc(null)}
+        />
       )}
       <form
         onSubmit={(e) => {
@@ -207,8 +225,8 @@ export function PhaseDetails({ topic, phases }: { topic: Topic; phases: StudyPha
   )
 }
 
-/** A phase note in a big window: saved when you leave the box or close the window. */
-function BigNote({ title, value, onSave, onClose }: { title: string; value: string; onSave: (v: string) => void; onClose: () => void }) {
+/** A note in a big window: saved when you leave the box or close the window. */
+export function BigNote({ title, value, onSave, onClose }: { title: string; value: string; onSave: (v: string) => void; onClose: () => void }) {
   const [text, setText] = useState(value)
   const save = () => {
     if (text.trim() !== value) onSave(text.trim())
