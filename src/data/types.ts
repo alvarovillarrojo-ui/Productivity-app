@@ -100,6 +100,14 @@ export const TASK_PRIORITIES = ['high', 'medium', 'low'] as const
 export type TaskPriority = (typeof TASK_PRIORITIES)[number]
 
 /** One item on a weekly to-do list. */
+/** One subject of a block: what you study, which topic or exam, and a note. */
+export interface SubjectItem {
+  subject_id: string
+  topic_id?: string | null
+  exam_id?: string | null
+  note?: string
+}
+
 export interface Task {
   id: string
   cycle_id: string
@@ -123,6 +131,12 @@ export interface Task {
    * and Focus with subject_id. Hours still count for subject_id.
    */
   subject_ids?: string[] | null
+  /**
+   * A block's subjects as the owner lists them, each with its topic/exam and
+   * a note for that session. When set, subject_id/topic_id/exam_id = the
+   * first one and subject_ids = the rest (kept in sync by subjectItemsPatch).
+   */
+  subject_items?: SubjectItem[] | null
   /** Within that subject: the topic, or the exam/project, it was for (one of them). */
   topic_id?: string | null
   exam_id?: string | null

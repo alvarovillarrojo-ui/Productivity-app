@@ -965,3 +965,9 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 }
 .map-summary-bar { display: block; height: 0.55rem; background: var(--surface); border-radius: 999px; overflow: hidden; }
 .map-summary-bar span { display: block; height: 100%; border-radius: 999px; }
+
+/* a block's subjects: one line each (subject, topic, note) */
+.block-subjects { gap: 0.4rem; }
+.block-subject-line { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 10px; }
+.block-subject-line .row select { flex: 1 1 10rem; min-width: 0; }
+.block-subject-add { align-self: flex-start; width: auto; }

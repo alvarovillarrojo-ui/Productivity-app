@@ -12,15 +12,16 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
 import { useActiveCycle, useCycleTasks, useGoals, useTactics } from '../data/hooks'
-import { REPEAT_EVERY, TASK_PRIORITIES, type CalendarEvent, type RepeatEvery, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type Task, type TaskPriority } from '../data/types'
+import { REPEAT_EVERY, TASK_PRIORITIES, type CalendarEvent, type RepeatEvery, type Cycle, type EventCategory, type Goal, type ISODate, type Tactic, type SubjectItem, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import Modal from '../components/Modal'
 import { MinutesField } from '../components/NumberField'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import TaskDetail, { PriorityDot } from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { attachableTasks, byPriority, isBlock, ownSubjects, subjectsPatch, tasksInBlock, type InsideItem } from '../logic/taskActions'
-import SubjectSelect, { SubjectsPicker, SubjectTag } from '../components/SubjectSelect'
+import { attachableTasks, byPriority, isBlock, subjectItemsOf, subjectItemsPatch, tasksInBlock, type InsideItem } from '../logic/taskActions'
+import SubjectSelect, { SubjectTag } from '../components/SubjectSelect'
+import BlockSubjects from '../components/BlockSubjects'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
@@ -462,8 +463,8 @@ function CycleTaskDialog({
   const [start, setStart] = useState(time)
   const [hours, setHours] = useState<number | null>(DEFAULT_BLOCK_MINUTES / 60)
   const [subjectId, setSubjectId] = useState<string | null>(null)
-  // A block's other subjects (it can mix them).
-  const [moreSubjects, setMoreSubjects] = useState<string[]>([])
+  // A block's subjects (it can mix them), each with topic and note.
+  const [blockItems, setBlockItems] = useState<SubjectItem[]>([])
   const [target, setTarget] = useState<{ topic_id: string | null; exam_id: string | null }>({ topic_id: null, exam_id: null })
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
@@ -511,10 +512,10 @@ function CycleTaskDialog({
       category_id: area.category_id,
       color: area.color,
       subject_id: subjectId,
-      subject_ids: session && subjectId && moreSubjects.length ? moreSubjects : null,
       topic_id: subjectId ? target.topic_id : null,
       exam_id: subjectId ? target.exam_id : null,
       notes,
+      ...(session ? subjectItemsPatch(blockItems) : {}),
     }
     // A line still typed in the box counts too.
     const titles = line.trim() ? [...newInside, lineItem(line.trim())] : newInside
@@ -590,17 +591,15 @@ function CycleTaskDialog({
       </div>
       <div className="row">
         {session ? (
-          <div className="field">
-            <span>{t.students.subjects}</span>
-            <SubjectsPicker
-              value={subjectId ? [subjectId, ...moreSubjects] : []}
-              onChange={(ids) => {
-                if ((ids[0] ?? null) !== subjectId) setTarget({ topic_id: null, exam_id: null })
-                setSubjectId(ids[0] ?? null)
-                setMoreSubjects(ids.slice(1))
-              }}
-            />
-          </div>
+          <BlockSubjects
+            items={blockItems}
+            onChange={(items) => {
+              setBlockItems(items)
+              const p = subjectItemsPatch(items)
+              setSubjectId(p.subject_id ?? null)
+              setTarget({ topic_id: p.topic_id ?? null, exam_id: p.exam_id ?? null })
+            }}
+          />
         ) : (
           <label className="field">
             <span>{e.subject}</span>
@@ -608,13 +607,13 @@ function CycleTaskDialog({
               value={subjectId}
               onChange={(id) => {
                 setSubjectId(id)
-                setMoreSubjects([])
+                setBlockItems([])
                 setTarget({ topic_id: null, exam_id: null })
               }}
             />
           </label>
         )}
-        {subjectId && (
+        {!session && subjectId && (
           <label className="field">
             <span>{t.students.studyFor}</span>
             <StudyTargetSelect subjectId={subjectId} value={target} onChange={setTarget} />
@@ -1179,6 +1178,12 @@ function TaskDialog({
   return (
     <Modal title={task.title} onClose={onClose}>
       <p className="muted small-text">{tacticLabel(task.tactic_id, goals, tactics, t.common.other)}</p>
+      {isBlock(task, tactics) && (
+        <>
+          <BlockSubjects items={subjectItemsOf(task)} onChange={(items) => repo.updateTask(task.id, subjectItemsPatch(items))} />
+          <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
+        </>
+      )}
       <div className="row">
         {isBlock(task, tactics) ? (
           <span className="row small-text">
@@ -1200,29 +1205,16 @@ function TaskDialog({
           {c.openInTasks}
         </Link>
       </div>
-      {isBlock(task, tactics) && <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />}
-      <AreaColorFields
-        categories={colors.categories}
-        categoryId={task.category_id ?? null}
-        color={task.color ?? null}
-        autoColor={colors.autoColorOf(task)}
-        onChange={(patch) => repo.updateTask(task.id, patch)}
-      />
-      <div className="row">
-        {isBlock(task, tactics) ? (
-          <span className="row small-text">
-            <span className="muted">{t.students.subjects}</span>
-            <SubjectsPicker value={ownSubjects(task)} onChange={(ids) => repo.updateTask(task.id, subjectsPatch(task, ids))} />
-          </span>
-        ) : (
-          <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, subject_ids: null, topic_id: null, exam_id: null })} />
-        )}
-        <StudyTargetSelect
-          subjectId={task.subject_id ?? null}
-          value={{ topic_id: task.topic_id ?? null, exam_id: task.exam_id ?? null }}
-          onChange={(target) => repo.updateTask(task.id, target)}
-        />
-      </div>
+      {!isBlock(task, tactics) && (
+        <div className="row">
+          <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, subject_ids: null, subject_items: null, topic_id: null, exam_id: null })} />
+          <StudyTargetSelect
+            subjectId={task.subject_id ?? null}
+            value={{ topic_id: task.topic_id ?? null, exam_id: task.exam_id ?? null }}
+            onChange={(target) => repo.updateTask(task.id, target)}
+          />
+        </div>
+      )}
       <div className="row">
         <label className="field">
           <span>{c.date}</span>
@@ -1278,6 +1270,14 @@ function TaskDialog({
           </button>
         </div>
       </div>
+      <AreaColorFields
+        fewer
+        categories={colors.categories}
+        categoryId={task.category_id ?? null}
+        color={task.color ?? null}
+        autoColor={colors.autoColorOf(task)}
+        onChange={(patch) => repo.updateTask(task.id, patch)}
+      />
     </Modal>
   )
 }

@@ -7,8 +7,8 @@ import { Link } from 'react-router-dom'
 import type { Tactic, Task } from '../data/types'
 import * as repo from '../data/repo'
 import { useI18n } from '../i18n'
-import { isBlock, ownSubjects, subjectsPatch } from '../logic/taskActions'
-import { SubjectsPicker } from './SubjectSelect'
+import { isBlock, subjectItemsOf, subjectItemsPatch } from '../logic/taskActions'
+import BlockSubjects from './BlockSubjects'
 import BlockTasks from './BlockTasks'
 import Modal from './Modal'
 import TaskDetail from './TaskDetail'
@@ -26,12 +26,9 @@ export default function TaskWindow({ task, tasks, tactics, onClose }: { task: Ta
         <strong>{task.title}</strong>
         {when && <span className="muted"> · {when}</span>}
       </p>
-      <div className="row small-text">
-        <span className="muted">{t.students.subjects}</span>
-        <SubjectsPicker value={ownSubjects(task)} onChange={(ids) => repo.updateTask(task.id, subjectsPatch(task, ids))} />
-      </div>
-      <TaskNotes task={task} />
+      <BlockSubjects items={subjectItemsOf(task)} onChange={(items) => repo.updateTask(task.id, subjectItemsPatch(items))} />
       <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
+      <TaskNotes task={task} />
       <div className="row spread">
         <button className="btn primary" onClick={onClose}>
           {t.blocks.done}

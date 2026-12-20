@@ -7,12 +7,13 @@ import { useGoals, useTactics, useWeekTasks } from '../data/hooks'
 import { useLive } from '../data/useLive'
 import { TASK_PRIORITIES, type Cycle, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
-import { blocksForTask, isBlock, ownSubjects, subjectsPatch } from '../logic/taskActions'
+import { blocksForTask, isBlock, subjectItemsOf, subjectItemsPatch } from '../logic/taskActions'
 import { weekEnd, weekStart } from '../logic/weeks'
 import Modal from './Modal'
 import { MinutesField } from './NumberField'
 import TacticSelect from './TacticSelect'
-import SubjectSelect, { SubjectsPicker } from './SubjectSelect'
+import SubjectSelect from './SubjectSelect'
+import BlockSubjects from './BlockSubjects'
 import StudyTargetSelect from './StudyTargetSelect'
 import { DateInput, TimeInput } from './DateTimeInput'
 import AreaColorFields, { useTaskColors } from './AreaColorFields'
@@ -156,17 +157,14 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
 
         <div className="row">
           {block ? (
-            <div className="field">
-              <span>{t.students.subjects}</span>
-              <SubjectsPicker value={ownSubjects(form)} onChange={(ids) => set(subjectsPatch(form, ids))} />
-            </div>
+            <BlockSubjects items={subjectItemsOf(form)} onChange={(items) => set(subjectItemsPatch(items))} />
           ) : (
             <label className="field">
               <span>{e.subject}</span>
-              <SubjectSelect value={form.subject_id ?? null} onChange={(id) => set({ subject_id: id, subject_ids: null, topic_id: null, exam_id: null })} />
+              <SubjectSelect value={form.subject_id ?? null} onChange={(id) => set({ subject_id: id, subject_ids: null, subject_items: null, topic_id: null, exam_id: null })} />
             </label>
           )}
-          {form.subject_id && (
+          {!block && form.subject_id && (
             <label className="field">
               <span>{t.students.studyFor}</span>
               <StudyTargetSelect subjectId={form.subject_id} value={{ topic_id: form.topic_id ?? null, exam_id: form.exam_id ?? null }} onChange={(target) => set(target)} />

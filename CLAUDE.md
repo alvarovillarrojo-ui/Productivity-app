@@ -163,8 +163,9 @@ font bundled, indigo accent, CSS variables at the top.
   (TaskWindow) and has the studied topic's notes (saved in `Topic.notes`, with
   Ampliar). A block's subject = its own, else those of its tasks inside
   (`subjectIdsOf`: its own subjects + those of its tasks inside), also shown on calendar boxes. A block can have
-  several subjects (`subject_ids` = the ones after `subject_id`; `SubjectsPicker`, `ownSubjects`, `subjectsPatch`)
-  in the create window, the block windows and the task panel; hours still count for `subject_id` (no emoji: the owner asked for none on new labels).
+  several subjects, each with topic/exam and a note (`subject_items`, components/BlockSubjects.tsx: FIRST in the block
+  windows, then the tasks inside, area + colours at the bottom with 3 fewer swatches = 2 lines, `fewer`);
+  `subjectItemsPatch` keeps `subject_id`/topic (= the first, which gets the hours) and `subject_ids` in sync (no emoji: the owner asked for none on new labels).
   The next pomodoro starts by itself after a break (`autoStart`
   in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject
   there, or one of today's calendar events (saved as a free pomodoro with

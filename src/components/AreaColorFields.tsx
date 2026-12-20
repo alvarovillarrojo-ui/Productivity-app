@@ -36,7 +36,10 @@ export default function AreaColorFields({
   color,
   autoColor,
   onChange,
+  fewer,
 }: {
+  /** Fewer colour swatches (two lines), for the block window. */
+  fewer?: boolean
   categories: EventCategory[]
   categoryId: string | null
   color: string | null
@@ -74,7 +77,7 @@ export default function AreaColorFields({
       )}
       <div className="field">
         <span>{c.color}</span>
-        <ColorPicker value={color} auto={autoColor} label={c.color} autoLabel={c.taskAutoColor} onChange={(x) => onChange({ color: x })} />
+        <ColorPicker fewer={fewer} value={color} auto={autoColor} label={c.color} autoLabel={c.taskAutoColor} onChange={(x) => onChange({ color: x })} />
         <span className="muted small-text">{c.taskColorHint}</span>
       </div>
     </>

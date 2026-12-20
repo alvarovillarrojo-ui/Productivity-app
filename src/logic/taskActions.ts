@@ -1,7 +1,7 @@
 // Task actions. These functions only CALCULATE which tasks to create; the
 // caller saves them with repo.createTasks() (or inside repo.ts).
 import type { NewTask } from '../data/repo'
-import type { Cycle, ISODate, Routine, Tactic, Task } from '../data/types'
+import type { Cycle, ISODate, Routine, Tactic, Task, SubjectItem } from '../data/types'
 import { addDays, cyclePosition, daysBetween, mondayOf } from './weeks'
 
 /** A tactic's schedule, or null when it has none (no days chosen). */
@@ -220,6 +220,27 @@ export function ownSubjects(task: Pick<Task, 'subject_id' | 'subject_ids'>): str
   return ids
 }
 
+/** A block's subjects with topic and note (older blocks: built from subject_id + subject_ids). */
+export function subjectItemsOf(task: Pick<Task, 'subject_id' | 'subject_ids' | 'topic_id' | 'exam_id' | 'subject_items'>): SubjectItem[] {
+  if (task.subject_items) return task.subject_items
+  return ownSubjects(task).map((subject_id, i) =>
+    i === 0 ? { subject_id, topic_id: task.topic_id ?? null, exam_id: task.exam_id ?? null } : { subject_id },
+  )
+}
+
+/** The fields to save for a block's list of subjects (the first one gets the hours). */
+export function subjectItemsPatch(items: SubjectItem[]): Pick<Task, 'subject_items' | 'subject_id' | 'subject_ids' | 'topic_id' | 'exam_id'> {
+  const first = items[0]
+  const rest = items.slice(1).map((x) => x.subject_id).filter((id) => id !== first?.subject_id)
+  return {
+    subject_items: items.length ? items : null,
+    subject_id: first?.subject_id ?? null,
+    subject_ids: rest.length ? [...new Set(rest)] : null,
+    topic_id: first?.topic_id ?? null,
+    exam_id: first?.exam_id ?? null,
+  }
+}
+
 /**
  * The fields to save for a list of subjects: the first is subject_id (its
  * topic/exam is kept only if it stays first), the rest subject_ids.
@@ -227,12 +248,13 @@ export function ownSubjects(task: Pick<Task, 'subject_id' | 'subject_ids'>): str
 export function subjectsPatch(
   task: Pick<Task, 'subject_id' | 'topic_id' | 'exam_id'>,
   ids: string[],
-): Pick<Task, 'subject_id' | 'subject_ids' | 'topic_id' | 'exam_id'> {
+): Pick<Task, 'subject_id' | 'subject_ids' | 'topic_id' | 'exam_id' | 'subject_items'> {
   const first = ids[0] ?? null
   const same = first === (task.subject_id ?? null)
   return {
     subject_id: first,
     subject_ids: ids.length > 1 ? ids.slice(1) : null,
+    subject_items: null,
     topic_id: same ? (task.topic_id ?? null) : null,
     exam_id: same ? (task.exam_id ?? null) : null,
   }
