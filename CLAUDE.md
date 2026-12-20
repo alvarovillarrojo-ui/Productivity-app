@@ -166,6 +166,10 @@ font bundled, indigo accent, CSS variables at the top.
   several subjects, each with topic/exam and a note (`subject_items`, components/BlockSubjects.tsx: FIRST in the block
   windows, then the tasks inside, area + colours at the bottom with 3 fewer swatches = 2 lines, `fewer`);
   Calendar boxes list a block's subjects one per line (dot + name + note), like the tasks inside.
+  A subject can come back in a block (another topic). **Focus with a block of several lines**: "Ahora estoy con"
+  = one chip per line (subject · topic); the pomodoro carries that subject/topic (FocusState.subjectId…, switchable
+  mid-pomodoro via `switchFocusTask` with the same task); sessions saved with `own_subject` count for that subject
+  and are taken off the block's own subject in `studyPieces` (the block keeps all minutes for goal hours).
   **Blocks of several days** (`end_date`, "Hasta" in the block windows): one item per covered day in
   "Todo el día" (`calendarItems`, `lastDayOf`); counts once by `planned_date`; moving it keeps its length.
   `subjectItemsPatch` keeps `subject_id`/topic (= the first, which gets the hours) and `subject_ids` in sync (no emoji: the owner asked for none on new labels).

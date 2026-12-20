@@ -83,12 +83,16 @@ function studyPieces(subjectId: string, tasks: Task[], sessions: FocusSession[],
     date: ISODate | null,
     title: string,
   ): StudyPiece => ({ hours, topic_id: x.topic_id ?? null, exam_id: x.exam_id ?? null, source, id: x.id, date, title })
+  // Pomodoros on a block that name their own subject (a block of several
+  // subjects: the one you were on) count for that subject, not the block's.
+  const ownMinutes = new Map<string, number>()
+  for (const s of sessions) if (s.task_id && s.subject_id && s.own_subject) ownMinutes.set(s.task_id, (ownMinutes.get(s.task_id) ?? 0) + s.minutes)
   return [
     ...tasks
       .filter((t) => t.subject_id === subjectId && (inRange.task?.(t) ?? true))
-      .map((t) => piece(t.actual_hours ?? 0, t, 'task', t.planned_date ?? null, t.title)),
+      .map((t) => piece(Math.max(0, (t.actual_hours ?? 0) - (ownMinutes.get(t.id) ?? 0) / 60), t, 'task', t.planned_date ?? null, t.title)),
     ...sessions
-      .filter((s) => s.task_id === null && s.subject_id === subjectId && (inRange.session?.(s) ?? true))
+      .filter((s) => (s.task_id === null || s.own_subject) && s.subject_id === subjectId && (inRange.session?.(s) ?? true))
       .map((s) => piece(s.minutes / 60, s, 'session', s.date, s.task_title ?? '')),
     ...logs.filter((l) => l.subject_id === subjectId && (inRange.log?.(l) ?? true)).map((l) => piece(l.hours, l, 'log', l.date, l.note)),
   ]

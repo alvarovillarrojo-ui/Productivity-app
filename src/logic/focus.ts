@@ -121,9 +121,10 @@ export function switchTask(
     ...s,
     taskId,
     label: free ? (target.label ?? null) : null,
-    subjectId: free ? (target.subjectId ?? null) : null,
-    topicId: free ? (target.topicId ?? null) : null,
-    examId: free ? (target.examId ?? null) : null,
+    // Also for a task: a block of several subjects says which one you are on.
+    subjectId: target.subjectId ?? null,
+    topicId: target.topicId ?? null,
+    examId: target.examId ?? null,
     finished: null,
   }
   if (s.phase !== 'focus') return { state: next, minutes: 0, startedAt: null }

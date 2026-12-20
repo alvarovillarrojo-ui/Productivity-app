@@ -302,6 +302,11 @@ export interface FocusSession {
   /** …and the topic or exam/project within it. */
   topic_id?: string | null
   exam_id?: string | null
+  /**
+   * On a block of several subjects: subject_id is the one you were on, and
+   * these minutes count for it (not for the block's first subject).
+   */
+  own_subject?: boolean
 }
 
 /** Study time logged by hand (no task, no pomodoro), e.g. 1.5 h on a topic. */

@@ -880,7 +880,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
     date: 'date', must_do: 'textNull', mode: 'modeNull', reflection: 'text', opened_at: 'textNull', closed_at: 'textNull',
   },
   focus_sessions: {
-    id: 'id', task_id: 'textNull', task_title: 'text', date: 'date', started_at: 'text', minutes: 'num', completed: 'bool', manual: 'boolOptional', subject_id: 'textOptional', topic_id: 'textOptional', exam_id: 'textOptional',
+    id: 'id', task_id: 'textNull', task_title: 'text', date: 'date', started_at: 'text', minutes: 'num', completed: 'bool', manual: 'boolOptional', subject_id: 'textOptional', topic_id: 'textOptional', exam_id: 'textOptional', own_subject: 'boolOptional',
   },
   study_logs: { id: 'id', subject_id: 'id', topic_id: 'textNull', exam_id: 'textNull', date: 'date', hours: 'num', note: 'text', created_at: 'text' },
   categories: { id: 'id', name: 'text', color: 'color', sort_order: 'num', fixed: 'textOptional' },

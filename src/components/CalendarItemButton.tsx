@@ -58,13 +58,17 @@ export default function CalendarItemButton({
   // Listed one per line (like the tasks inside): its own subjects with their
   // note, then any other subject of the tasks inside.
   const own = item.task ? subjectItemsOf(item.task) : []
+  const lineOf = (id: string, note?: string) => {
+    const index = subjects.findIndex((x) => x.id === id)
+    return index < 0 ? [] : [{ id, name: subjects[index].name, color: subjectColorOf(subjects[index], index), note: note?.trim() }]
+  }
+  // Each line of the block (a subject can come back with another topic), then
+  // the other subjects of the tasks inside.
   const subjectLines = item.task
-    ? subjectIdsOf(item.task, inside).flatMap((id) => {
-        const index = subjects.findIndex((x) => x.id === id)
-        if (index < 0) return []
-        const note = own.find((x) => x.subject_id === id)?.note?.trim()
-        return [{ id, name: subjects[index].name, color: subjectColorOf(subjects[index], index), note }]
-      })
+    ? [
+        ...own.flatMap((x) => lineOf(x.subject_id, x.note)),
+        ...subjectIdsOf(item.task, inside).filter((id) => !own.some((x) => x.subject_id === id)).flatMap((id) => lineOf(id)),
+      ]
     : []
   // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
   const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
@@ -108,8 +112,8 @@ export default function CalendarItemButton({
       {!compact && !oneLine && time && <span className="cal-item-time">{time}</span>}
       {!compact && !oneLine && subjectLines.length > 0 ? (
         <ul className="cal-sub cal-subjects">
-          {subjectLines.map((x) => (
-            <li key={x.id}>
+          {subjectLines.map((x, i) => (
+            <li key={i}>
               <span className="cal-subject-dot" style={{ background: x.color }} aria-hidden />
               <span className="cal-sub-title">
                 <strong>{x.name}</strong>

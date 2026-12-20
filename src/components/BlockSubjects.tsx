@@ -26,7 +26,8 @@ export default function BlockSubjects({ items, onChange: save }: { items: Subjec
   if (subjects.length === 0 && items.length === 0) return null
   const change = (i: number, patch: Partial<SubjectItem>) => update((list) => list.map((x, j) => (j === i ? { ...x, ...patch } : x)))
   const remove = (i: number) => update((list) => list.filter((_, j) => j !== i))
-  const left = subjects.filter((x) => !items.some((it) => it.subject_id === x.id))
+  // A subject can come back (e.g. Finanzas topic 1 and Finanzas topic 2).
+  const left = subjects
   return (
     <div className="field block-subjects">
       <span>{s.subjects}</span>

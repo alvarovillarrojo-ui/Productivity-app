@@ -32,6 +32,12 @@ describe('study hours', () => {
   const session = (over: Partial<FocusSession>): FocusSession => ({
     id: Math.random().toString(), task_id: null, task_title: '', date: '2026-11-24', started_at: '', minutes: 25, completed: true, ...over,
   })
+  it('a block of several subjects: counts a pomodoro for the subject you were on, not twice for the block', () => {
+    const block = task({ id: 'b', subject_id: 'cf', actual_hours: 1.5 })
+    const onMacro = session({ task_id: 'b', subject_id: 'macro', minutes: 30, own_subject: true })
+    expect(studyHours('cf', [block], [onMacro])).toBe(1)
+    expect(studyHours('macro', [block], [onMacro])).toBe(0.5)
+  })
   it('adds task hours and free pomodoros of the subject; pomodoros on a task are not counted twice', () => {
     const tasks = [task({ subject_id: 'cf', actual_hours: 2 }), task({ subject_id: 'cf', actual_hours: 1, week_number: 2 }), task({ subject_id: 'macro', actual_hours: 5 })]
     const sessions = [session({ subject_id: 'cf', minutes: 30 }), session({ task_id: 'x', subject_id: 'cf' }), session({ subject_id: 'macro' })]

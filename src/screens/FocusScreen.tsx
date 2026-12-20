@@ -17,7 +17,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals, useTactics, useWeekTasks } from '../data/hooks'
 import { useLive } from '../data/useLive'
-import type { FocusSession, Subject, Tactic, Task, Topic } from '../data/types'
+import type { Exam, FocusSession, Subject, SubjectItem, Tactic, Task, Topic } from '../data/types'
 import { useI18n } from '../i18n'
 import NumberField from '../components/NumberField'
 import Modal from '../components/Modal'
@@ -41,7 +41,7 @@ import {
   type FocusSettings,
 } from '../logic/focus'
 import { formatHours } from '../logic/metrics'
-import { byPriority, isBlock, subjectIdsOf, tasksInBlock } from '../logic/taskActions'
+import { byPriority, isBlock, subjectIdsOf, subjectItemsOf, subjectItemsPatch, tasksInBlock } from '../logic/taskActions'
 import { calendarItems, fromMinutes } from '../logic/calendar'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { reminderIdOfEvent } from '../logic/reminders'
@@ -72,6 +72,8 @@ export default function FocusScreen() {
   const [adding, setAdding] = useState(false)
   const [freeSubject, setFreeSubject] = useState<string | null>(null)
   const [freeTarget, setFreeTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
+  // A block of several subjects: the one you are on (before starting; while running, the timer's).
+  const [blockPick, setBlockPick] = useState<number | null>(null)
 
   // During a round or break the timer decides the task; between rounds the
   // dropdown does (so you can switch task for the next pomodoro).
@@ -102,9 +104,9 @@ export default function FocusScreen() {
     await repo.setFocusState({
       ...startFocus(state, taskId, settings, Date.now()),
       label: taskId ? null : (eventChoice?.title ?? null),
-      subjectId: taskId ? null : freeSubject,
-      topicId: taskId ? null : freeTarget.topic_id,
-      examId: taskId ? null : freeTarget.exam_id,
+      subjectId: taskId ? (currentItem?.subject_id ?? null) : freeSubject,
+      topicId: taskId ? (currentItem?.topic_id ?? null) : freeTarget.topic_id,
+      examId: taskId ? (currentItem?.exam_id ?? null) : freeTarget.exam_id,
     })
   }
   // The task left when switching during a pomodoro (to offer "mark it done").
@@ -145,8 +147,39 @@ export default function FocusScreen() {
   const studySubjectIds = task
     ? subjectIdsOf(task, inside)
     : [pickedEvent ? subjectOfEvent(pickedEvent) : (state?.subjectId ?? freeSubject)].filter((x): x is string => !!x)
-  // The topic(s): of the task (a block: of the tasks inside), or of the free pomodoro.
-  const studyTopicIds = task
+  // A block of several subjects: you say which one you are on; its minutes go there.
+  // Each line of the block (a subject, maybe again with another topic), plus
+  // subjects of the tasks inside that have no line of their own.
+  const ownItems = task ? subjectItemsOf(task) : []
+  const blockItems: SubjectItem[] = task && isBlock(task, tactics)
+    ? [...ownItems, ...studySubjectIds.filter((id) => !ownItems.some((x) => x.subject_id === id)).map((id) => ({ subject_id: id, topic_id: null, exam_id: null }))]
+    : []
+  const choosing = blockItems.length > 1
+  const timerOnTask = !!state && !!task && state.taskId === task.id
+  const sameLine = (x: { subject_id: string; topic_id?: string | null; exam_id?: string | null }, s: { subjectId?: string | null; topicId?: string | null; examId?: string | null }) =>
+    x.subject_id === s.subjectId && (x.topic_id ?? null) === (s.topicId ?? null) && (x.exam_id ?? null) === (s.examId ?? null)
+  const timerLine = timerOnTask && state!.subjectId ? blockItems.findIndex((x) => sameLine(x, state!)) : -1
+  const currentIndex = !choosing ? null : timerOnTask && state!.phase !== 'ready' && timerLine >= 0 ? timerLine : (blockPick ?? (timerLine >= 0 ? timerLine : null))
+  const currentItem = currentIndex !== null ? (blockItems[currentIndex] ?? null) : null
+  const currentSubject = currentItem?.subject_id ?? null
+  const pickLine = async (i: number) => {
+    setBlockPick(i)
+    const item = blockItems[i]
+    if (!task || !item || !timerOnTask || !state || state.phase === 'ready' || sameLine(item, state)) return
+    const target = { subjectId: item.subject_id, topicId: item.topic_id ?? null, examId: item.exam_id ?? null }
+    // Mid-pomodoro the minutes so far stay with the line you were on.
+    if (state.phase === 'focus') await repo.switchFocusTask(Date.now(), task.id, target)
+    else await repo.setFocusState({ ...state, ...target })
+  }
+  const saveSubjectNote = (note: string) => {
+    if (!task || currentIndex === null || !currentItem) return
+    const next = currentIndex < ownItems.length ? ownItems.map((x, i) => (i === currentIndex ? { ...x, note } : x)) : [...ownItems, { ...currentItem, note }]
+    void repo.updateTask(task.id, subjectItemsPatch(next))
+  }
+  // The topic(s): of the subject you are on, else of the task (a block: of the tasks inside), or of the free pomodoro.
+  const studyTopicIds = currentItem
+    ? [currentItem.topic_id ?? null, ...inside.filter((x) => x.subject_id === currentSubject).map((x) => x.topic_id ?? null)].filter((x, i, a): x is string => !!x && a.indexOf(x) === i)
+    : task
     ? task.topic_id
       ? [task.topic_id]
       : [...new Set(inside.map((x) => x.topic_id).filter((x): x is string => !!x))]
@@ -276,7 +309,15 @@ export default function FocusScreen() {
       )}
 
       {(studySubjectIds.length > 0 || task) && (
-        <StudyingNow subjectIds={studySubjectIds} topicIds={studyTopicIds} task={task} tasks={weekTasks} tactics={tactics} subjectName={subjectName} />
+        <StudyingNow
+          subjectIds={studySubjectIds}
+          topicIds={studyTopicIds}
+          task={task}
+          tasks={weekTasks}
+          tactics={tactics}
+          subjectName={subjectName}
+          pick={choosing ? { lines: blockItems, current: currentIndex, onPick: pickLine, note: currentItem?.note ?? '', onNote: saveSubjectNote } : undefined}
+        />
       )}
 
       {studyTopicId && <WeakPointNote topicId={studyTopicId} />}
@@ -461,6 +502,7 @@ function StudyingNow({
   tasks,
   tactics,
   subjectName,
+  pick,
 }: {
   subjectIds: string[]
   topicIds: string[]
@@ -468,11 +510,14 @@ function StudyingNow({
   tasks: Task[]
   tactics: Tactic[]
   subjectName: (id: string) => string | undefined
+  /** A block of several subjects: which one you are on, and its note in the block. */
+  pick?: { lines: SubjectItem[]; current: number | null; onPick: (i: number) => void; note: string; onNote: (note: string) => void }
 }) {
   const { t } = useI18n()
   const f = t.focus
   const [open, setOpen] = useState(false)
   const topics = useLive(() => repo.listTopics(), [], [] as Topic[])
+  const exams = useLive(() => repo.listExams(), [], [] as Exam[])
   const [big, setBig] = useState<Topic | null>(null)
   const mine = topicIds.map((id) => topics.find((x) => x.id === id)).filter((x): x is Topic => !!x)
   return (
@@ -492,6 +537,31 @@ function StudyingNow({
           </button>
         )}
       </div>
+      {pick && (
+        <div className="stack-tight">
+          <div className="row" role="group" aria-label={f.nowWith}>
+            <span className="small-text">{f.nowWith}</span>
+            {pick.lines.map((x, i) => {
+              const topic = x.topic_id ? topics.find((tp) => tp.id === x.topic_id)?.name : undefined
+              const exam = x.exam_id ? exams.find((e) => e.id === x.exam_id)?.title : undefined
+              return (
+                <button key={i} type="button" className={`chip${pick.current === i ? ' on' : ''}`} aria-pressed={pick.current === i} onClick={() => pick.onPick(i)}>
+                  {[subjectName(x.subject_id), topic ?? exam].filter(Boolean).join(' · ')}
+                </button>
+              )
+            })}
+          </div>
+          <span className="muted small-text">{pick.current ? f.nowWithHint : f.pickSubjectHint}</span>
+          {pick.current !== null && pick.lines[pick.current] && (
+            <TextField
+              value={pick.note}
+              placeholder={t.students.subjectNote}
+              ariaLabel={f.blockSubjectNote(subjectName(pick.lines[pick.current].subject_id) ?? '')}
+              onSave={pick.onNote}
+            />
+          )}
+        </div>
+      )}
       {mine.map((tp) => (
         <div key={tp.id} className="phase-note-wrap">
           <span className="small-text">{f.topicNotes(tp.name)}</span>

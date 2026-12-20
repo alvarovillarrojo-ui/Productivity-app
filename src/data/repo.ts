@@ -675,9 +675,11 @@ async function saveFocusInTx(taskId: string | null, minutes: number, startedAt: 
     started_at: startedAt,
     minutes,
     completed,
-    subject_id: task ? null : (study.subjectId ?? null),
-    topic_id: task ? null : (study.topicId ?? null),
-    exam_id: task ? null : (study.examId ?? null),
+    // A free pomodoro's subject, or for a block of several subjects the one you were on.
+    subject_id: study.subjectId ?? null,
+    topic_id: study.subjectId ? (study.topicId ?? null) : null,
+    exam_id: study.subjectId ? (study.examId ?? null) : null,
+    ...(task && study.subjectId ? { own_subject: true } : {}),
     ...(manual ? { manual: true } : {}),
   })
   if (task) {
