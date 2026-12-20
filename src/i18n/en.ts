@@ -8,7 +8,7 @@ import type { DataIssue } from '../logic/exchange'
 import { formatHours } from '../logic/metrics'
 
 export const en = {
-  appName: '12 Week Tracker',
+  appName: 'MyLife',
   language: 'Language',
 
   shortcuts: {

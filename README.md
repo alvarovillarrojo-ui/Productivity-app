@@ -1,4 +1,4 @@
-# 12 Week Tracker
+# MyLife
 
 A personal execution tracker for the **12 Week Year** method. Plan a 12-week
 cycle with a few goals and the tactics that make them happen, then each week

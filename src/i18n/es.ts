@@ -4,7 +4,7 @@ import type { DataIssue } from '../logic/exchange'
 import { formatHours } from '../logic/metrics'
 
 export const es: Dict = {
-  appName: '12 Week Tracker',
+  appName: 'MyLife',
   language: 'Idioma',
 
   shortcuts: {

@@ -1,6 +1,6 @@
 # CLAUDE.md: guide for working on this project
 
-A personal **12 Week Year** execution tracker: a local-first React +
+**MyLife** (formerly "12 Week Tracker"; renamed 2026-12-20): a personal **12 Week Year** execution tracker: a local-first React +
 TypeScript + Vite PWA. Live at https://alvarovillarrojo-ui.github.io/Productivity-app/
 (repo `alvarovillarrojo-ui/Productivity-app`, branch `main`).
 

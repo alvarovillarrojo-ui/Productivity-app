@@ -32,8 +32,8 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'] },
       includeAssets: ['icon.svg'],
       manifest: {
-        name: '12 Week Tracker',
-        short_name: '12 Week',
+        name: 'MyLife',
+        short_name: 'MyLife',
         description: 'Track the execution of your 12-week plan. Your data stays on this device.',
         theme_color: '#1f2937',
         background_color: '#ffffff',
