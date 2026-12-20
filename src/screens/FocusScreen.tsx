@@ -160,7 +160,7 @@ export default function FocusScreen() {
       .map(subjectName)
       .filter(Boolean)
       .join(' · ')
-    return [`${isBlock(x, tactics) ? '🗓 ' : ''}${x.title}`, when, x.planned_hours ? formatHours(x.planned_hours) : '', names ? `📚 ${names}` : '']
+    return [`${isBlock(x, tactics) ? '🗓 ' : ''}${x.title}`, when, x.planned_hours ? formatHours(x.planned_hours) : '', names]
       .filter(Boolean)
       .join(' · ')
   }
@@ -482,7 +482,7 @@ function StudyingNow({
         {subjectIds.map((id) =>
           subjectName(id) ? (
             <Link key={id} className="btn small" to={`/students/${id}`}>
-              📚 {subjectName(id)} →
+              {subjectName(id)} →
             </Link>
           ) : null,
         )}
@@ -494,7 +494,7 @@ function StudyingNow({
       </div>
       {mine.map((tp) => (
         <div key={tp.id} className="phase-note-wrap">
-          <span className="small-text">📝 {f.topicNotes(tp.name)}</span>
+          <span className="small-text">{f.topicNotes(tp.name)}</span>
           <TextField multiline rows={3} className="textarea phase-note" ariaLabel={f.topicNotes(tp.name)} placeholder={f.topicNotesPlaceholder} value={tp.notes ?? ''} onSave={(notes) => repo.updateTopic(tp.id, { notes })} />
           <button className="link small-text phase-note-expand" onClick={() => setBig(tp)}>
             ⤢ {t.students.phases.expand}

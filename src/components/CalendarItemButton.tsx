@@ -53,7 +53,7 @@ export default function CalendarItemButton({
         .map((id) => subjects.find((x) => x.id === id)?.name)
         .filter((n): n is string => !!n)
     : []
-  const subjectLabel = subjectNames.length ? `📚 ${subjectNames.join(' · ')}` : ''
+  const subjectLabel = subjectNames.join(' · ')
   // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
   const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
   // Short items (40 min or less, nothing inside) too: time and title on one line.

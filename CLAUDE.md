@@ -159,10 +159,10 @@ font bundled, indigo accent, CSS variables at the top.
   pomodoro sound (`focusSound`: tone, volume, repeats; components/sound.ts)
   and lengths, calendar hours (`calendarHours`), day window, language.
 - **Focus:** each task in the picker reads "title · day time · duration ·
-  📚 subject"; "Estás con" links to each subject's page, opens the task/block
+  subject"; "Estás con" links to each subject's page, opens the task/block
   (TaskWindow) and has the studied topic's notes (saved in `Topic.notes`, with
   Ampliar). A block's subject = its own, else those of its tasks inside
-  (`subjectIdsOf`), also shown on calendar boxes ("📚 …").
+  (`subjectIdsOf`), also shown on calendar boxes (no emoji: the owner asked for none on new labels).
   The next pomodoro starts by itself after a break (`autoStart`
   in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject
   there, or one of today's calendar events (saved as a free pomodoro with
