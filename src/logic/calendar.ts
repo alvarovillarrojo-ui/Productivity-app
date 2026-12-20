@@ -62,6 +62,12 @@ export function eventDates(event: CalendarEvent, from: ISODate, to: ISODate): IS
   return dates
 }
 
+/** The last day of a task: its end_date for a block of several days, else its day. */
+export function lastDayOf(task: Pick<Task, 'planned_date' | 'end_date'>): ISODate | null {
+  if (!task.planned_date) return null
+  return task.end_date && task.end_date > task.planned_date ? task.end_date : task.planned_date
+}
+
 /** Events and dated tasks between two dates, as calendar items. */
 export function calendarItems(events: CalendarEvent[], tasks: Task[], from: ISODate, to: ISODate): CalendarItem[] {
   const items: CalendarItem[] = []
@@ -74,6 +80,14 @@ export function calendarItems(events: CalendarEvent[], tasks: Task[], from: ISOD
     }
   }
   for (const task of tasks) {
+    // A block of several days: one "all day" item on each day it covers.
+    const last = lastDayOf(task)
+    if (task.planned_date && last && last !== task.planned_date) {
+      for (let d = task.planned_date < from ? from : task.planned_date; d <= last && d <= to; d = addDays(d, 1)) {
+        items.push({ key: `t:${task.id}:${d}`, kind: 'task', date: d, start: null, end: null, task })
+      }
+      continue
+    }
     if (!task.planned_date || task.planned_date < from || task.planned_date > to) continue
     const start = task.start_time ? toMinutes(task.start_time) : null
     const minutes = task.planned_hours ? task.planned_hours * 60 : DEFAULT_BLOCK_MINUTES

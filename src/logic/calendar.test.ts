@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes, resizeTo } from './calendar'
+import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes, resizeTo, lastDayOf } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -153,5 +153,16 @@ describe('stretching an item by its edge', () => {
     expect(resizeTo('bottom', 500, 600, 660)).toEqual({ start: 600, end: 615 })
     expect(resizeTo('top', 700, 600, 660)).toEqual({ start: 645, end: 660 })
     expect(resizeTo('bottom', 24 * 60 + 50, 600, 660).end).toBe(24 * 60)
+  })
+})
+
+describe('blocks of several days', () => {
+  it('shows one all-day item on each day it covers, inside the range', () => {
+    const b = task({ id: 'b', planned_date: '2026-12-14', end_date: '2026-12-16', start_time: '10:00', kind: 'block' })
+    const items = calendarItems([], [b], '2026-12-15', '2026-12-20')
+    expect(items.map((i) => [i.date, i.start])).toEqual([['2026-12-15', null], ['2026-12-16', null]])
+    expect(calendarItems([], [b], '2026-12-17', '2026-12-20')).toEqual([])
+    expect(lastDayOf(b)).toBe('2026-12-16')
+    expect(lastDayOf({ planned_date: '2026-12-14', end_date: '2026-12-14' })).toBe('2026-12-14')
   })
 })

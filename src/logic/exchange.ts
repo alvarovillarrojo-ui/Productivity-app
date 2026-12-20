@@ -833,7 +833,7 @@ function readBackupSettings(raw: unknown): BackupSettings {
   return out as BackupSettings
 }
 
-type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional' | 'numMapOptional' | 'textMapOptional' | 'subjectItemsOptional'
+type FieldKind = 'id' | 'text' | 'textNull' | 'date' | 'dateNull' | 'int' | 'num' | 'numNull' | 'bool' | 'status' | 'cycleStatus' | 'countsOptional' | 'category' | 'weekdays' | 'time' | 'timeNull' | 'timeOptional' | 'weekdaysOptional' | 'numOptional' | 'textOptional' | 'color' | 'colorOptional' | 'modeNull' | 'topicStatus' | 'examKind' | 'eventKindOptional' | 'taskKindOptional' | 'boolOptional' | 'deliverablesOptional' | 'projectStatus' | 'priorityOptional' | 'weekReviewsOptional' | 'repeatEveryOptional' | 'phasesOptional' | 'idListOptional' | 'weakPointsOptional' | 'numMapOptional' | 'textMapOptional' | 'subjectItemsOptional' | 'dateOptional'
 
 const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   cycles: {
@@ -853,7 +853,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
   tasks: {
     id: 'id', cycle_id: 'id', week_number: 'int', title: 'text', tactic_id: 'textNull',
     planned_date: 'dateNull', planned_hours: 'numNull', actual_hours: 'numNull', status: 'status',
-    miss_reason: 'textNull', notes: 'text', start_time: 'timeOptional', subject_id: 'textOptional', subject_ids: 'idListOptional', subject_items: 'subjectItemsOptional', topic_id: 'textOptional', exam_id: 'textOptional', kind: 'taskKindOptional', block_id: 'textOptional', project_id: 'textOptional', priority: 'priorityOptional', category_id: 'textOptional', color: 'colorOptional', moved_to_week: 'numOptional', created_at: 'text', updated_at: 'text',
+    miss_reason: 'textNull', notes: 'text', start_time: 'timeOptional', subject_id: 'textOptional', subject_ids: 'idListOptional', subject_items: 'subjectItemsOptional', end_date: 'dateOptional', topic_id: 'textOptional', exam_id: 'textOptional', kind: 'taskKindOptional', block_id: 'textOptional', project_id: 'textOptional', priority: 'priorityOptional', category_id: 'textOptional', color: 'colorOptional', moved_to_week: 'numOptional', created_at: 'text', updated_at: 'text',
   },
   // Added in v0.2. Backups from v0.1 don't have these lists (= no habits).
   habits: {
@@ -907,6 +907,7 @@ function fieldOk(kind: FieldKind, v: unknown): boolean {
     case 'textNull': return v === null || typeof v === 'string'
     case 'date': return typeof v === 'string' && isValidDate(v)
     case 'dateNull': return v === null || (typeof v === 'string' && isValidDate(v))
+    case 'dateOptional': return v === undefined || v === null || (typeof v === 'string' && isValidDate(v))
     case 'int': return typeof v === 'number' && Number.isInteger(v) && v >= 1
     case 'num': return typeof v === 'number' && Number.isFinite(v)
     case 'numNull': return v === null || (typeof v === 'number' && Number.isFinite(v))

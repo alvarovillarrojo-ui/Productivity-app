@@ -462,6 +462,8 @@ function CycleTaskDialog({
   const [day, setDay] = useState(date)
   const [start, setStart] = useState(time)
   const [hours, setHours] = useState<number | null>(DEFAULT_BLOCK_MINUTES / 60)
+  // A block of several days: its last day ('' = one day).
+  const [endDay, setEndDay] = useState('')
   const [subjectId, setSubjectId] = useState<string | null>(null)
   // A block's subjects (it can mix them), each with topic and note.
   const [blockItems, setBlockItems] = useState<SubjectItem[]>([])
@@ -516,6 +518,7 @@ function CycleTaskDialog({
       exam_id: subjectId ? target.exam_id : null,
       notes,
       ...(session ? subjectItemsPatch(blockItems) : {}),
+      end_date: session && endDay && endDay > day ? endDay : null,
     }
     // A line still typed in the box counts too.
     const titles = line.trim() ? [...newInside, lineItem(line.trim())] : newInside
@@ -589,6 +592,15 @@ function CycleTaskDialog({
           <MinutesField hours={hours} placeholder="60" onChange={setHours} />
         </label>
       </div>
+      {session && (
+        <div className="row">
+          <label className="field">
+            <span>{c.until}</span>
+            <DateInput min={addDays(day, 1)} max={last} value={endDay} onChange={(v) => setEndDay(v ?? '')} />
+          </label>
+          <span className="muted small-text">{c.multiDayHint}</span>
+        </div>
+      )}
       <div className="row">
         {session ? (
           <BlockSubjects
@@ -1157,7 +1169,9 @@ function TaskDialog({
   const [day, setDay] = useState(weekDays.includes(date) ? date : weekDays[0])
   const [start, setStart] = useState(task.start_time ?? time)
   const [hours, setHours] = useState<number | null>(task.planned_hours ?? DEFAULT_BLOCK_MINUTES / 60)
+  const [endDay, setEndDay] = useState(task.end_date ?? '')
   const [error, setError] = useState('')
+  const lastCycleDay = addDays(weekStart(cycle, cycle.length_weeks), 6)
 
   const save = async () => {
     if (!isValidTime(start)) return setError(c.endBeforeStart)
@@ -1165,6 +1179,7 @@ function TaskDialog({
       planned_date: day,
       start_time: start,
       planned_hours: hours,
+      end_date: isBlock(task, tactics) && endDay && endDay > day ? endDay : null,
     })
     onClose()
   }
@@ -1235,6 +1250,15 @@ function TaskDialog({
           <MinutesField hours={hours} placeholder="60" onChange={setHours} />
         </label>
       </div>
+      {isBlock(task, tactics) && (
+        <div className="row">
+          <label className="field">
+            <span>{c.until}</span>
+            <DateInput min={addDays(day, 1)} max={lastCycleDay} value={endDay} onChange={(v) => setEndDay(v ?? '')} />
+          </label>
+          <span className="muted small-text">{c.multiDayHint}</span>
+        </div>
+      )}
       {error && <p className="bad">{error}</p>}
       <div className="row spread">
         <div className="row">

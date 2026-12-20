@@ -8,7 +8,7 @@ import { useLive } from '../data/useLive'
 import { TASK_PRIORITIES, type Cycle, type Task, type TaskPriority } from '../data/types'
 import { useI18n } from '../i18n'
 import { blocksForTask, isBlock, subjectItemsOf, subjectItemsPatch } from '../logic/taskActions'
-import { weekEnd, weekStart } from '../logic/weeks'
+import { addDays, weekEnd, weekStart } from '../logic/weeks'
 import Modal from './Modal'
 import { MinutesField } from './NumberField'
 import TacticSelect from './TacticSelect'
@@ -56,6 +56,10 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
       subject_id: form.subject_id ?? null,
       topic_id: form.subject_id ? (form.topic_id ?? null) : null,
       exam_id: form.subject_id ? (form.exam_id ?? null) : null,
+      subject_ids: form.subject_ids ?? null,
+      subject_items: form.subject_items ?? null,
+      // A block of several days: its last day (only after its first day).
+      end_date: block && form.planned_date && form.end_date && form.end_date > form.planned_date ? form.end_date : null,
       category_id: form.category_id ?? null,
       color: form.color ?? null,
       // A task moved to another week leaves its block (that block stays in the old week).
@@ -112,6 +116,12 @@ export default function TaskDetail({ task, onClose }: { task: Task; onClose: () 
             <span>{e.date}</span>
             <DateInput min={minDate || undefined} max={maxDate || undefined} value={form.planned_date ?? ''} onChange={(v) => set({ planned_date: v || null })} />
           </label>
+          {block && form.planned_date && (
+            <label className="field">
+              <span>{t.calendar.until}</span>
+              <DateInput min={addDays(form.planned_date, 1)} max={cycle ? addDays(weekStart(cycle, cycle.length_weeks), 6) : undefined} value={form.end_date ?? ''} onChange={(v) => set({ end_date: v || null })} />
+            </label>
+          )}
           <label className="field">
             <span>{e.startTime}</span>
             <TimeInput disabled={!form.planned_date} value={form.start_time ?? ''} onChange={(v) => set({ start_time: v || null })} />

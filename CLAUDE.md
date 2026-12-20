@@ -165,6 +165,9 @@ font bundled, indigo accent, CSS variables at the top.
   (`subjectIdsOf`: its own subjects + those of its tasks inside), also shown on calendar boxes. A block can have
   several subjects, each with topic/exam and a note (`subject_items`, components/BlockSubjects.tsx: FIRST in the block
   windows, then the tasks inside, area + colours at the bottom with 3 fewer swatches = 2 lines, `fewer`);
+  Calendar boxes list a block's subjects one per line (dot + name + note), like the tasks inside.
+  **Blocks of several days** (`end_date`, "Hasta" in the block windows): one item per covered day in
+  "Todo el día" (`calendarItems`, `lastDayOf`); counts once by `planned_date`; moving it keeps its length.
   `subjectItemsPatch` keeps `subject_id`/topic (= the first, which gets the hours) and `subject_ids` in sync (no emoji: the owner asked for none on new labels).
   The next pomodoro starts by itself after a break (`autoStart`
   in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject

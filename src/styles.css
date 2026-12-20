@@ -737,6 +737,8 @@ li.block-inside { list-style: none; margin: -0.2rem 0 0.4rem 2.2rem; }
 .cal-sub-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-sub-tick { background: none; border: 0; padding: 0 1px; color: inherit; font: inherit; font-size: 0.85rem; line-height: 1; cursor: pointer; flex: none; }
 .cal-sub .prio-dot { width: 0.45rem; height: 0.45rem; margin-right: 0; box-shadow: 0 0 0 1px #fff; }
+.cal-subjects { margin-top: 1px; font-size: 0.72rem; }
+.cal-subject-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px #fff; margin: 0 2px 0 1px; }
 
 /* Day: blocks to fill with tasks */
 .blocks-fill { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }

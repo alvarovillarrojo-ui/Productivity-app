@@ -4,7 +4,8 @@
 import * as repo from '../data/repo'
 import type { Subject, Task } from '../data/types'
 import { useLive } from '../data/useLive'
-import { subjectIdsOf } from '../logic/taskActions'
+import { subjectIdsOf, subjectItemsOf } from '../logic/taskActions'
+import { subjectColorOf } from './useCalendarEvents'
 import { useI18n } from '../i18n'
 import { fromMinutes, type CalendarItem } from '../logic/calendar'
 import { PriorityDot } from './TaskDetail'
@@ -54,6 +55,17 @@ export default function CalendarItemButton({
         .filter((n): n is string => !!n)
     : []
   const subjectLabel = subjectNames.join(' · ')
+  // Listed one per line (like the tasks inside): its own subjects with their
+  // note, then any other subject of the tasks inside.
+  const own = item.task ? subjectItemsOf(item.task) : []
+  const subjectLines = item.task
+    ? subjectIdsOf(item.task, inside).flatMap((id) => {
+        const index = subjects.findIndex((x) => x.id === id)
+        if (index < 0) return []
+        const note = own.find((x) => x.subject_id === id)?.note?.trim()
+        return [{ id, name: subjects[index].name, color: subjectColorOf(subjects[index], index), note }]
+      })
+    : []
   // A reminder (🔔) is short: its time and text on one line, so it reads even in 30 minutes.
   const reminder = !!item.event && reminderIdOfEvent(item.event.id) !== null
   // Short items (40 min or less, nothing inside) too: time and title on one line.
@@ -64,7 +76,7 @@ export default function CalendarItemButton({
       tabIndex={0}
       className={`cal-item ${item.kind}${item.event?.kind === 'deadline' ? ' deadline' : ''}${status ? ` status-${status}` : ''}${compact ? ' compact' : ''}${reminder ? ' reminder' : ''}${oneLine ? ' one-line' : ''}${draggable ? ' can-drag' : ''}${hint !== undefined ? ' dragging' : ''}`}
       style={{ ...style, background: color, borderColor: color }}
-      title={[`${time} ${title}`.trim(), ...(subjectLabel ? [subjectLabel] : []), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
+      title={[`${time} ${title}`.trim(), ...subjectLines.map((x) => (x.note ? `${x.name} · ${x.note}` : x.name)), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
       onPointerDown={onPointerDown}
       onClick={(e) => {
         e.stopPropagation()
@@ -94,7 +106,19 @@ export default function CalendarItemButton({
         {compact && badge ? <span className="cal-item-badge"> {badge}</span> : null}
       </span>
       {!compact && !oneLine && time && <span className="cal-item-time">{time}</span>}
-      {!compact && !oneLine && subjectLabel ? <span className="cal-item-subject">{subjectLabel}</span> : null}
+      {!compact && !oneLine && subjectLines.length > 0 ? (
+        <ul className="cal-sub cal-subjects">
+          {subjectLines.map((x) => (
+            <li key={x.id}>
+              <span className="cal-subject-dot" style={{ background: x.color }} aria-hidden />
+              <span className="cal-sub-title">
+                <strong>{x.name}</strong>
+                {x.note ? ` · ${x.note}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {lines.length > 0 && (
         <ul className="cal-sub">
           {lines.map((x) => {

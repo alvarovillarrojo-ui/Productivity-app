@@ -137,6 +137,12 @@ export interface Task {
    * first one and subject_ids = the rest (kept in sync by subjectItemsPatch).
    */
   subject_items?: SubjectItem[] | null
+  /**
+   * A block that lasts several days in a row: its last day (after
+   * planned_date, inclusive). It shows on each day in "All day" and still
+   * counts once (by planned_date).
+   */
+  end_date?: ISODate | null
   /** Within that subject: the topic, or the exam/project, it was for (one of them). */
   topic_id?: string | null
   exam_id?: string | null

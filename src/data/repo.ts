@@ -12,7 +12,7 @@ import { passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf,
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
-import { addDays, todayISO, weekStart } from '../logic/weeks'
+import { addDays, daysBetween, todayISO, weekStart } from '../logic/weeks'
 import { DEFAULT_PHASE_NAMES, makePhases, topicStatus, keepPhases, type PhaseState } from '../logic/examPlan'
 import { mergePhases, topicChanges, topicIdsOf } from '../logic/subjectsImport'
 import type {
@@ -357,7 +357,14 @@ export async function updateTask(
 ): Promise<void> {
   const stamp = now()
   await db.transaction('rw', db.tasks, async () => {
-    await db.tasks.update(id, { ...changes, updated_at: stamp })
+    const before = await db.tasks.get(id)
+    // A block of several days that changes its first day keeps its length.
+    const shift: Partial<Task> = {}
+    if (before?.end_date && before.planned_date && changes.planned_date && changes.planned_date !== before.planned_date && changes.end_date === undefined) {
+      shift.end_date = addDays(before.end_date, daysBetween(before.planned_date, changes.planned_date))
+    }
+    if (changes.planned_date === null) shift.end_date = null
+    await db.tasks.update(id, { ...changes, ...shift, updated_at: stamp })
     // A block that changes day (or week) takes the tasks inside it along.
     const move: Partial<Task> = {}
     if (changes.planned_date !== undefined && changes.planned_date !== null) move.planned_date = changes.planned_date

@@ -677,6 +677,7 @@ export const es: Dict = {
     repeatNo: 'No se repite',
     repeatEvery: { week: 'Cada semana', '2weeks': 'Cada 2 semanas', month: 'Cada mes (mismo día)' },
     until: 'Hasta (opcional)',
+    multiDayHint: 'Varios días seguidos: sale en «Todo el día» de cada día y cuenta una sola vez.',
     notes: 'Notas',
     repeatsNote: 'Se repite: los cambios se aplican a todas las veces.',
     confirmDeleteEvent: (title: string) => `¿Borrar el evento «${title}»?`,

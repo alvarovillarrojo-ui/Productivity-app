@@ -680,6 +680,7 @@ export const en = {
     repeatNo: 'Does not repeat',
     repeatEvery: { week: 'Every week', '2weeks': 'Every 2 weeks', month: 'Every month (same day)' },
     until: 'Until (optional)',
+    multiDayHint: 'Several days in a row: it shows in “All day” on each day and counts once.',
     notes: 'Notes',
     repeatsNote: 'Repeats: changes apply to every time.',
     confirmDeleteEvent: (title: string) => `Delete the event “${title}”?`,
