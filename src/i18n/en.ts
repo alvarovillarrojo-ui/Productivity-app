@@ -990,6 +990,9 @@ export const en = {
     needHours: 'Enter the hours (more than 0).',
     subject: 'Subject',
     noSubject: '— no subject —',
+    subjects: 'Subjects',
+    addSubject: '+ Add subject',
+    removeSubject: (name: string) => `Remove ${name}`,
     notFound: 'This subject doesn’t exist any more.',
   },
 

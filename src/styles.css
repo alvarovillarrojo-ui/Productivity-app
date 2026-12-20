@@ -629,6 +629,11 @@ details.card summary { cursor: pointer; font-weight: 600; }
 .topic-row.status-mastered .seg button.on { color: var(--good); }
 .chip.hard.on { background: var(--warn); border-color: var(--warn); color: #fff; }
 .subject-tag { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.35rem; font-size: 0.72rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--surface); color: var(--text); }
+.subjects-picker { gap: 0.35rem; align-items: center; }
+.subjects-picker .subject-tag { margin-left: 0; font-size: 0.8rem; padding: 0.15rem 0.3rem 0.15rem 0.55rem; }
+.subject-x { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 0.2rem; font-size: 0.75rem; line-height: 1; }
+.subject-x:hover { color: var(--danger, #dc2626); }
+.subjects-picker select { width: auto; }
 
 /* deadlines in the calendar: a flag and a red edge, so they don't look like classes */
 .cal-item.deadline { box-shadow: inset 3px 0 0 var(--bad), 0 1px 2px rgba(0, 0, 0, 0.12); background-image: none; }

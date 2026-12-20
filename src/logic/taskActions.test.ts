@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, subjectsPatch, ownSubjects } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -230,7 +230,8 @@ describe('routines every 2 weeks / every month', () => {
 
 describe('subjectIdsOf', () => {
   it('uses its own subject, else the subjects of the tasks inside (once each)', () => {
-    expect(subjectIdsOf({ subject_id: 'fin' }, [{ subject_id: 'eco' }])).toEqual(['fin'])
+    expect(subjectIdsOf({ subject_id: 'fin' }, [{ subject_id: 'eco' }])).toEqual(['fin', 'eco'])
+    expect(subjectIdsOf({ subject_id: 'fin', subject_ids: ['mkt', 'fin'] }, [{ subject_id: 'mkt' }])).toEqual(['fin', 'mkt'])
     expect(subjectIdsOf({ subject_id: null }, [{ subject_id: 'eco' }, { subject_id: null }, { subject_id: 'fin' }, { subject_id: 'eco' }])).toEqual(['eco', 'fin'])
     expect(subjectIdsOf({ subject_id: null })).toEqual([])
   })
@@ -243,5 +244,16 @@ describe('renamedBlockTitle', () => {
     expect(renamedBlockTitle('Gym piernas', 'Gym', 'Gimnasio')).toBeNull()
     expect(renamedBlockTitle('Gym (extra)', 'Gym', 'Gimnasio')).toBeNull()
     expect(renamedBlockTitle('Gym', 'Gym', 'Gym')).toBeNull()
+  })
+})
+
+describe('block subjects', () => {
+  it('reads and saves several subjects, keeping the topic only if the first stays', () => {
+    expect(ownSubjects({ subject_id: 'a', subject_ids: ['b', 'a', 'c'] })).toEqual(['a', 'b', 'c'])
+    expect(ownSubjects({ subject_id: null })).toEqual([])
+    const task = { subject_id: 'a', topic_id: 't1', exam_id: null }
+    expect(subjectsPatch(task, ['a', 'b'])).toEqual({ subject_id: 'a', subject_ids: ['b'], topic_id: 't1', exam_id: null })
+    expect(subjectsPatch(task, ['b'])).toEqual({ subject_id: 'b', subject_ids: null, topic_id: null, exam_id: null })
+    expect(subjectsPatch(task, [])).toEqual({ subject_id: null, subject_ids: null, topic_id: null, exam_id: null })
   })
 })

@@ -204,11 +204,38 @@ export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriori
  * opening it: its own subject; if it has none, the subjects of the tasks
  * inside it (each once, in their order).
  */
-export function subjectIdsOf(task: Pick<Task, 'subject_id'>, inside: Pick<Task, 'subject_id'>[] = []): string[] {
-  if (task.subject_id) return [task.subject_id]
+export function subjectIdsOf(
+  task: Pick<Task, 'subject_id' | 'subject_ids'>,
+  inside: Pick<Task, 'subject_id' | 'subject_ids'>[] = [],
+): string[] {
   const ids: string[] = []
-  for (const x of inside) if (x.subject_id && !ids.includes(x.subject_id)) ids.push(x.subject_id)
+  for (const x of [task, ...inside]) for (const id of ownSubjects(x)) if (!ids.includes(id)) ids.push(id)
   return ids
+}
+
+/** The subjects set on a task or block itself: subject_id first, then subject_ids. */
+export function ownSubjects(task: Pick<Task, 'subject_id' | 'subject_ids'>): string[] {
+  const ids: string[] = []
+  for (const id of [task.subject_id, ...(task.subject_ids ?? [])]) if (id && !ids.includes(id)) ids.push(id)
+  return ids
+}
+
+/**
+ * The fields to save for a list of subjects: the first is subject_id (its
+ * topic/exam is kept only if it stays first), the rest subject_ids.
+ */
+export function subjectsPatch(
+  task: Pick<Task, 'subject_id' | 'topic_id' | 'exam_id'>,
+  ids: string[],
+): Pick<Task, 'subject_id' | 'subject_ids' | 'topic_id' | 'exam_id'> {
+  const first = ids[0] ?? null
+  const same = first === (task.subject_id ?? null)
+  return {
+    subject_id: first,
+    subject_ids: ids.length > 1 ? ids.slice(1) : null,
+    topic_id: same ? (task.topic_id ?? null) : null,
+    exam_id: same ? (task.exam_id ?? null) : null,
+  }
 }
 
 /** A task written inside a session: its title and, if chosen, its own subject and topic/exam. */

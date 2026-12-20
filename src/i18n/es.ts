@@ -986,6 +986,9 @@ export const es: Dict = {
     needHours: 'Pon las horas (más de 0).',
     subject: 'Asignatura',
     noSubject: '— sin asignatura —',
+    subjects: 'Asignaturas',
+    addSubject: '+ Añadir asignatura',
+    removeSubject: (name: string) => `Quitar ${name}`,
     notFound: 'Esta asignatura ya no existe.',
   },
 

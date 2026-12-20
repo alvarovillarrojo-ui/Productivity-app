@@ -5,8 +5,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { Tactic, Task } from '../data/types'
+import * as repo from '../data/repo'
 import { useI18n } from '../i18n'
-import { isBlock } from '../logic/taskActions'
+import { isBlock, ownSubjects, subjectsPatch } from '../logic/taskActions'
+import { SubjectsPicker } from './SubjectSelect'
 import BlockTasks from './BlockTasks'
 import Modal from './Modal'
 import TaskDetail from './TaskDetail'
@@ -24,6 +26,10 @@ export default function TaskWindow({ task, tasks, tactics, onClose }: { task: Ta
         <strong>{task.title}</strong>
         {when && <span className="muted"> · {when}</span>}
       </p>
+      <div className="row small-text">
+        <span className="muted">{t.students.subjects}</span>
+        <SubjectsPicker value={ownSubjects(task)} onChange={(ids) => repo.updateTask(task.id, subjectsPatch(task, ids))} />
+      </div>
       <TaskNotes task={task} />
       <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
       <div className="row spread">

@@ -19,8 +19,8 @@ import { MinutesField } from '../components/NumberField'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import TaskDetail, { PriorityDot } from '../components/TaskDetail'
 import StatusButtons, { StatusBadge } from '../components/StatusButtons'
-import { attachableTasks, byPriority, isBlock, tasksInBlock, type InsideItem } from '../logic/taskActions'
-import SubjectSelect, { SubjectTag } from '../components/SubjectSelect'
+import { attachableTasks, byPriority, isBlock, ownSubjects, subjectsPatch, tasksInBlock, type InsideItem } from '../logic/taskActions'
+import SubjectSelect, { SubjectsPicker, SubjectTag } from '../components/SubjectSelect'
 import StudyTargetSelect from '../components/StudyTargetSelect'
 import CausePicker from '../components/CausePicker'
 import { EVENT_COLOR, eventColorOf, goalColorOf } from '../components/colors'
@@ -462,6 +462,8 @@ function CycleTaskDialog({
   const [start, setStart] = useState(time)
   const [hours, setHours] = useState<number | null>(DEFAULT_BLOCK_MINUTES / 60)
   const [subjectId, setSubjectId] = useState<string | null>(null)
+  // A block's other subjects (it can mix them).
+  const [moreSubjects, setMoreSubjects] = useState<string[]>([])
   const [target, setTarget] = useState<{ topic_id: string | null; exam_id: string | null }>({ topic_id: null, exam_id: null })
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
@@ -509,6 +511,7 @@ function CycleTaskDialog({
       category_id: area.category_id,
       color: area.color,
       subject_id: subjectId,
+      subject_ids: session && subjectId && moreSubjects.length ? moreSubjects : null,
       topic_id: subjectId ? target.topic_id : null,
       exam_id: subjectId ? target.exam_id : null,
       notes,
@@ -586,16 +589,31 @@ function CycleTaskDialog({
         </label>
       </div>
       <div className="row">
-        <label className="field">
-          <span>{e.subject}</span>
-          <SubjectSelect
-            value={subjectId}
-            onChange={(id) => {
-              setSubjectId(id)
-              setTarget({ topic_id: null, exam_id: null })
-            }}
-          />
-        </label>
+        {session ? (
+          <div className="field">
+            <span>{t.students.subjects}</span>
+            <SubjectsPicker
+              value={subjectId ? [subjectId, ...moreSubjects] : []}
+              onChange={(ids) => {
+                if ((ids[0] ?? null) !== subjectId) setTarget({ topic_id: null, exam_id: null })
+                setSubjectId(ids[0] ?? null)
+                setMoreSubjects(ids.slice(1))
+              }}
+            />
+          </div>
+        ) : (
+          <label className="field">
+            <span>{e.subject}</span>
+            <SubjectSelect
+              value={subjectId}
+              onChange={(id) => {
+                setSubjectId(id)
+                setMoreSubjects([])
+                setTarget({ topic_id: null, exam_id: null })
+              }}
+            />
+          </label>
+        )}
         {subjectId && (
           <label className="field">
             <span>{t.students.studyFor}</span>
@@ -1123,6 +1141,7 @@ function TaskDialog({
       planned_hours: task.planned_hours,
       notes: task.notes,
       subject_id: task.subject_id ?? null,
+      subject_ids: task.subject_ids ?? null,
       topic_id: task.topic_id ?? null,
       exam_id: task.exam_id ?? null,
       priority: task.priority ?? null,
@@ -1190,7 +1209,14 @@ function TaskDialog({
         onChange={(patch) => repo.updateTask(task.id, patch)}
       />
       <div className="row">
-        <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, topic_id: null, exam_id: null })} />
+        {isBlock(task, tactics) ? (
+          <span className="row small-text">
+            <span className="muted">{t.students.subjects}</span>
+            <SubjectsPicker value={ownSubjects(task)} onChange={(ids) => repo.updateTask(task.id, subjectsPatch(task, ids))} />
+          </span>
+        ) : (
+          <SubjectSelect value={task.subject_id ?? null} onChange={(id) => repo.updateTask(task.id, { subject_id: id, subject_ids: null, topic_id: null, exam_id: null })} />
+        )}
         <StudyTargetSelect
           subjectId={task.subject_id ?? null}
           value={{ topic_id: task.topic_id ?? null, exam_id: task.exam_id ?? null }}

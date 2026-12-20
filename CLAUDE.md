@@ -162,7 +162,9 @@ font bundled, indigo accent, CSS variables at the top.
   subject"; "Estás con" links to each subject's page, opens the task/block
   (TaskWindow) and has the studied topic's notes (saved in `Topic.notes`, with
   Ampliar). A block's subject = its own, else those of its tasks inside
-  (`subjectIdsOf`), also shown on calendar boxes (no emoji: the owner asked for none on new labels).
+  (`subjectIdsOf`: its own subjects + those of its tasks inside), also shown on calendar boxes. A block can have
+  several subjects (`subject_ids` = the ones after `subject_id`; `SubjectsPicker`, `ownSubjects`, `subjectsPatch`)
+  in the create window, the block windows and the task panel; hours still count for `subject_id` (no emoji: the owner asked for none on new labels).
   The next pomodoro starts by itself after a break (`autoStart`
   in focusSettings, switch in Options). Pick a task (filter: all / study / one goal) and set its subject
   there, or one of today's calendar events (saved as a free pomodoro with

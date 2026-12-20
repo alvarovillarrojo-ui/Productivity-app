@@ -118,6 +118,11 @@ export interface Task {
   miss_reason: string | null
   /** The subject studied in this task (Students tab), if any. */
   subject_id?: string | null
+  /**
+   * A block's OTHER subjects (a session can mix them): shown in calendars
+   * and Focus with subject_id. Hours still count for subject_id.
+   */
+  subject_ids?: string[] | null
   /** Within that subject: the topic, or the exam/project, it was for (one of them). */
   topic_id?: string | null
   exam_id?: string | null

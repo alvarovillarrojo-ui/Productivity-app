@@ -44,3 +44,40 @@ export function SubjectTag({ id }: { id: string }) {
     </span>
   )
 }
+
+/** Several subjects (a block can mix them): chips with ✕ and a list to add one more. */
+export function SubjectsPicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
+  const { t } = useI18n()
+  const all = useSubjects()
+  const subjects = all.filter((s) => !s.archived || value.includes(s.id))
+  if (subjects.length === 0) return null
+  const left = subjects.filter((s) => !value.includes(s.id))
+  return (
+    <div className="row subjects-picker">
+      {value.map((id) => {
+        const index = all.findIndex((s) => s.id === id)
+        const s = all[index]
+        if (!s) return null
+        return (
+          <span key={id} className="subject-tag">
+            <span className="dot-color" style={{ background: subjectColorOf(s, index), margin: 0 }} />
+            {s.name}
+            <button type="button" className="subject-x" aria-label={t.students.removeSubject(s.name)} title={t.students.removeSubject(s.name)} onClick={() => onChange(value.filter((x) => x !== id))}>
+              ✕
+            </button>
+          </span>
+        )
+      })}
+      {left.length > 0 && (
+        <select aria-label={t.students.addSubject} value="" onChange={(e) => e.target.value && onChange([...value, e.target.value])}>
+          <option value="">{t.students.addSubject}</option>
+          {left.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  )
+}
