@@ -6,6 +6,7 @@
 import { reviewOf } from '../logic/weekPlan'
 import { AREA_DEFAULT_COLORS, missingFixedAreas } from '../logic/areas'
 import { sortProjects, stepWeek } from '../logic/projects'
+import { distinctSubjectColors } from '../logic/study'
 import { db } from './db'
 import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
 import { passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
@@ -699,6 +700,26 @@ export async function addManualFocus(taskId: string | null, starts: string[], mi
   })
 }
 
+/**
+ * Changes a pomodoro already saved (task, subject/topic, start, minutes): its
+ * old minutes come off its old task, the new ones go to the new task. It stays
+ * full/stopped early and "by hand" as it was.
+ */
+export async function updateFocusSession(id: string, taskId: string | null, startedAt: string, minutes: number, study: FocusFor = {}): Promise<void> {
+  if (minutes < 1) return
+  await db.transaction('rw', db.focus_sessions, db.tasks, async () => {
+    const old = await db.focus_sessions.get(id)
+    if (!old) return
+    const oldTask = old.task_id ? await db.tasks.get(old.task_id) : undefined
+    if (oldTask && oldTask.actual_hours !== null) {
+      const hours = Math.round(Math.max(0, oldTask.actual_hours - old.minutes / 60) * 100) / 100
+      await db.tasks.update(oldTask.id, { actual_hours: hours > 0 ? hours : null, updated_at: now() })
+    }
+    await db.focus_sessions.delete(id)
+    await saveFocusInTx(taskId, minutes, startedAt, old.completed, { label: taskId ? null : old.task_title || null, ...study }, !!old.manual)
+  })
+}
+
 /** Deletes a pomodoro by mistake; its minutes come off its task's actual hours. */
 export async function deleteFocusSession(id: string): Promise<void> {
   await db.transaction('rw', db.focus_sessions, db.tasks, async () => {
@@ -802,11 +823,26 @@ export async function listSubjects(): Promise<Subject[]> {
   return (await db.subjects.toArray()).sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at))
 }
 
+/**
+ * Every subject gets its own colour: those without one get a free colour; with
+ * `fixRepeats`, the later of two subjects with the same colour gets a new one.
+ */
+export async function fillSubjectColors(fixRepeats: boolean): Promise<number> {
+  const patch = distinctSubjectColors(await listSubjects(), fixRepeats)
+  const ids = Object.keys(patch)
+  await db.transaction('rw', db.subjects, async () => {
+    for (const id of ids) await db.subjects.update(id, { color: patch[id], updated_at: now() })
+  })
+  return ids.length
+}
+
 export async function createSubject(name: string): Promise<Subject> {
+  const id = newId()
+  const color = distinctSubjectColors([...(await listSubjects()), { id, color: null }], false)[id] ?? null
   const subject: Subject = {
-    id: newId(),
+    id,
     name,
-    color: null,
+    color,
     info: '',
     weekly_hours_target: null,
     archived: false,

@@ -198,7 +198,7 @@ export function ReminderDialog({ reminder, onClose }: { reminder: Reminder; onCl
           <button className="btn" type="button" onClick={() => repo.setReminderDone(reminder.id, !done).then(onClose)}>
             {done ? m.undo : `☑ ${m.done}`}
           </button>
-          <button className="link danger" type="button" style={{ marginLeft: 'auto' }} onClick={remove}>
+          <button className="link danger" type="button" data-shortcut="delete" style={{ marginLeft: 'auto' }} onClick={remove}>
             {t.common.delete}
           </button>
         </div>

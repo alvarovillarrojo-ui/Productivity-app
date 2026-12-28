@@ -314,6 +314,10 @@ function TacticRow({ tactic }: { tactic: Tactic }) {
         <input type="checkbox" checked={!!tactic.show_on_home} onChange={(e) => save({ show_on_home: e.target.checked })} />
         {t.goalsScreen.showOnHome}
       </label>
+      <label className="row small-text muted show-home" title={t.goalsScreen.countsHint}>
+        <input type="checkbox" checked={!tactic.not_counted} onChange={(e) => save({ not_counted: !e.target.checked })} />
+        {t.goalsScreen.counts}
+      </label>
     </div>
     <TacticSchedule tactic={tactic} />
     </>

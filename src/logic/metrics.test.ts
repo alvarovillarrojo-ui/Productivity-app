@@ -5,6 +5,7 @@ import {
   cycleExecution,
   cycleTotals,
   execution,
+  notCountedTactics,
   executionPoints,
   missCauses,
   topCause,
@@ -219,5 +220,16 @@ describe('fail causes', () => {
     expect(counts).toEqual({ planning: 1, unforeseen: 0, energy: 2, meaning: 0, none: 1 })
     expect(topCause(counts)).toBe('energy')
     expect(topCause(missCauses([missed(null)]))).toBeNull()
+  })
+})
+
+describe('tactics that do not count in execution', () => {
+  it('leaves their tasks out of the %, but keeps their hours', () => {
+    const a = task('done', { tactic: 't1', actual: 1 })
+    const b = task('missed', { tactic: 'gym', actual: 1 })
+    const e = execution([a, b], WEEK1_END, '2026-11-12', notCountedTactics([{ id: 'gym', not_counted: true }, { id: 't1' }]))
+    expect(e.counted).toBe(1)
+    expect(e.pct).toBe(1)
+    expect(sumActualHours([a, b])).toBe(2)
   })
 })

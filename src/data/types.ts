@@ -92,6 +92,8 @@ export interface Tactic {
   minimum_version?: string | null
   /** Show this tactic's open blocks on Home → "Still open this week" (e.g. runs). */
   show_on_home?: boolean
+  /** Its blocks are only in the calendar: not marked in Closing, not in execution % (they still add hours). */
+  not_counted?: boolean
   /** Display order (0, 1, 2…). */
   sort_order: number
 }
@@ -548,6 +550,8 @@ export interface SettingValues {
   lastBackupAt: string
   /** The folder chosen for backups (File System Access API handle). */
   backupDirHandle: FileSystemDirectoryHandle
+  /** On this device: save a backup into that folder by itself once a day. */
+  autoBackup: boolean
   /** Result of the last persistent-storage request. */
   storagePersisted: PersistStatus
   /** Unfinished setup wizard, so closing the browser doesn't lose it. */

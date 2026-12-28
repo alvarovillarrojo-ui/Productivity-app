@@ -10,7 +10,7 @@
 //     gives the hours per topic and per exam (studyBreakdown).
 //   - EXAMS also appear in the calendar and the deadlines radar, as events.
 import type { CalendarEvent, Cycle, Deliverable, Exam, FocusSession, ISODate, StudyLog, Subject, Task, Topic } from '../data/types'
-import { addDays, cycleEnd, daysBetween, defaultWeek, mondayOf } from './weeks'
+import { addDays, cycleEnd, daysBetween, defaultWeek, mondayOf, weekStart } from './weeks'
 import { fromMinutes, toMinutes } from './calendar'
 
 /** How long an exam or deliverable lasts when none is set: 1 h. */
@@ -336,4 +336,87 @@ export function upcomingClassWorks(exams: Exam[], subjects: Subject[], today: IS
       return withinDays === null || daysLeft <= withinDays ? [{ exam, subject, dates, daysLeft }] : []
     })
     .sort((a, b) => a.daysLeft - b.daysLeft || (a.dates[0].start_time ?? '').localeCompare(b.dates[0].start_time ?? ''))
+}
+
+// ---------- one colour per subject ----------
+
+/** Colours given to subjects automatically: the picker's colours without the greys and black. */
+export const SUBJECT_PALETTE = [
+  '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948',
+  '#0891b2', '#93c5fd', '#1e3a8a', '#06b6d4', '#14b8a6', '#86efac', '#65a30d', '#facc15',
+  '#f59e0b', '#fdba74', '#c2410c', '#fca5a5', '#991b1b', '#f472b6', '#be185d', '#c4b5fd',
+  '#7c3aed', '#a16207', '#78350f',
+]
+
+/**
+ * Colours to give so that every subject has its own: subjects without a colour
+ * (and, with `fixRepeats`, the later of two with the same colour) get the first
+ * palette colour nobody uses yet (once all are used, they start again).
+ * Subjects in their order; returns id → new colour, only for those that change.
+ */
+export function distinctSubjectColors(
+  subjects: { id: string; color: string | null }[],
+  fixRepeats: boolean,
+  palette: string[] = SUBJECT_PALETTE,
+): Record<string, string> {
+  const used = new Set<string>()
+  const keep = new Set<string>()
+  for (const s of subjects) {
+    const c = s.color?.toLowerCase()
+    if (!c) continue
+    if (used.has(c) && fixRepeats) continue
+    used.add(c)
+    keep.add(s.id)
+  }
+  const out: Record<string, string> = {}
+  let round = 0
+  for (const s of subjects) {
+    if (keep.has(s.id) || (s.color && !fixRepeats)) continue
+    let next = palette.find((c) => !used.has(c.toLowerCase()))
+    if (!next) {
+      next = palette[round % palette.length]
+      round++
+    }
+    used.add(next.toLowerCase())
+    out[s.id] = next
+  }
+  return out
+}
+
+// ---------- hours per subject in a week (plan and done) ----------
+
+/** Study time of week `week` of the cycle: its tasks, and pomodoros/logs Monday–Sunday. */
+export function weekRange(cycle: Pick<Cycle, 'id' | 'start_date' | 'length_weeks'>, week: number): StudyRange {
+  const monday = weekStart(cycle, week)
+  const sunday = addDays(monday, 6)
+  const inDates = (d: ISODate) => d >= monday && d <= sunday
+  return {
+    task: (t) => (t.planned_date ? inDates(t.planned_date) : t.cycle_id === cycle.id && t.week_number === week),
+    session: (s) => inDates(s.date),
+    log: (l) => inDates(l.date),
+  }
+}
+
+/** A task's subject lines (repeats kept): its own subject items, or its subject(s). */
+const subjectLinesOf = (t: Task): string[] =>
+  t.subject_items?.length ? t.subject_items.map((x) => x.subject_id) : [t.subject_id ?? null, ...(t.subject_ids ?? [])].filter((x): x is string => !!x)
+
+/**
+ * Hours PLANNED for each subject in a list of tasks (one week): each task's or
+ * block's planned hours, shared equally between its subject lines (a block
+ * with no subject of its own: between the subjects of the tasks inside). A task
+ * inside a block of the list doesn't count again (its block does).
+ */
+export function plannedSubjectHours(weekTasks: Task[]): Record<string, number> {
+  const ids = new Set(weekTasks.map((t) => t.id))
+  const out: Record<string, number> = {}
+  for (const t of weekTasks) {
+    if (t.block_id && ids.has(t.block_id)) continue
+    const h = t.planned_hours ?? 0
+    if (h <= 0) continue
+    let lines = subjectLinesOf(t)
+    if (!lines.length && t.kind === 'block') lines = [...new Set(weekTasks.filter((x) => x.block_id === t.id).flatMap(subjectLinesOf))]
+    for (const s of lines) out[s] = round2((out[s] ?? 0) + h / lines.length)
+  }
+  return out
 }

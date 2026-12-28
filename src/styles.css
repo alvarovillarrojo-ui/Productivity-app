@@ -973,3 +973,10 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .block-subject-line { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.45rem 0.55rem; border: 1px solid var(--border); border-radius: 10px; }
 .block-subject-line .row select { flex: 1 1 10rem; min-width: 0; }
 .block-subject-add { align-self: flex-start; width: auto; }
+
+.subject-week-hours th.num, .subject-week-hours td.num { width: auto; text-align: right; padding-right: 1rem; white-space: nowrap; }
+.subject-week-hours tfoot th { text-align: left; border-top: 1px solid var(--border, #e5e7eb); padding-top: 0.3rem; }
+.subject-week-hours tfoot th.num { text-align: right; }
+
+.auto-backup-note { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; max-width: 26rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; background: var(--card, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 0.75rem; padding: 0.6rem 0.8rem; box-shadow: 0 6px 20px rgba(0,0,0,0.12); font-size: 0.85rem; }
+@media (max-width: 767px) { .auto-backup-note { bottom: 4.5rem; left: 0.75rem; right: 0.75rem; } }

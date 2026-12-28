@@ -34,6 +34,23 @@ export async function ensurePermission(handle: FileSystemDirectoryHandle): Promi
   return (await h.requestPermission({ mode: 'readwrite' })) === 'granted'
 }
 
+/** Has the folder still got permission (without asking)? */
+export async function hasPermission(handle: FileSystemDirectoryHandle): Promise<boolean> {
+  const h = handle as FolderHandle
+  if (!h.queryPermission) return true
+  return (await h.queryPermission({ mode: 'readwrite' })) === 'granted'
+}
+
+/** Keeps only the newest `keep` files whose name starts with `prefix` (names sort by date). */
+export async function pruneFolder(folder: FileSystemDirectoryHandle, prefix: string, keep: number): Promise<void> {
+  const names: string[] = []
+  const entries = (folder as unknown as { keys: () => AsyncIterable<string> }).keys
+  if (typeof entries !== 'function') return
+  for await (const name of entries.call(folder)) if (name.startsWith(prefix) && name.endsWith('.json')) names.push(name)
+  names.sort()
+  for (const name of names.slice(0, Math.max(0, names.length - keep))) await folder.removeEntry(name)
+}
+
 export async function writeToFolder(folder: FileSystemDirectoryHandle, name: string, text: string): Promise<void> {
   const file = await folder.getFileHandle(name, { create: true })
   const writable = await file.createWritable()

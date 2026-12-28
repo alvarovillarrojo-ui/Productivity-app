@@ -14,6 +14,7 @@ import { canPickFolder, downloadFile, ensurePermission, isCancel, pickFolder, wr
 import type { AllData, Cycle, EventKind } from '../data/types'
 import { useI18n } from '../i18n'
 import {
+  AUTO_BACKUPS_KEPT,
   backupFileName,
   buildBackup,
   buildWeekReport,
@@ -119,6 +120,7 @@ function BackupSection() {
   const b = t.data.backup
   const last = useLive(async () => (await repo.getSetting('lastBackupAt')) ?? null, [], null)
   const folder = useLive(async () => (await repo.getSetting('backupDirHandle')) ?? null, [], null)
+  const auto = useLive(async () => (await repo.getSetting('autoBackup')) ?? false, [], false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const folderSupported = canPickFolder()
@@ -175,6 +177,24 @@ function BackupSection() {
             </button>
           </div>
           {folder && <p className="muted small-text">📁 {b.folder(folder.name)}</p>}
+          <label className="row small-text">
+            <input
+              type="checkbox"
+              checked={auto}
+              disabled={busy}
+              onChange={async (e) => {
+                const on = e.target.checked
+                if (on && !folder) {
+                  // Choose the folder first (and save today's copy there).
+                  await run('saved')
+                  if (!(await repo.getSetting('backupDirHandle'))) return
+                }
+                await repo.setSetting('autoBackup', on)
+              }}
+            />
+            {b.auto(AUTO_BACKUPS_KEPT)}
+          </label>
+          {auto && <p className="muted small-text">{b.autoHint}</p>}
         </>
       ) : (
         <>

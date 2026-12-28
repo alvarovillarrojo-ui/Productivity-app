@@ -848,7 +848,7 @@ const FIELDS: Record<keyof AllData, Record<string, FieldKind>> = {
     id: 'id', goal_id: 'id', name: 'text', description: 'text', active: 'bool',
     weekly_frequency: 'numNull', sort_order: 'num',
     schedule_days: 'weekdaysOptional', schedule_time: 'timeOptional', schedule_hours: 'numOptional',
-    minimum_version: 'textOptional', show_on_home: 'boolOptional',
+    minimum_version: 'textOptional', show_on_home: 'boolOptional', not_counted: 'boolOptional',
   },
   tasks: {
     id: 'id', cycle_id: 'id', week_number: 'int', title: 'text', tactic_id: 'textNull',
@@ -1068,4 +1068,10 @@ export const weekReportFileName = (week: number, ext: 'json' | 'md') =>
   `week_${String(week).padStart(2, '0')}_report.${ext}`
 
 /** "12wt-backup-2026-11-23.json" (ignored by git). */
-export const backupFileName = (date: ISODate) => `12wt-backup-${date}.json`
+export const BACKUP_PREFIX = '12wt-backup-'
+export const backupFileName = (date: ISODate) => `${BACKUP_PREFIX}${date}.json`
+/** Backups kept in the folder by the daily automatic copy. */
+export const AUTO_BACKUPS_KEPT = 10
+/** Is today's automatic copy still to do? (`lastAt`: ISO time of the last copy; `localDay` turns it into a local date.) */
+export const autoBackupDue = (lastAt: string | null | undefined, today: ISODate, localDay: (iso: string) => ISODate): boolean =>
+  !lastAt || localDay(lastAt) < today

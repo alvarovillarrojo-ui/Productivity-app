@@ -10,6 +10,7 @@
 //   - "Week planned" removes the weekend reminder on Home.
 //   - The REVIEW of the previous week is at the end, folded.
 import { Fragment, useState } from 'react'
+import SubjectWeekHours from '../components/SubjectWeekHours'
 import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useCycleTasks, useGoals, useTactics } from '../data/hooks'
@@ -135,6 +136,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
             onMove={editor.moveItem}
             freeOf={(d) => w.dayFree(formatMinutes(free.get(d) ?? 0))}
           />
+          <SubjectWeekHours cycle={cycle} week={plan} />
 
           {/* ---------- step 1: place the blocks ---------- */}
           <div className="card stack">

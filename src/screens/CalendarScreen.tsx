@@ -32,6 +32,7 @@ import ColorPicker from '../components/ColorPicker'
 import AreaColorFields, { useTaskColors } from '../components/AreaColorFields'
 import BlockTasks, { blockBadge } from '../components/BlockTasks'
 import WeekView from '../components/WeekView'
+import TaskNotes from '../components/TaskNotes'
 import { useReminderOpener } from '../components/Reminders'
 import AreasEditor from '../components/AreasEditor'
 import {
@@ -1114,7 +1115,7 @@ function EventDialog({
 
 // ---------- task dialog (place / move / tick a task) ----------
 
-function TaskDialog({
+export function TaskDialog({
   task,
   cycle,
   goals,
@@ -1153,6 +1154,8 @@ function TaskDialog({
       notes: task.notes,
       subject_id: task.subject_id ?? null,
       subject_ids: task.subject_ids ?? null,
+      subject_items: task.subject_items ?? null,
+      end_date: task.end_date ?? null,
       topic_id: task.topic_id ?? null,
       exam_id: task.exam_id ?? null,
       priority: task.priority ?? null,
@@ -1199,11 +1202,18 @@ function TaskDialog({
           <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
         </>
       )}
+      <TaskNotes task={task} />
       <div className="row">
         {isBlock(task, tactics) ? (
           <span className="row small-text">
-            <StatusBadge status={task.status} />
-            <Link to="/day?view=close">{t.blocks.markInClosing} →</Link>
+            {tactics.find((x) => x.id === task.tactic_id)?.not_counted ? (
+              <span className="muted">{t.blocks.notCounted}</span>
+            ) : (
+              <>
+                <StatusBadge status={task.status} />
+                <Link to="/day?view=close">{t.blocks.markInClosing} →</Link>
+              </>
+            )}
           </span>
         ) : (
           <>

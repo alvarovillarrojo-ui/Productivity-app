@@ -29,7 +29,7 @@ import DeadlinesCard from '../components/DeadlinesCard'
 import { InboxReview } from '../components/Inbox'
 import { RemindersCard } from '../components/Reminders'
 import { checkSet, isPlanned, missedLastTime } from '../logic/habits'
-import { executionPoints, formatHours, formatPct, insideBlock, isDue, sumActualHours, weekExecution } from '../logic/metrics'
+import { executionPoints, formatHours, formatPct, insideBlock, isDue, notCountedTactics, sumActualHours, weekExecution } from '../logic/metrics'
 import { addDays, cycleEnd, cyclePosition, daysBetween, defaultWeek, todayISO, weekEnd } from '../logic/weeks'
 import { TimeInput } from '../components/DateTimeInput'
 import WeekPlanner from './WeekPlanner'
@@ -250,19 +250,22 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const focus = useLive(() => repo.listFocusSessions(today), [today], [] as FocusSession[])
   const label = (id: string | null) => tacticLabel(id, goals, tactics, t.common.other)
 
+  // Blocks of a tactic that doesn't count are only in the calendar: not marked here.
+  const skip = notCountedTactics(tactics)
   const block = (x: Task) => isBlock(x, tactics)
+  const toMark = (x: Task) => block(x) && !(x.tactic_id && skip.has(x.tactic_id))
   const todays = tasks.filter((x) => x.planned_date === today)
   const mustDo = entry?.must_do ? tasks.find((x) => x.id === entry.must_do) : undefined
   const list = mustDo && mustDo.planned_date !== today ? [mustDo, ...todays] : todays
   // Blocks of the plan are marked HERE (and only here).
-  const blocksToday = list.filter(block)
-  const blocksEarlier = weekTasks.filter((x) => block(x) && x.status === 'todo' && x.planned_date !== null && x.planned_date < today)
+  const blocksToday = list.filter(toMark)
+  const blocksEarlier = weekTasks.filter((x) => toMark(x) && x.status === 'todo' && x.planned_date !== null && x.planned_date < today)
   // Blocks without a day (e.g. "Run 3× per week"): marked here too, any day.
   // Blocks of LAST week still unmarked (e.g. Sunday's closing was skipped): marked here too.
-  const blocksLastWeek = tasks.filter((x) => block(x) && x.week_number === week - 1 && x.status === 'todo')
-  const blocksNoDay = weekTasks.filter((x) => block(x) && x.planned_date === null && (x.status === 'todo' || x.updated_at.slice(0, 10) === today))
+  const blocksLastWeek = tasks.filter((x) => toMark(x) && x.week_number === week - 1 && x.status === 'todo')
+  const blocksNoDay = weekTasks.filter((x) => toMark(x) && x.planned_date === null && (x.status === 'todo' || x.updated_at.slice(0, 10) === today))
   // Tasks inside a block are shown (and ticked) under it, not again on their own.
-  const blockIds = new Set(tasks.filter(block).map((x) => x.id))
+  const blockIds = new Set(tasks.filter(toMark).map((x) => x.id))
   const tasksToday = list.filter((x) => !block(x) && !(x.block_id && blockIds.has(x.block_id)))
   // The tasks placed inside a block, shown (and tickable) under it.
   const inBlock = (x: Task, canAdd = false) =>
@@ -276,7 +279,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   const others = weekTasks.filter((x) => !block(x) && x.status === 'todo' && x.planned_date !== today && x.id !== mustDo?.id)
 
   // Day score: today's tasks that belong to a tactic (a task inside a block counts through the block).
-  const scored = list.filter((x) => x.tactic_id !== null && !insideBlock(x))
+  const scored = list.filter((x) => x.tactic_id !== null && !skip.has(x.tactic_id) && !insideBlock(x))
   const points = executionPoints({ done: scored.filter((x) => x.status === 'done').length, partial: scored.filter((x) => x.status === 'partial').length })
   const dayPct = scored.length ? points / scored.length : null
   const actual = sumActualHours(list)

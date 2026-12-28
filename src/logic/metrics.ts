@@ -45,7 +45,12 @@ export function isDue(task: Task, weekLastDay: ISODate, today: ISODate): boolean
  * Execution for a list of tasks that all belong to the same week.
  * Tasks without a tactic are ignored.
  */
-export function execution(tasks: Task[], weekLastDay: ISODate, today: ISODate): Execution {
+/** Tactics whose blocks don't count in execution % (switch "Cuenta en ejecución" off). */
+export function notCountedTactics(tactics: Pick<Tactic, 'id' | 'not_counted'>[]): Set<string> {
+  return new Set(tactics.filter((x) => x.not_counted).map((x) => x.id))
+}
+
+export function execution(tasks: Task[], weekLastDay: ISODate, today: ISODate, skip: Set<string> = new Set()): Execution {
   let done = 0
   let partial = 0
   let missed = 0
@@ -53,6 +58,7 @@ export function execution(tasks: Task[], weekLastDay: ISODate, today: ISODate): 
   let upcoming = 0
   for (const t of tasks) {
     if (t.tactic_id === null) continue
+    if (skip.has(t.tactic_id)) continue // its tactic doesn't count in execution
     if (insideBlock(t)) continue // counted through its block
     if (t.status === 'done') done++
     else if (t.status === 'partial') partial++
@@ -106,14 +112,15 @@ export function weekExecution(
 ): WeekExecution {
   const last = weekEnd(cycle, week)
   const tg = tacticToGoal(tactics)
+  const skip = notCountedTactics(tactics)
   const byGoal = new Map<string, Execution>()
   for (const g of goals) {
     const goalTasks = weekTasks.filter((t) => goalOfTask(t, tg) === g.id)
-    byGoal.set(g.id, execution(goalTasks, last, today))
+    byGoal.set(g.id, execution(goalTasks, last, today, skip))
   }
   // Only tasks linked to a known goal count towards the overall number.
   const linked = weekTasks.filter((t) => goalOfTask(t, tg) !== null)
-  return { week, overall: execution(linked, last, today), byGoal }
+  return { week, overall: execution(linked, last, today, skip), byGoal }
 }
 
 /**

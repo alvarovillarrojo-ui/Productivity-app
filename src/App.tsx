@@ -1,6 +1,7 @@
 // App layout.
 //   Computer: a sidebar on the left (all sections) + the current screen.
 //   Phone: a top bar + a bottom bar with the main sections and "More".
+import AutoBackupHost from './components/AutoBackup'
 import { useEffect, useState } from 'react'
 import * as repo from './data/repo'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
@@ -54,6 +55,9 @@ export default function App() {
   // The fixed colour areas (Uni, Day to day, Travel, Exams, Deadlines) always exist.
   useEffect(() => {
     void repo.ensureFixedAreas(t.calendar.areaNames)
+    // One colour per subject: fill the missing ones; repeated ones are fixed once on this device.
+    const fixed = localStorage.getItem('subjectColorsFixed') === '1'
+    void repo.fillSubjectColors(!fixed).then(() => localStorage.setItem('subjectColorsFixed', '1'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const [moreOpen, setMoreOpen] = useState(false)
@@ -159,6 +163,7 @@ export default function App() {
       <FocusRunner />
       <FloatingTimerHost />
       <Shortcuts />
+      <AutoBackupHost />
       <AutoRecurring />
     </div>
   )

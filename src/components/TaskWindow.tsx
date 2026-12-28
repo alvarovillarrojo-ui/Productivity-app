@@ -1,47 +1,35 @@
-// What opens when you tap a task or a block in a mini calendar (Home, the
-// weekly planner): a BLOCK opens "What will you do in this block?" (its
-// subject and the tasks inside, to add, pick or tick), with "More details…"
-// for its day, time and the rest; a normal TASK opens the task panel.
+// What opens when you tap a task or a block outside the Calendar screen (Home,
+// Day, the weekly planner, Focus): the SAME window as in the Calendar (its
+// subjects, the tasks inside, notes, day/time, Duplicar, Borrar, area and
+// colour), so every calendar offers the same options. Outside a cycle (or a
+// task without a day) the task panel opens instead.
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import type { Tactic, Task } from '../data/types'
-import * as repo from '../data/repo'
-import { useI18n } from '../i18n'
-import { isBlock, subjectItemsOf, subjectItemsPatch } from '../logic/taskActions'
-import BlockSubjects from './BlockSubjects'
-import BlockTasks from './BlockTasks'
-import Modal from './Modal'
+import { useActiveCycle, useGoals } from '../data/hooks'
+import { TaskDialog } from '../screens/CalendarScreen'
+import { todayISO } from '../logic/weeks'
 import TaskDetail from './TaskDetail'
-import TaskNotes from './TaskNotes'
 
 export default function TaskWindow({ task, tasks, tactics, onClose }: { task: Task; tasks: Task[]; tactics: Tactic[]; onClose: () => void }) {
-  const { t, date } = useI18n()
-  const [details, setDetails] = useState(false)
-  if (details || !isBlock(task, tactics)) return <TaskDetail task={task} onClose={onClose} />
-
-  const when = [task.planned_date && date(task.planned_date), task.start_time].filter(Boolean).join(' · ')
+  const cycle = useActiveCycle()
+  const goals = useGoals(cycle?.id)
+  // After "Duplicar" the copy opens in the same window.
+  const [openId, setOpenId] = useState(task.id)
+  const shown = tasks.find((x) => x.id === openId) ?? (openId === task.id ? task : null)
+  if (cycle === undefined) return null
+  if (!cycle || cycle.id !== task.cycle_id || !shown || !shown.planned_date) return <TaskDetail task={task} onClose={onClose} />
   return (
-    <Modal title={t.blocks.windowTitle} onClose={onClose}>
-      <p style={{ margin: 0 }}>
-        <strong>{task.title}</strong>
-        {when && <span className="muted"> · {when}</span>}
-      </p>
-      <BlockSubjects items={subjectItemsOf(task)} onChange={(items) => repo.updateTask(task.id, subjectItemsPatch(items))} />
-      <BlockTasks block={task} tasks={tasks} tactics={tactics} canAdd />
-      <TaskNotes task={task} />
-      <div className="row spread">
-        <button className="btn primary" onClick={onClose}>
-          {t.blocks.done}
-        </button>
-        <div className="row">
-          <button className="btn" onClick={() => setDetails(true)}>
-            {t.calendar.moreDetails}
-          </button>
-          <Link className="small-text" to="/day?view=close">
-            {t.blocks.markInClosing} →
-          </Link>
-        </div>
-      </div>
-    </Modal>
+    <TaskDialog
+      key={shown.id}
+      task={shown}
+      cycle={cycle}
+      goals={goals}
+      tactics={tactics}
+      tasks={tasks}
+      date={shown.planned_date ?? todayISO()}
+      time={shown.start_time ?? '09:00'}
+      onDuplicate={(copy) => setOpenId(copy.id)}
+      onClose={onClose}
+    />
   )
 }

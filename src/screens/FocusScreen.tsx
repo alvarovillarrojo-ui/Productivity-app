@@ -70,6 +70,7 @@ export default function FocusScreen() {
   const [message, setMessage] = useState('')
   // "+ Add pomodoros" window (done without the timer).
   const [adding, setAdding] = useState(false)
+  const [editingSession, setEditingSession] = useState<FocusSession | null>(null)
   const [freeSubject, setFreeSubject] = useState<string | null>(null)
   const [freeTarget, setFreeTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
   // A block of several subjects: the one you are on (before starting; while running, the timer's).
@@ -421,6 +422,9 @@ export default function FocusScreen() {
               <li key={s.id}>
                 <span className="muted">{new Date(s.started_at).toTimeString().slice(0, 5)}</span> {s.task_title || f.free} ·{' '}
                 {s.minutes} min{!s.completed && <span className="muted"> ({f.early})</span>}{s.manual && <span className="muted"> ({f.manualTag})</span>}{' '}
+                <button className="link small-text" onClick={() => setEditingSession(s)}>
+                  {f.editSession}
+                </button>{' '}
                 <button
                   className="link danger small-text"
                   aria-label={f.deleteSession(s.task_title || f.free)}
@@ -443,6 +447,19 @@ export default function FocusScreen() {
           initialTask={taskId ?? null}
           onDone={(text) => {
             setAdding(false)
+            if (text) setMessage(text)
+          }}
+        />
+      )}
+      {editingSession && (
+        <AddPomodoros
+          key={editingSession.id}
+          tasks={byPriority(weekTasks)}
+          settings={settings}
+          initialTask={null}
+          editing={editingSession}
+          onDone={(text) => {
+            setEditingSession(null)
             if (text) setMessage(text)
           }}
         />
@@ -546,12 +563,21 @@ function StudyingNow({
               const exam = x.exam_id ? exams.find((e) => e.id === x.exam_id)?.title : undefined
               return (
                 <button key={i} type="button" className={`chip${pick.current === i ? ' on' : ''}`} aria-pressed={pick.current === i} onClick={() => pick.onPick(i)}>
-                  {[subjectName(x.subject_id), topic ?? exam].filter(Boolean).join(' · ')}
+                  {[
+                    subjectName(x.subject_id),
+                    topic ?? exam ??
+                      // Same subject twice without a topic: its note tells the lines apart.
+                      (pick.lines.filter((y) => y.subject_id === x.subject_id).length > 1 && x.note?.trim()
+                        ? x.note.trim().length > 30 ? x.note.trim().slice(0, 29) + '…' : x.note.trim()
+                        : undefined),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </button>
               )
             })}
           </div>
-          <span className="muted small-text">{pick.current ? f.nowWithHint : f.pickSubjectHint}</span>
+          <span className="muted small-text">{pick.current !== null ? f.nowWithHint : f.pickSubjectHint}</span>
           {pick.current !== null && pick.lines[pick.current] && (
             <TextField
               value={pick.note}
@@ -596,61 +622,149 @@ function WeakPointNote({ topicId }: { topicId: string }) {
  * Pomodoros done without the timer (you forgot to start it, studied away
  * from the computer…), added by hand: which task (or free focus with a
  * subject), the day, when the first one started, how many and how long.
- * They count like any finished pomodoro.
+ * They count like any finished pomodoro. For a block: which part of it (one of
+ * its subject lines, or one of its tasks inside). With `editing`, the same
+ * window changes a pomodoro already saved.
  */
 function AddPomodoros({
   tasks,
   settings,
   initialTask,
+  editing,
   onDone,
 }: {
   tasks: Task[]
   settings: FocusSettings
   initialTask: string | null
+  editing?: FocusSession
   onDone: (message: string) => void
 }) {
   const { t } = useI18n()
   const f = t.focus
-  const [taskId, setTaskId] = useState<string | null>(initialTask && tasks.some((x) => x.id === initialTask) ? initialTask : null)
-  const [subject, setSubject] = useState<string | null>(null)
-  const [target, setTarget] = useState<StudyTarget>({ topic_id: null, exam_id: null })
-  const [date, setDate] = useState(todayISO())
+  const subjects = useLive(repo.listSubjects, [], [] as Subject[])
+  const topics = useLive(() => repo.listTopics(), [], [] as Topic[])
+  const exams = useLive(() => repo.listExams(), [], [] as Exam[])
+  // The block a task inside belongs to: picking it means "that block, this part".
+  const blockOf = (id: string | null) => {
+    const x = id ? tasks.find((y) => y.id === id) : undefined
+    return x?.block_id && tasks.some((y) => y.id === x.block_id) ? x.block_id : (id ?? null)
+  }
+  const first = editing ? editing.task_id : initialTask
+  const [taskId, setTaskId] = useState<string | null>(first && tasks.some((x) => x.id === first) ? blockOf(first) : null)
+  const task = tasks.find((x) => x.id === taskId)
+  const lines = task ? subjectItemsOf(task) : []
+  const inside = task ? tasks.filter((y) => y.block_id === task.id) : []
+  // Which part of a block: '' = the whole block, 'line:<i>' = one of its subject lines, 'task:<id>' = a task inside.
+  const [part, setPart] = useState(() => {
+    if (!editing?.task_id) return ''
+    const own = tasks.find((x) => x.id === editing.task_id)
+    if (own?.block_id && own.block_id === blockOf(editing.task_id)) return `task:${own.id}`
+    if (editing.own_subject && own) {
+      const i = subjectItemsOf(own).findIndex((l) => l.subject_id === editing.subject_id && (l.topic_id ?? null) === (editing.topic_id ?? null) && (l.exam_id ?? null) === (editing.exam_id ?? null))
+      const j = i >= 0 ? i : subjectItemsOf(own).findIndex((l) => l.subject_id === editing.subject_id)
+      if (j >= 0) return `line:${j}`
+    }
+    return ''
+  })
+  const [subject, setSubject] = useState<string | null>(editing && !editing.task_id ? (editing.subject_id ?? null) : null)
+  const [target, setTarget] = useState<StudyTarget>(
+    editing && !editing.task_id ? { topic_id: editing.topic_id ?? null, exam_id: editing.exam_id ?? null } : { topic_id: null, exam_id: null },
+  )
+  const startOf = editing ? new Date(editing.started_at) : null
+  const [date, setDate] = useState(startOf ? todayISO(startOf) : todayISO())
   const [count, setCount] = useState<number | null>(1)
-  const [minutes, setMinutes] = useState<number | null>(settings.focus)
+  const [minutes, setMinutes] = useState<number | null>(editing ? editing.minutes : settings.focus)
   // By default it ended just now: the first one started (count × length) ago, on a 5-minute mark.
   const [time, setTime] = useState(() => {
+    if (startOf) return fromMinutes(startOf.getHours() * 60 + startOf.getMinutes())
     const d = new Date(Date.now() - settings.focus * 60_000)
     return fromMinutes(Math.floor((d.getHours() * 60 + d.getMinutes()) / 5) * 5)
   })
-  const n = Math.max(1, Math.min(20, Math.round(count ?? 1)))
+  const n = editing ? 1 : Math.max(1, Math.min(20, Math.round(count ?? 1)))
   const length = Math.max(1, Math.round(minutes ?? settings.focus))
-  const task = tasks.find((x) => x.id === taskId)
+
+  const subjectName = (id: string) => subjects.find((x) => x.id === id)?.name ?? ''
+  const lineLabel = (l: SubjectItem) =>
+    [subjectName(l.subject_id), (l.topic_id && topics.find((x) => x.id === l.topic_id)?.name) || (l.exam_id && exams.find((x) => x.id === l.exam_id)?.title) || l.note?.trim()]
+      .filter(Boolean)
+      .join(' · ')
+
+  // What the minutes go to.
+  const chosen = (): { id: string | null; study: { subjectId: string | null; topicId: string | null; examId: string | null } } => {
+    if (!taskId) return { id: null, study: { subjectId: subject, topicId: target.topic_id, examId: target.exam_id } }
+    if (part.startsWith('task:')) return { id: part.slice(5), study: { subjectId: null, topicId: null, examId: null } }
+    const line = part.startsWith('line:') ? lines[Number(part.slice(5))] : undefined
+    if (line && lines.length > 1) return { id: taskId, study: { subjectId: line.subject_id, topicId: line.topic_id ?? null, examId: line.exam_id ?? null } }
+    return { id: taskId, study: { subjectId: null, topicId: null, examId: null } }
+  }
+  const whatLabel = () => {
+    if (!task) return subject ? subjectName(subject) || f.freeFocus : f.freeFocus
+    if (part.startsWith('task:')) return tasks.find((x) => x.id === part.slice(5))?.title ?? task.title
+    const line = part.startsWith('line:') ? lines[Number(part.slice(5))] : undefined
+    return line ? `${task.title} · ${lineLabel(line)}` : task.title
+  }
 
   const save = async () => {
-    await repo.addManualFocus(taskId, manualStarts(date, time, n, length, settings.shortBreak), length, {
-      subjectId: taskId ? null : subject,
-      topicId: taskId ? null : target.topic_id,
-      examId: taskId ? null : target.exam_id,
-      label: null,
-    })
-    onDone(f.manualAdded(n, formatHours((n * length) / 60), task?.title ?? f.freeFocus))
+    const { id, study } = chosen()
+    if (editing) {
+      await repo.updateFocusSession(editing.id, id, new Date(`${date}T${time}:00`).toISOString(), length, { ...study, label: null })
+      onDone(f.manualEdited(whatLabel()))
+      return
+    }
+    await repo.addManualFocus(id, manualStarts(date, time, n, length, settings.shortBreak), length, { ...study, label: null })
+    onDone(f.manualAdded(n, formatHours((n * length) / 60), whatLabel()))
   }
 
   return (
-    <Modal title={f.addManualTitle} onClose={() => onDone('')}>
-      <p className="muted small-text">{f.addManualHint}</p>
+    <Modal title={editing ? f.editManualTitle : f.addManualTitle} onClose={() => onDone('')}>
+      {!editing && <p className="muted small-text">{f.addManualHint}</p>}
       <label className="field">
         <span>{f.task}</span>
-        <select value={taskId ?? ''} onChange={(e) => setTaskId(e.target.value || null)}>
+        <select
+          value={taskId ?? ''}
+          onChange={(e) => {
+            setTaskId(e.target.value || null)
+            setPart('')
+          }}
+        >
           <option value="">{f.freeFocus}</option>
-          {tasks.map((x) => (
-            <option key={x.id} value={x.id}>
-              {x.status === 'done' ? '✓ ' : ''}
-              {x.title}
-            </option>
-          ))}
+          {tasks
+            .filter((x) => !(x.block_id && tasks.some((y) => y.id === x.block_id)))
+            .map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.status === 'done' ? '✓ ' : ''}
+                {x.title}
+              </option>
+            ))}
         </select>
       </label>
+      {task && (lines.length > 1 || inside.length > 0) && (
+        <label className="field">
+          <span>{f.manualPart}</span>
+          <select value={part} onChange={(e) => setPart(e.target.value)}>
+            <option value="">{f.manualWholeBlock}</option>
+            {lines.length > 1 && (
+              <optgroup label={f.manualLines}>
+                {lines.map((l, i) => (
+                  <option key={i} value={`line:${i}`}>
+                    {lineLabel(l)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {inside.length > 0 && (
+              <optgroup label={f.manualInside}>
+                {inside.map((x) => (
+                  <option key={x.id} value={`task:${x.id}`}>
+                    {x.status === 'done' ? '✓ ' : ''}
+                    {x.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </label>
+      )}
       {!taskId && (
         <>
           <label className="field">
@@ -677,24 +791,26 @@ function AddPomodoros({
           <DateInput value={date} max={todayISO()} onChange={(v) => v && setDate(v)} />
         </label>
         <label className="field">
-          <span>{f.manualStart}</span>
+          <span>{editing ? f.manualStartOne : f.manualStart}</span>
           <TimeInput step={300} value={time} onChange={setTime} />
         </label>
       </div>
       <div className="row">
+        {!editing && (
+          <label className="field">
+            <span>{f.manualCount}</span>
+            <NumberField className="num small" min={1} max={20} step={1} value={count} onChange={setCount} />
+          </label>
+        )}
         <label className="field">
-          <span>{f.manualCount}</span>
-          <NumberField className="num small" min={1} max={20} step={1} value={count} onChange={setCount} />
-        </label>
-        <label className="field">
-          <span>{f.manualMinutes}</span>
+          <span>{editing ? f.manualMinutesOne : f.manualMinutes}</span>
           <NumberField className="num small" min={1} step={1} value={minutes} onChange={setMinutes} />
         </label>
       </div>
-      <p className="muted small-text">{f.manualTotal(formatHours((n * length) / 60))}</p>
+      <p className="muted small-text">{editing ? f.manualEditSummary(whatLabel(), formatHours(length / 60)) : f.manualTotal(formatHours((n * length) / 60))}</p>
       <div className="row">
         <button className="btn primary" onClick={save}>
-          {f.manualSave(n)}
+          {editing ? t.common.save : f.manualSave(n)}
         </button>
         <button className="btn" onClick={() => onDone('')}>
           {t.common.cancel}

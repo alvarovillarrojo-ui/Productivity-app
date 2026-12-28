@@ -113,7 +113,9 @@ font bundled, indigo accent, CSS variables at the top.
   `manual_progress`. The deadline is a `project:<id>` deadline event
   (calendar, radar). Deleting a project keeps its steps.
 - **Execution %** = (done + ½·partial) ÷ (done + partial + missed + overdue).
-  Target 85%. Tasks with no tactic ("Other") don't count. **Tasks inside a
+  Target 85%. Tasks with no tactic ("Other") don't count. A tactic with `not_counted`
+  (Objetivos: "Cuenta en ejecución" off) is calendar only: its blocks are not marked in Closing
+  and not in the % (`notCountedTactics`), but still add hours. **Tasks inside a
   block (`block_id`) don't count on their own** (`insideBlock`, decided with
   the owner): only the block counts, in % and in goal hours.
 - **Fail causes** on ✗: Planificación · Imprevisto · Energía · Sentido.
@@ -231,6 +233,17 @@ font bundled, indigo accent, CSS variables at the top.
     once it has a day, an optional time (it then shows at its hour);
   - "Semana planificada", then the previous week's review, folded (execution
     by goal, fail causes + a tip, study hours, pomodoros, a reflection).
+- **One block window everywhere** (decided with the owner): Home, Day, the planner and Focus open the
+  Calendar's `TaskDialog` through `TaskWindow` (subjects, tasks inside, notes, day/time, Duplicar, Borrar,
+  area/colour); Supr deletes in every window. A stretch/drag ignores the click that follows (`lastDrag`).
+- **Subject colours:** every subject gets its own colour (`distinctSubjectColors`, `SUBJECT_PALETTE`, saved at
+  start and on create; repeats fixed once per device, `subjectColorsFixed` in localStorage).
+- **Hours per subject and week** (`SubjectWeekHours`: Studies with ‹ ›, and the planner): planned =
+  `plannedSubjectHours` (a block shared equally between its lines), done = `studyHours` with `weekRange`.
+- **Automatic backup** (`autoBackup` device setting, components/AutoBackup.tsx): once a day into the chosen
+  folder, keeps the last 10 (`pruneFolder`); if the browser forgot the permission, a notice asks for a click.
+- **Pomodoros by hand** can be edited ("Editar", `repo.updateFocusSession`) and, for a block, go to one of
+  its lines or tasks inside ("Parte del bloque").
 - **Filling blocks (most important for the owner):** tapping a block in a
   mini calendar (Home, planner) opens `TaskWindow` → "¿Qué harás en este
   bloque?": pick week tasks or write new ones, each with its OWN subject

@@ -29,6 +29,7 @@ import { useI18n } from '../i18n'
 import TextField from '../components/TextField'
 import NumberField, { MinutesField } from '../components/NumberField'
 import ColorPicker from '../components/ColorPicker'
+import SubjectWeekHours from '../components/SubjectWeekHours'
 import TaskRow from '../components/TaskRow'
 import TacticSelect, { minimumOf, tacticLabel } from '../components/TacticSelect'
 import { goalColor } from '../components/colors'
@@ -101,7 +102,7 @@ function Overview() {
   const { t, date } = useI18n()
   const s = t.students
   const navigate = useNavigate()
-  const { subjects, topics, exams, tasks, sessions, logs, today, inWeek, range, inRange } = useStudyData()
+  const { subjects, topics, exams, tasks, sessions, logs, today, inWeek, range, inRange, cycle, week } = useStudyData()
   const goal = useLive(async () => (await repo.getSetting('gradeGoal')) ?? DEFAULT_GRADE_GOAL, [], DEFAULT_GRADE_GOAL)
   const [showArchived, setShowArchived] = useState(false)
   const [params] = useSearchParams()
@@ -185,6 +186,7 @@ function Overview() {
       </div>
 
       {active.length > 0 && <ClassWorksCard />}
+      {active.length > 0 && cycle && <SubjectWeekHours cycle={cycle} week={week} canChangeWeek />}
 
       {active.length === 0 ? (
         <p className="note">{s.empty}</p>

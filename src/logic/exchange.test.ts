@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AllData, Cycle, Goal, Habit, Tactic, Task } from '../data/types'
 import { en } from '../i18n/en'
 import {
+  autoBackupDue,
   backupFileName,
   buildBackup,
   buildWeekReport,
@@ -477,5 +478,14 @@ describe('show on Home in backups', () => {
     expect(ok.data!.tactics[0].show_on_home).toBe(true)
     const bad = buildBackup({ ...data, tactics: [{ ...shown, show_on_home: 'yes' as unknown as boolean }] }, 'x')
     expect(parseBackup(bad).issues).toEqual([{ code: 'record', path: 'data.tactics[0].show_on_home' }])
+  })
+})
+
+describe('daily automatic backup', () => {
+  const day = (iso: string) => iso.slice(0, 10)
+  it('is due when there is no copy or the last one is from an earlier day', () => {
+    expect(autoBackupDue(null, '2026-12-28', day)).toBe(true)
+    expect(autoBackupDue('2026-12-27T21:00:00.000Z', '2026-12-28', day)).toBe(true)
+    expect(autoBackupDue('2026-12-28T08:00:00.000Z', '2026-12-28', day)).toBe(false)
   })
 })

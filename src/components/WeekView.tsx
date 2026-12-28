@@ -62,7 +62,10 @@ export default function WeekView({
   // Dragging with the mouse (not on touch screens, where a finger scrolls).
   // `box`: while stretching an edge, the new start/end shown.
   const [drag, setDrag] = useState<{ key: string; dx: number; dy: number; hint: string; box?: { start: number; end: number } } | null>(null)
-  const justDragged = useRef(false)
+  // When a drag or a stretch ended: the click the mouse fires right after is not a tap
+  // (on the item, nor on the empty column it ended over, which would open "create").
+  const lastDrag = useRef(0)
+  const justDragged = { get current() { return Date.now() - lastDrag.current < 400 } }
   const dropAt = (x: number, y: number, grabY: number, duration: number): { day: ISODate; start: number } | null => {
     const col = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.day) as HTMLElement | undefined
     if (!col) return null
@@ -89,8 +92,7 @@ export default function WeekView({
       window.removeEventListener('pointercancel', cancel)
       setDrag(null)
       if (!moved) return
-      justDragged.current = true
-      setTimeout(() => (justDragged.current = false), 0)
+      lastDrag.current = Date.now()
       if (save && (box.start !== item.start || box.end !== item.end)) onMove(item, item.date, box.start, box.end)
     }
     const up = () => stop(true)
@@ -124,8 +126,7 @@ export default function WeekView({
       window.removeEventListener('pointercancel', cancel)
       setDrag(null)
       if (!moved) return
-      justDragged.current = true // the click that follows is not a tap
-      setTimeout(() => (justDragged.current = false), 0)
+      lastDrag.current = Date.now() // the click that follows is not a tap
       const to = dropAt(ev.clientX, ev.clientY, grabY, duration)
       if (to && !(to.day === item.date && to.start === item.start)) onMove(item, to.day, to.start)
     }
@@ -141,7 +142,7 @@ export default function WeekView({
   }
 
   const clickSlot = (e: React.MouseEvent<HTMLDivElement>, day: ISODate) => {
-    if (!onSlot || e.target !== e.currentTarget) return // clicked a block, not the background
+    if (!onSlot || e.target !== e.currentTarget || justDragged.current) return // clicked a block, not the background
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top
     const minutes = startHour * 60 + Math.floor((y / HOUR_PX) * 2) * 30 // half-hour steps
     onSlot(day, fromMinutes(minutes))

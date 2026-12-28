@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Exam, FocusSession, StudyLog, Subject, Task, Topic } from '../data/types'
-import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyEntries, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime, deadlineGroup, deadlineColors, DEFAULT_DEADLINE_COLORS } from './study'
+import { difficultTopics, examEvents, examIdOfEvent, nextExam, overallAverage, parseStudyTarget, studyBreakdown, studyEntries, studyHours, studyRangeFor, studyTargetKey, subjectGrades, topicProgress, upcomingClassWorks, examEndTime, deadlineGroup, deadlineColors, DEFAULT_DEADLINE_COLORS, distinctSubjectColors, plannedSubjectHours } from './study'
 
 const exam = (over: Partial<Exam>): Exam => ({
   id: Math.random().toString(), subject_id: 's', kind: 'final', title: '', date: '2027-01-14', start_time: null,
@@ -191,5 +191,37 @@ describe('upcoming class works', () => {
     expect(upcomingClassWorks([group, project], subjects, today, 7).map((w) => w.exam.id)).toEqual(['p'])
     // A presentation already given: only the hand-in remains.
     expect(upcomingClassWorks([group], subjects, '2026-12-15', null)[0].dates.map((d) => d.date)).toEqual(['2026-12-20'])
+  })
+})
+
+describe('one colour per subject', () => {
+  const pal = ['#a', '#b', '#c']
+  it('gives free colours to subjects without one', () => {
+    expect(distinctSubjectColors([{ id: '1', color: '#b' }, { id: '2', color: null }, { id: '3', color: null }], false, pal)).toEqual({ '2': '#a', '3': '#c' })
+  })
+  it('fixes repeats only when asked, keeping the first', () => {
+    const subs = [{ id: '1', color: '#a' }, { id: '2', color: '#A' }]
+    expect(distinctSubjectColors(subs, false, pal)).toEqual({})
+    expect(distinctSubjectColors(subs, true, pal)).toEqual({ '2': '#b' })
+  })
+  it('starts again when the palette runs out', () => {
+    const subs = ['1', '2', '3', '4'].map((id) => ({ id, color: null }))
+    expect(distinctSubjectColors(subs, false, pal)).toEqual({ '1': '#a', '2': '#b', '3': '#c', '4': '#a' })
+  })
+})
+
+describe('planned hours per subject in a week', () => {
+  const base = { cycle_id: 'c', week_number: 1, tactic_id: 't', planned_date: null, actual_hours: null, status: 'todo', miss_reason: null, notes: '', created_at: '', updated_at: '' } as const
+  it('shares a block between its lines and skips tasks inside it', () => {
+    const block = { ...base, id: 'b', title: 'B', kind: 'block', planned_hours: 2, subject_id: 'fin', subject_items: [{ subject_id: 'fin' }, { subject_id: 'mkt' }] } as Task
+    const inside = { ...base, id: 'i', title: 'I', planned_hours: 1, subject_id: 'mkt', block_id: 'b' } as Task
+    const alone = { ...base, id: 'a', title: 'A', planned_hours: 0.5, subject_id: 'fin' } as Task
+    expect(plannedSubjectHours([block, inside, alone])).toEqual({ fin: 1.5, mkt: 1 })
+  })
+  it('a block with no subject takes those of its tasks inside', () => {
+    const block = { ...base, id: 'b', title: 'B', kind: 'block', planned_hours: 3 } as Task
+    const in1 = { ...base, id: 'i1', title: 'I', subject_id: 'fin', block_id: 'b' } as Task
+    const in2 = { ...base, id: 'i2', title: 'I', subject_id: 'mkt', block_id: 'b' } as Task
+    expect(plannedSubjectHours([block, in1, in2])).toEqual({ fin: 1.5, mkt: 1.5 })
   })
 })

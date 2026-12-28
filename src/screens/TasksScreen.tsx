@@ -19,7 +19,7 @@ import TaskRow from '../components/TaskRow'
 import HabitsPanel from './HabitsPanel'
 import RoutinesPanel from './RoutinesPanel'
 import { pctClass } from '../components/pctClass'
-import { execution, formatPct, isDue, taskCounts } from '../logic/metrics'
+import { execution, formatPct, isDue, notCountedTactics, taskCounts } from '../logic/metrics'
 import { byPriority, isBlock, openToPass } from '../logic/taskActions'
 import { defaultWeek, todayISO, weekEnd, weekStart } from '../logic/weeks'
 
@@ -85,7 +85,7 @@ function TasksForCycle({ cycle }: { cycle: Cycle }) {
   // shown apart, read-only: they are marked in Day → Closing.
   const todos = byPriority(tasks.filter((x) => !isBlock(x, tactics)))
   const blocks = tasks.filter((x) => isBlock(x, tactics))
-  const exec = execution(tasks, last, today)
+  const exec = execution(tasks, last, today, notCountedTactics(tactics))
   const isLastWeek = week === cycle.length_weeks
 
   const flash = (text: string) => {
