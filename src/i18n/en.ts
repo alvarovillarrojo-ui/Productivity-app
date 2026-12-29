@@ -1176,7 +1176,6 @@ export const en = {
     weekTitle: (n: number, marked: number) => `Blocks of the plan this week (${n}, ${marked} marked)`,
     weekHint: 'Created from your tactics. They live in the calendar and are marked ✓ ½ ✗ in Day → Closing.',
     notCounted: 'Calendar only: not marked, not in the %',
-    numberOf: (n: number, of: number) => `${n} of ${of}`,
     markInClosing: 'Marked in the night closing',
     closingTitle: 'Today’s blocks of the plan',
     closingHint: 'What did you do of today’s plan? Mark each block ✓ done, ½ minimum version or ✗ (with why).',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, blockNumber, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -292,17 +292,7 @@ describe('block subject items', () => {
   })
 })
 
-describe('block numbers are worked out, not stored', () => {
-  const run = tactic('run', 'Run', 3)
-  it('"2 of 3" by day and time; undated last', () => {
-    const a = task({ tactic_id: 'run', title: 'Run', kind: 'block', planned_date: '2026-11-12' })
-    const b = task({ tactic_id: 'run', title: 'Run', kind: 'block', planned_date: '2026-11-10', start_time: '09:00' })
-    const c = task({ tactic_id: 'run', title: 'Run', kind: 'block' })
-    const inside = task({ tactic_id: 'run', title: 'Warm up', block_id: a.id })
-    const week = [a, b, c, inside]
-    expect([b, a, c].map((x) => blockNumber(x, week, [run]))).toEqual([{ n: 1, of: 3 }, { n: 2, of: 3 }, { n: 3, of: 3 }])
-    expect(blockNumber(a, [a], [run])).toBeNull()
-  })
+describe('blocks carry no number', () => {
   it('old titles lose their number', () => {
     expect(withoutNumber('Run (2/3)', 'Run')).toBe('Run')
     expect(withoutNumber('Run hills', 'Run')).toBeNull()

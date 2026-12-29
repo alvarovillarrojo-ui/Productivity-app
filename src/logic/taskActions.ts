@@ -103,8 +103,7 @@ export const recurringKey = (week: number, tacticId: string) => `${week}|${tacti
  * AUTOMATIC BLOCKS for one week.
  *
  * Every ACTIVE tactic with a weekly frequency gets that many blocks per week,
- * all named like the tactic ("Run"): the "2 of 3" is worked out when shown
- * (`blockNumber`), so it never goes stale.
+ * all named like the tactic ("Run"), with no number (decided with the owner).
  *
  * `generated` remembers how many blocks the week + tactic should have, so that:
  *  - a block you DELETE is not created again;
@@ -185,25 +184,6 @@ export function planRecurring(
     next[key] = Math.max(already, freq)
   }
   return { tasks, generated: next, remove }
-}
-
-/**
- * "2 of 3": which of its tactic's blocks this one is in its week (by day and
- * time; blocks without a day last), worked out when shown. Null for a block
- * that is its tactic's only one, or not a tactic's block.
- */
-export function blockNumber(task: Task, weekTasks: Task[], tactics: Tactic[]): { n: number; of: number } | null {
-  if (!task.tactic_id || !isBlock(task, tactics)) return null
-  const same = weekTasks
-    .filter((t) => t.tactic_id === task.tactic_id && t.week_number === task.week_number && !t.block_id && isBlock(t, tactics))
-    .sort(
-      (a, b) =>
-        (a.planned_date ?? '9999').localeCompare(b.planned_date ?? '9999') ||
-        (a.start_time ?? '99').localeCompare(b.start_time ?? '99') ||
-        a.created_at.localeCompare(b.created_at),
-    )
-  if (same.length < 2) return null
-  return { n: same.findIndex((t) => t.id === task.id) + 1, of: same.length }
 }
 
 /** An old block title "Name (2/5)" → "Name" (blocks are now named like their tactic). */
