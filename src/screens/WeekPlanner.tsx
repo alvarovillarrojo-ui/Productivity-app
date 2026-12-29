@@ -37,7 +37,7 @@ import { calendarItems, isValidTime, toMinutes, type CalendarItem } from '../log
 import { formatMinutes, type Slot } from '../logic/day'
 import { executionPoints, formatHours, formatPct, missCauses, topCause, weekExecution } from '../logic/metrics'
 import { studyHours, studyRangeFor } from '../logic/study'
-import { byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
+import { blockNumber, byPriority, isBlock, tasksInBlock } from '../logic/taskActions'
 import {
   busyOfDay,
   defaultPlanTarget,
@@ -283,6 +283,10 @@ function PlaceBlock({
     <li className="card-inset stack place-block" style={{ borderLeftColor: color }}>
       <div className="row spread">
         <strong>{block.title}</strong>
+        {(() => {
+          const k = blockNumber(block, tasks, tactics)
+          return k ? <span className="muted small-text"> {t.blocks.numberOf(k.n, k.of)}</span> : null
+        })()}
         <span className="muted small-text">{tacticLabel(block.tactic_id, goals, tactics, t.common.other)}</span>
       </div>
       <DayChips value={day} days={days} onPick={pick} noDay={false} />

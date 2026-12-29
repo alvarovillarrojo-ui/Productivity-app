@@ -90,6 +90,13 @@ font bundled, indigo accent, CSS variables at the top.
   - times per week, or a **schedule** (days, time, hours)
   - a **minimum version** (worth ½)
   - **"Show on Home"**
+- **Automatic blocks** (redone with the owner, logic/taskActions.ts `planRecurring`): named like their tactic
+  ("Estudiar"); the "2 de 3" is worked out when shown (`blockNumber`: Closing, Focus, planner). Old "Name (2/3)"
+  titles are stripped once at start (`repo.normalizeBlockTitles`). Only BLOCKS of the tactic count towards the
+  week's number (tasks of the tactic don't). Lowering the times per week or switching the tactic off removes the
+  extra UNUSED blocks (todo, day not passed, nothing inside, no time/pomodoros, never changed: updated_at =
+  created_at; a tactic rename keeps updated_at). This week and next week are always prepared (`weeksToPrepare`).
+- **Focus picker:** "Solo hoy" (default: dated today or a multi-day block covering today) / "Toda la semana".
 - **Blocks vs tasks:**
   - Items created automatically from tactics are **blocks** (`kind: 'block'`).
     They live in the calendar and are marked ✓ ½ ✗ **only in Day → Closing**

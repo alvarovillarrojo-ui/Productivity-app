@@ -21,7 +21,7 @@ import { pctClass } from '../components/pctClass'
 import { TodayHabits } from './HabitsPanel'
 import { useNow } from '../components/FocusRunner'
 import { useCalendarEvents } from '../components/useCalendarEvents'
-import { isBlock } from '../logic/taskActions'
+import { blockNumber, isBlock } from '../logic/taskActions'
 import { StatusBadge } from '../components/StatusButtons'
 import { calendarItems, fromMinutes, isValidTime, toMinutes } from '../logic/calendar'
 import { busyOn, formatMinutes, freeSlots, lagging } from '../logic/day'
@@ -253,6 +253,11 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
   // Blocks of a tactic that doesn't count are only in the calendar: not marked here.
   const skip = notCountedTactics(tactics)
   const block = (x: Task) => isBlock(x, tactics)
+  // "· 2 de 3" when a tactic has several blocks that week.
+  const numberOf = (x: Task) => {
+    const k = blockNumber(x, tasks, tactics)
+    return k ? ` · ${t.blocks.numberOf(k.n, k.of)}` : ''
+  }
   const toMark = (x: Task) => block(x) && !(x.tactic_id && skip.has(x.tactic_id))
   const todays = tasks.filter((x) => x.planned_date === today)
   const mustDo = entry?.must_do ? tasks.find((x) => x.id === entry.must_do) : undefined
@@ -300,7 +305,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
           <ul className="task-list">
             {blocksToday.map((x) => (
               <Fragment key={x.id}>
-                <TaskRow task={x} context={(x.id === mustDo?.id ? '⭐ ' : '') + label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} showDate={false} />
+                <TaskRow task={x} context={(x.id === mustDo?.id ? '⭐ ' : '') + label(x.tactic_id) + numberOf(x)} minimum={minimumOf(x.tactic_id, tactics)} showDate={false} />
                 {inBlock(x, x.planned_date === today)}
               </Fragment>
             ))}
@@ -312,7 +317,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             <ul className="task-list">
               {blocksNoDay.map((x) => (
                 <Fragment key={x.id}>
-                  <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
+                  <TaskRow task={x} context={label(x.tactic_id) + numberOf(x)} minimum={minimumOf(x.tactic_id, tactics)} />
                   {inBlock(x)}
                 </Fragment>
               ))}
@@ -325,7 +330,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             <ul className="task-list">
               {blocksLastWeek.map((x) => (
                 <Fragment key={x.id}>
-                  <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
+                  <TaskRow task={x} context={label(x.tactic_id) + numberOf(x)} minimum={minimumOf(x.tactic_id, tactics)} />
                   {inBlock(x)}
                 </Fragment>
               ))}
@@ -338,7 +343,7 @@ function Closing({ cycle, today, entry }: { cycle: Cycle; today: string; entry: 
             <ul className="task-list">
               {blocksEarlier.map((x) => (
                 <Fragment key={x.id}>
-                  <TaskRow task={x} context={label(x.tactic_id)} minimum={minimumOf(x.tactic_id, tactics)} />
+                  <TaskRow task={x} context={label(x.tactic_id) + numberOf(x)} minimum={minimumOf(x.tactic_id, tactics)} />
                   {inBlock(x)}
                 </Fragment>
               ))}

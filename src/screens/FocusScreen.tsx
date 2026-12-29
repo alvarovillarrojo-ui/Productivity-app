@@ -41,7 +41,7 @@ import {
   type FocusSettings,
 } from '../logic/focus'
 import { formatHours } from '../logic/metrics'
-import { byPriority, isBlock, subjectIdsOf, subjectItemsOf, subjectItemsPatch, tasksInBlock } from '../logic/taskActions'
+import { blockNumber, byPriority, isBlock, subjectIdsOf, subjectItemsOf, subjectItemsPatch, tasksInBlock } from '../logic/taskActions'
 import { calendarItems, fromMinutes } from '../logic/calendar'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { reminderIdOfEvent } from '../logic/reminders'
@@ -197,7 +197,8 @@ export default function FocusScreen() {
       .map(subjectName)
       .filter(Boolean)
       .join(' · ')
-    return [`${isBlock(x, tactics) ? '🗓 ' : ''}${x.title}`, when, x.planned_hours ? formatHours(x.planned_hours) : '', names]
+    const k = blockNumber(x, weekTasks, tactics)
+    return [`${isBlock(x, tactics) ? '🗓 ' : ''}${x.title}${k ? ` (${t.blocks.numberOf(k.n, k.of)})` : ''}`, when, x.planned_hours ? formatHours(x.planned_hours) : '', names]
       .filter(Boolean)
       .join(' · ')
   }

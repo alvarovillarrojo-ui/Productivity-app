@@ -9,7 +9,7 @@ import { sortProjects, stepWeek } from '../logic/projects'
 import { distinctSubjectColors } from '../logic/study'
 import { db } from './db'
 import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
-import { passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
+import { isBlock, withoutNumber, passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
@@ -249,12 +249,12 @@ export async function updateTactic(
     // them too (all weeks), unless their title was changed by hand.
     const newName = changes.name
     if (!before || newName === undefined || newName === before.name) return
-    const now = new Date().toISOString()
     const blocks = await db.tasks.where('tactic_id').equals(id).toArray()
     for (const task of blocks) {
       if (task.kind === 'todo') continue
       const title = renamedBlockTitle(task.title, before.name, newName)
-      if (title !== null) await db.tasks.update(task.id, { title, updated_at: now })
+      // Not a change by the user: updated_at stays.
+      if (title !== null) await db.tasks.update(task.id, { title })
     }
   })
 }
@@ -1399,8 +1399,31 @@ export async function addAll(data: AllData): Promise<void> {
  * is duplicated and deleted tasks don't come back. Returns how many tasks
  * were created.
  */
+/**
+ * Blocks are now named like their tactic ("Run", not "Run (2/3)": the number is
+ * worked out when shown). Old numbered titles are changed once; titles you
+ * wrote yourself stay.
+ */
+export async function normalizeBlockTitles(): Promise<number> {
+  return db.transaction('rw', db.tasks, db.tactics, async () => {
+    const tactics = await db.tactics.toArray()
+    const byId = new Map(tactics.map((t) => [t.id, t]))
+    let changed = 0
+    for (const task of await db.tasks.toArray()) {
+      const tactic = task.tactic_id ? byId.get(task.tactic_id) : undefined
+      if (!tactic || !isBlock(task, tactics)) continue
+      const title = withoutNumber(task.title, tactic.name)
+      if (!title) continue
+      // Keep updated_at: this is not a change by the user.
+      await db.tasks.update(task.id, { title, ...(task.kind ? {} : { kind: 'block' as const }) })
+      changed++
+    }
+    return changed
+  })
+}
+
 export async function ensureRecurringTasks(today: ISODate): Promise<number> {
-  return db.transaction('rw', [db.cycles, db.goals, db.tactics, db.tasks, db.routines], async () => {
+  return db.transaction('rw', [db.cycles, db.goals, db.tactics, db.tasks, db.routines, db.focus_sessions], async () => {
     const cycle = await getActiveCycle()
     if (!cycle) return 0
     const weeks = weeksToPrepare(cycle, today)
@@ -1409,10 +1432,18 @@ export async function ensureRecurringTasks(today: ISODate): Promise<number> {
     const routines = await db.routines.toArray()
     let generated = cycle.recurring_generated ?? {}
     const toCreate: NewTask[] = []
+    const toRemove: string[] = []
     for (const week of weeks) {
       const weekTasks = await db.tasks.where('[cycle_id+week_number]').equals([cycle.id, week]).toArray()
-      const plan = planRecurring(cycle.id, week, tactics, weekTasks, generated, { weekStart: weekStart(cycle, week), today })
+      // A block counts as unused (and can go when a tactic needs fewer) if it was never
+      // changed by hand and has no pomodoros.
+      const withFocus = new Set(
+        (await db.focus_sessions.where('task_id').anyOf(weekTasks.map((t) => t.id)).toArray()).map((s) => s.task_id),
+      )
+      const unused = (t: Task) => t.updated_at === t.created_at && !withFocus.has(t.id)
+      const plan = planRecurring(cycle.id, week, tactics, weekTasks, generated, { weekStart: weekStart(cycle, week), today }, unused)
       toCreate.push(...plan.tasks)
+      toRemove.push(...plan.remove)
       generated = plan.generated
       // Tasks that repeat every week (Tasks → Every week).
       const weekly = planRoutines(cycle.id, week, routines, generated, { weekStart: weekStart(cycle, week), today })
@@ -1421,6 +1452,7 @@ export async function ensureRecurringTasks(today: ISODate): Promise<number> {
     }
     if (JSON.stringify(generated) === JSON.stringify(cycle.recurring_generated ?? {})) return 0
     await db.cycles.update(cycle.id, { recurring_generated: generated })
+    if (toRemove.length) await db.tasks.bulkDelete(toRemove)
     const start = Date.now()
     await db.tasks.bulkAdd(toCreate.map((t, i) => buildTask(t, new Date(start + i).toISOString())))
     return toCreate.length

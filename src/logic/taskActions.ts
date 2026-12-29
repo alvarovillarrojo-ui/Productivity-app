@@ -11,20 +11,20 @@ export function scheduleOf(tactic: Tactic): { days: number[]; time: string | nul
   return { days, time: tactic.schedule_time ?? null, hours: tactic.schedule_hours ?? null }
 }
 
-/** "Next week" is prepared this many days before it starts (Sat + Sun). */
-export const PREPARE_NEXT_WEEK_DAYS = 2
+/** Before the cycle starts, week 1 is prepared this many days ahead. */
+export const PREPARE_NEXT_WEEK_DAYS = 7
 
 /**
- * Which weeks should have their recurring tasks by now:
- * the current week, plus next week from Saturday on (so it can be planned on
- * the weekend). Before the cycle starts: week 1, from 2 days before.
+ * Which weeks should have their blocks by now (decided with the owner): the
+ * current week AND next week, always (so next week can be planned any day).
+ * Before the cycle starts: week 1, from a week before.
  */
 export function weeksToPrepare(cycle: Pick<Cycle, 'start_date' | 'length_weeks'>, today: ISODate): number[] {
   const pos = cyclePosition(cycle, today)
   if (pos.phase === 'after') return []
   if (pos.phase === 'before') return pos.daysUntilStart <= PREPARE_NEXT_WEEK_DAYS ? [1] : []
   const weeks = [pos.week]
-  if (pos.daysLeftInWeek <= PREPARE_NEXT_WEEK_DAYS && pos.week < cycle.length_weeks) weeks.push(pos.week + 1)
+  if (pos.week < cycle.length_weeks) weeks.push(pos.week + 1)
   return weeks
 }
 
@@ -100,18 +100,21 @@ const lastDayOfMonth = (d: ISODate) => new Date(Date.UTC(Number(d.slice(0, 4)), 
 export const recurringKey = (week: number, tacticId: string) => `${week}|${tacticId}`
 
 /**
- * AUTOMATIC RECURRING TASKS for one week.
+ * AUTOMATIC BLOCKS for one week.
  *
- * Every ACTIVE tactic with a weekly frequency gets that many tasks per week,
- * e.g. "Run" 3× → "Run (1/3)", "Run (2/3)", "Run (3/3)".
+ * Every ACTIVE tactic with a weekly frequency gets that many blocks per week,
+ * all named like the tactic ("Run"): the "2 of 3" is worked out when shown
+ * (`blockNumber`), so it never goes stale.
  *
- * `generated` remembers how many tasks were already created for each
- * week + tactic, so that:
- *  - a task you DELETE is not created again;
- *  - RAISING the frequency adds only the extra tasks (e.g. 3 → 4 adds "(4/4)");
- *  - lowering it or deactivating the tactic never deletes anything.
- * The first time a week + tactic is seen, tasks that already exist for the
- * tactic (e.g. added by hand) are counted, so nothing is duplicated.
+ * `generated` remembers how many blocks the week + tactic should have, so that:
+ *  - a block you DELETE is not created again;
+ *  - RAISING the frequency adds only the extra blocks;
+ *  - LOWERING it (or deactivating the tactic) removes the extra blocks that
+ *    are still unused (`remove`; `unused` says which: not marked, nothing
+ *    inside, no time logged, not changed by you, day not passed), never others.
+ * The first time a week + tactic is seen, the tactic's BLOCKS already there
+ * (e.g. made by hand) are counted, so nothing is duplicated. Tasks of the
+ * tactic don't count: they are not blocks.
  *
  * SCHEDULED tactics (with days): task i goes on the i-th chosen day, at the
  * chosen time and duration, so it appears in the calendar by itself. Days
@@ -128,20 +131,46 @@ export function planRecurring(
   generated: Record<string, number>,
   /** Monday of that week and today; needed to place scheduled tasks. */
   dates?: { weekStart: ISODate; today: ISODate },
-): { tasks: NewTask[]; generated: Record<string, number> } {
+  /** Extra checks (from storage) that a block is unused: no time logged, not changed by hand. */
+  unused: (t: Task) => boolean = () => false,
+): { tasks: NewTask[]; generated: Record<string, number>; remove: string[] } {
   const next = { ...generated }
   const tasks: NewTask[] = []
+  const remove: string[] = []
   for (const tactic of tactics) {
     const freq = tactic.weekly_frequency
-    if (!tactic.active || freq === null || freq < 1) continue
+    if (freq === null || freq < 1) continue
     const key = recurringKey(week, tactic.id)
-    const already = next[key] ?? weekTasks.filter((t) => t.tactic_id === tactic.id).length
+    const blocks = weekTasks.filter((t) => t.tactic_id === tactic.id && !t.block_id && isBlock(t, tactics))
+    const target = tactic.active ? freq : 0
+    // Fewer than before (or the tactic switched off): take away the extra unused ones.
+    if (key in next && target < next[key]) {
+      const today = dates?.today ?? ''
+      const extra = blocks.length - target
+      const candidates = blocks
+        .filter(
+          (t) =>
+            t.status === 'todo' &&
+            !(t.planned_date && t.planned_date < today) &&
+            !weekTasks.some((x) => x.block_id === t.id) &&
+            !t.actual_hours &&
+            (t.title === tactic.name || isNumberedCopy(t.title, tactic.name)) &&
+            unused(t),
+        )
+        // Undated first, then the latest days.
+        .sort((a, b) => (a.planned_date ?? '9999').localeCompare(b.planned_date ?? '9999') * -1 || b.created_at.localeCompare(a.created_at))
+      for (const t of candidates.slice(0, Math.max(0, extra))) remove.push(t.id)
+      next[key] = target
+      continue
+    }
+    if (!tactic.active) continue
+    const already = next[key] ?? blocks.length
     const schedule = scheduleOf(tactic)
     for (let i = already + 1; i <= freq; i++) {
       const task: NewTask = {
         cycle_id: cycleId,
         week_number: week,
-        title: freq === 1 ? tactic.name : `${tactic.name} (${i}/${freq})`,
+        title: tactic.name,
         tactic_id: tactic.id,
         kind: 'block',
       }
@@ -155,7 +184,31 @@ export function planRecurring(
     }
     next[key] = Math.max(already, freq)
   }
-  return { tasks, generated: next }
+  return { tasks, generated: next, remove }
+}
+
+/**
+ * "2 of 3": which of its tactic's blocks this one is in its week (by day and
+ * time; blocks without a day last), worked out when shown. Null for a block
+ * that is its tactic's only one, or not a tactic's block.
+ */
+export function blockNumber(task: Task, weekTasks: Task[], tactics: Tactic[]): { n: number; of: number } | null {
+  if (!task.tactic_id || !isBlock(task, tactics)) return null
+  const same = weekTasks
+    .filter((t) => t.tactic_id === task.tactic_id && t.week_number === task.week_number && !t.block_id && isBlock(t, tactics))
+    .sort(
+      (a, b) =>
+        (a.planned_date ?? '9999').localeCompare(b.planned_date ?? '9999') ||
+        (a.start_time ?? '99').localeCompare(b.start_time ?? '99') ||
+        a.created_at.localeCompare(b.created_at),
+    )
+  if (same.length < 2) return null
+  return { n: same.findIndex((t) => t.id === task.id) + 1, of: same.length }
+}
+
+/** An old block title "Name (2/5)" → "Name" (blocks are now named like their tactic). */
+export function withoutNumber(title: string, tacticName: string): string | null {
+  return isNumberedCopy(title, tacticName) ? tacticName : null
 }
 
 /** "Name (2/5)" → true for the tactic "Name". */

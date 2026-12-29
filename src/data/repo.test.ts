@@ -414,13 +414,13 @@ describe('ensureRecurringTasks', () => {
   const WED_WEEK1 = '2026-01-07'
   const SAT_WEEK1 = '2026-01-10'
 
-  it('creates this week’s tasks once, and remembers them on the cycle', async () => {
+  it('creates this week’s and next week’s blocks once, and remembers them on the cycle', async () => {
     const { cycle } = await seed()
-    expect(await repo.ensureRecurringTasks(WED_WEEK1)).toBe(3)
+    expect(await repo.ensureRecurringTasks(WED_WEEK1)).toBe(6)
     expect(await repo.ensureRecurringTasks(WED_WEEK1)).toBe(0)
     const tasks = await repo.listTasksForWeek(cycle.id, 1)
-    expect(tasks.map((t) => t.title)).toEqual(['Run (1/3)', 'Run (2/3)', 'Run (3/3)'])
-    expect((await repo.getCycle(cycle.id))?.recurring_generated).toEqual({ ['1|' + tasks[0].tactic_id]: 3 })
+    expect(tasks.map((t) => t.title)).toEqual(['Run', 'Run', 'Run'])
+    expect((await repo.getCycle(cycle.id))?.recurring_generated).toEqual({ ['1|' + tasks[0].tactic_id]: 3, ['2|' + tasks[0].tactic_id]: 3 })
   })
 
   it('does not bring back a deleted task', async () => {
@@ -432,7 +432,7 @@ describe('ensureRecurringTasks', () => {
     expect(await repo.listTasksForWeek(cycle.id, 1)).toHaveLength(2)
   })
 
-  it('prepares next week from Saturday', async () => {
+  it('prepares next week on any day', async () => {
     const { cycle } = await seed()
     expect(await repo.ensureRecurringTasks(SAT_WEEK1)).toBe(6)
     expect(await repo.listTasksForWeek(cycle.id, 2)).toHaveLength(3)
@@ -442,8 +442,30 @@ describe('ensureRecurringTasks', () => {
     const { cycle, goal } = await seed()
     await repo.ensureRecurringTasks(WED_WEEK1)
     await repo.createTactic({ goal_id: goal.id, name: 'Swim', description: '', weekly_frequency: 1 })
-    expect(await repo.ensureRecurringTasks(WED_WEEK1)).toBe(1)
+    expect(await repo.ensureRecurringTasks(WED_WEEK1)).toBe(2)
     expect((await repo.listTasksForWeek(cycle.id, 1)).map((t) => t.title)).toContain('Swim')
+  })
+
+  it('lowering the times per week removes unused blocks, keeping used ones', async () => {
+    const { cycle } = await seed()
+    await repo.ensureRecurringTasks(WED_WEEK1)
+    const [first] = await repo.listTasksForWeek(cycle.id, 1)
+    await repo.updateTask(first.id, { status: 'done' })
+    const tactic = (await repo.listTacticsForCycle(cycle.id))[0]
+    await repo.updateTactic(tactic.id, { weekly_frequency: 1 })
+    await repo.ensureRecurringTasks(WED_WEEK1)
+    const left = await repo.listTasksForWeek(cycle.id, 1)
+    expect(left.map((t) => t.id)).toEqual([first.id])
+    expect(await repo.listTasksForWeek(cycle.id, 2)).toHaveLength(1)
+  })
+
+  it('old numbered titles lose their number once', async () => {
+    const { cycle } = await seed()
+    await repo.ensureRecurringTasks(WED_WEEK1)
+    const [first] = await repo.listTasksForWeek(cycle.id, 1)
+    await db.tasks.update(first.id, { title: 'Run (1/3)' })
+    expect(await repo.normalizeBlockTitles()).toBe(1)
+    expect((await db.tasks.get(first.id))?.title).toBe('Run')
   })
 
   it('survives a backup and restore', async () => {
@@ -595,8 +617,8 @@ describe('tactic schedule', () => {
     expect(byId.get(first.id)).toMatchObject({ planned_date: '2026-01-09', start_time: '18:00' }) // untouched
     // Monday has passed; Friday is taken → Wednesday and Sunday.
     expect(tasks.filter((t) => t.id !== first.id).map((t) => t.planned_date).sort()).toEqual(['2026-01-07', '2026-01-11'])
-    // The 4th day raised the frequency: one more task, created for the free day left.
-    expect(await repo.ensureRecurringTasks(WED)).toBe(1)
+    // The 4th day raised the frequency: one more task in this week (and one in next week).
+    expect(await repo.ensureRecurringTasks(WED)).toBe(2)
   })
 
   it('clearing the days removes the schedule but keeps the tasks', async () => {

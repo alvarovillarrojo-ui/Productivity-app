@@ -55,6 +55,8 @@ export default function App() {
   // The fixed colour areas (Uni, Day to day, Travel, Exams, Deadlines) always exist.
   useEffect(() => {
     void repo.ensureFixedAreas(t.calendar.areaNames)
+    // Old block titles "Run (2/3)" → "Run" (the number is shown, not stored).
+    void repo.normalizeBlockTitles()
     // One colour per subject: fill the missing ones; repeated ones are fixed once on this device.
     const fixed = localStorage.getItem('subjectColorsFixed') === '1'
     void repo.fillSubjectColors(!fixed).then(() => localStorage.setItem('subjectColorsFixed', '1'))

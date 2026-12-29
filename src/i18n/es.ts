@@ -1172,6 +1172,7 @@ export const es: Dict = {
     weekTitle: (n: number, marked: number) => `Bloques del plan esta semana (${n}, ${marked} marcados)`,
     weekHint: 'Salen de tus tácticas. Están en el calendario y se marcan ✓ ½ ✗ en Día → Cierre.',
     notCounted: 'Solo calendario: no se marca ni cuenta en el %',
+    numberOf: (n: number, of: number) => `${n} de ${of}`,
     markInClosing: 'Se marca en el cierre de la noche',
     closingTitle: 'Bloques del plan de hoy',
     closingHint: '¿Qué hiciste del plan de hoy? Marca cada bloque ✓ hecho, ½ versión mínima o ✗ (con el porqué).',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, blockNumber, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -40,38 +40,61 @@ describe('automatic recurring tasks', () => {
 
   it('creates frequency × tasks for active tactics with a frequency', () => {
     const { tasks, generated } = planRecurring('c', 2, tactics, [], {})
-    expect(tasks.map((t) => t.title)).toEqual(['Run (1/3)', 'Run (2/3)', 'Run (3/3)', 'Read'])
+    expect(tasks.map((t) => t.title)).toEqual(['Run', 'Run', 'Run', 'Read'])
     expect(tasks.every((t) => t.week_number === 2 && t.cycle_id === 'c')).toBe(true)
     expect(generated).toEqual({ '2|run': 3, '2|read': 1 })
   })
 
-  it('the first time, counts tasks that already exist (no duplicates)', () => {
-    const existing = [task({ tactic_id: 'run', title: 'My own run', status: 'done' })]
+  it('the first time, counts the BLOCKS already there (no duplicates), not the tasks', () => {
+    const existing = [
+      task({ tactic_id: 'run', title: 'My own run', status: 'done', kind: 'block' }),
+      task({ tactic_id: 'run', title: 'Buy shoes', kind: 'todo' }),
+    ]
     const { tasks } = planRecurring('c', 1, [tactic('run', 'Run', 3)], existing, {})
-    expect(tasks.map((t) => t.title)).toEqual(['Run (2/3)', 'Run (3/3)'])
+    expect(tasks.map((t) => t.title)).toEqual(['Run', 'Run'])
   })
 
   it('does not create deleted tasks again', () => {
     // Created 3 before; the user deleted two of them since.
-    const left = [task({ tactic_id: 'run', title: 'Run (1/3)' })]
+    const left = [task({ tactic_id: 'run', title: 'Run', kind: 'block' })]
     expect(planRecurring('c', 1, [tactic('run', 'Run', 3)], left, { '1|run': 3 }).tasks).toEqual([])
   })
 
   it('running twice creates nothing the second time', () => {
     const first = planRecurring('c', 1, tactics, [], {})
-    const asTasks = first.tasks.map((t) => task({ tactic_id: t.tactic_id, title: t.title }))
+    const asTasks = first.tasks.map((t) => task({ tactic_id: t.tactic_id, title: t.title, kind: 'block' }))
     const second = planRecurring('c', 1, tactics, asTasks, first.generated)
     expect(second.tasks).toEqual([])
     expect(second.generated).toEqual(first.generated)
   })
 
-  it('raising the frequency adds only the extra tasks; lowering deletes nothing', () => {
+  it('raising the frequency adds only the extra blocks', () => {
     const up = planRecurring('c', 1, [tactic('run', 'Run', 4)], [], { '1|run': 3 })
-    expect(up.tasks.map((t) => t.title)).toEqual(['Run (4/4)'])
+    expect(up.tasks.map((t) => t.title)).toEqual(['Run'])
     expect(up.generated['1|run']).toBe(4)
-    const down = planRecurring('c', 1, [tactic('run', 'Run', 2)], [], { '1|run': 4 })
+  })
+
+  it('lowering it removes only extra blocks that are still unused', () => {
+    const today = '2026-11-11'
+    const dates = { weekStart: '2026-11-09', today }
+    const used = task({ tactic_id: 'run', title: 'Run', kind: 'block', status: 'done', planned_date: '2026-11-09' })
+    const renamed = task({ tactic_id: 'run', title: 'Run hills', kind: 'block' })
+    const dated = task({ tactic_id: 'run', title: 'Run', kind: 'block', planned_date: '2026-11-13' })
+    const undated = task({ tactic_id: 'run', title: 'Run', kind: 'block' })
+    const week = [used, renamed, dated, undated]
+    const down = planRecurring('c', 1, [tactic('run', 'Run', 2)], week, { '1|run': 4 }, dates, () => true)
+    expect(down.remove).toEqual([undated.id, dated.id])
+    expect(down.generated['1|run']).toBe(2)
     expect(down.tasks).toEqual([])
-    expect(down.generated['1|run']).toBe(4)
+    // With time logged on them (unused says no), nothing goes.
+    expect(planRecurring('c', 1, [tactic('run', 'Run', 2)], week, { '1|run': 4 }, dates, () => false).remove).toEqual([])
+  })
+
+  it('switching a tactic off removes its unused blocks', () => {
+    const b = task({ tactic_id: 'run', title: 'Run', kind: 'block' })
+    const off = planRecurring('c', 1, [tactic('run', 'Run', 2, false)], [b], { '1|run': 2 }, { weekStart: '2026-11-09', today: '2026-11-09' }, () => true)
+    expect(off.remove).toEqual([b.id])
+    expect(off.generated['1|run']).toBe(0)
   })
 
   it('weeks are independent', () => {
@@ -83,15 +106,14 @@ describe('automatic recurring tasks', () => {
 describe('which weeks to prepare', () => {
   // Cycle starts Monday 9 Nov 2026: week 1 = 9–15 Nov, week 2 = 16–22 Nov.
   const cycle = { start_date: '2026-11-09', length_weeks: 12 }
-  it('current week on weekdays; next week too from Saturday', () => {
-    expect(weeksToPrepare(cycle, '2026-11-09')).toEqual([1]) // Monday
-    expect(weeksToPrepare(cycle, '2026-11-13')).toEqual([1]) // Friday
-    expect(weeksToPrepare(cycle, '2026-11-14')).toEqual([1, 2]) // Saturday
+  it('the current week and the next one, any day', () => {
+    expect(weeksToPrepare(cycle, '2026-11-09')).toEqual([1, 2]) // Monday
+    expect(weeksToPrepare(cycle, '2026-11-13')).toEqual([1, 2]) // Friday
     expect(weeksToPrepare(cycle, '2026-11-15')).toEqual([1, 2]) // Sunday
   })
-  it('week 1 from two days before the start; nothing earlier or after the end', () => {
-    expect(weeksToPrepare(cycle, '2026-11-06')).toEqual([])
-    expect(weeksToPrepare(cycle, '2026-11-07')).toEqual([1])
+  it('week 1 from a week before the start; nothing earlier or after the end', () => {
+    expect(weeksToPrepare(cycle, '2026-11-01')).toEqual([])
+    expect(weeksToPrepare(cycle, '2026-11-02')).toEqual([1])
     expect(weeksToPrepare(cycle, '2027-01-31')).toEqual([12]) // last Sunday: no week 13
     expect(weeksToPrepare(cycle, '2027-02-01')).toEqual([])
   })
@@ -119,9 +141,9 @@ describe('scheduled tactics', () => {
   it('puts task i on the i-th day (sorted), at the time and duration', () => {
     const { tasks } = planRecurring('c', 2, [study], [], {}, dates('2026-11-15'))
     expect(tasks.map((t) => [t.title, t.planned_date, t.start_time, t.planned_hours])).toEqual([
-      ['Study (1/3)', '2026-11-16', '16:00', 2],
-      ['Study (2/3)', '2026-11-18', '16:00', 2],
-      ['Study (3/3)', '2026-11-20', '16:00', 2],
+      ['Study', '2026-11-16', '16:00', 2],
+      ['Study', '2026-11-18', '16:00', 2],
+      ['Study', '2026-11-20', '16:00', 2],
     ])
   })
 
@@ -267,5 +289,22 @@ describe('block subject items', () => {
     const items = [{ subject_id: 'b', topic_id: 't2', note: 'ej 3' }, { subject_id: 'a', exam_id: 'e1' }]
     expect(subjectItemsPatch(items)).toEqual({ subject_items: items, subject_id: 'b', subject_ids: ['a'], topic_id: 't2', exam_id: null })
     expect(subjectItemsPatch([])).toEqual({ subject_items: null, subject_id: null, subject_ids: null, topic_id: null, exam_id: null })
+  })
+})
+
+describe('block numbers are worked out, not stored', () => {
+  const run = tactic('run', 'Run', 3)
+  it('"2 of 3" by day and time; undated last', () => {
+    const a = task({ tactic_id: 'run', title: 'Run', kind: 'block', planned_date: '2026-11-12' })
+    const b = task({ tactic_id: 'run', title: 'Run', kind: 'block', planned_date: '2026-11-10', start_time: '09:00' })
+    const c = task({ tactic_id: 'run', title: 'Run', kind: 'block' })
+    const inside = task({ tactic_id: 'run', title: 'Warm up', block_id: a.id })
+    const week = [a, b, c, inside]
+    expect([b, a, c].map((x) => blockNumber(x, week, [run]))).toEqual([{ n: 1, of: 3 }, { n: 2, of: 3 }, { n: 3, of: 3 }])
+    expect(blockNumber(a, [a], [run])).toBeNull()
+  })
+  it('old titles lose their number', () => {
+    expect(withoutNumber('Run (2/3)', 'Run')).toBe('Run')
+    expect(withoutNumber('Run hills', 'Run')).toBeNull()
   })
 })
