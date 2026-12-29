@@ -697,6 +697,10 @@ export const es: Dict = {
   focus: {
     autoStart: 'Empezar el siguiente pomodoro solo al acabar el descanso',
     tasksGroup: 'Tareas de esta semana',
+    todayGroup: 'Tareas y bloques de hoy',
+    whenLabel: 'Qué día',
+    onlyToday: 'Solo hoy',
+    wholeWeek: 'Toda la semana',
     calendarGroup: 'Hoy en el calendario',
     showLabel: 'Mostrar:',
     showAll: 'Todas las tareas',

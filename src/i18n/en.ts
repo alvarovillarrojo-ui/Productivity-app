@@ -700,6 +700,10 @@ export const en = {
   focus: {
     autoStart: 'Start the next pomodoro by itself when the break ends',
     tasksGroup: 'Tasks of this week',
+    todayGroup: "Today's tasks and blocks",
+    whenLabel: 'Which day',
+    onlyToday: 'Today only',
+    wholeWeek: 'Whole week',
     calendarGroup: 'Today in the calendar',
     showLabel: 'Show:',
     showAll: 'All tasks',
