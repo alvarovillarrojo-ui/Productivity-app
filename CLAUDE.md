@@ -401,7 +401,7 @@ font bundled, indigo accent, CSS variables at the top.
   (`deadlineColors` setting, in backups). Used in the calendar (no 🚩 on
   them) and "Lo que se acerca" (coloured edge + kind tag; quizzes have their
   own chip, `savedTypes` adds it to old saved filters).
-- **Calendar notepad** ("Notas", under the calendar): ONE note, always the same (owner's choice), setting
+- **Calendar notepad** ("Notas", at the top of the Calendar, above the week): ONE note, always the same (owner's choice), setting
   `calendarNotes` (in backups), saves a second after typing and on blur, "Ampliar" = BigNote.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).

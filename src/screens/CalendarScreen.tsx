@@ -166,6 +166,7 @@ export default function CalendarScreen() {
           </div>
         </div>
       </div>
+      <CalendarNotes />
       <div className="row">
         <button className="btn" aria-label={c.prev} title={c.prevKey} onClick={() => step(-1)}>
           ‹
@@ -253,8 +254,6 @@ export default function CalendarScreen() {
       )}
       {view === 'month' && <Legend goals={goals} categories={categories} events={events} onEdit={editor.openCategories} />}
 
-      <CalendarNotes />
-
       {editor.element}
     </section>
   )
@@ -289,7 +288,7 @@ function CalendarNotes() {
       <textarea
         className="textarea calendar-notes"
         aria-label={c.notesTitle}
-        rows={5}
+        rows={3}
         placeholder={c.notesPlaceholder}
         value={shown}
         onChange={(e) => setText(e.target.value)}
