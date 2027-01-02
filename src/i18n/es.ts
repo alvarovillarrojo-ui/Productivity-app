@@ -9,7 +9,9 @@ export const es: Dict = {
 
   shortcuts: {
     title: 'Atajos de teclado',
-    intro: 'En el ordenador. No funcionan mientras escribes en un campo ni con una ventana abierta (salvo Supr y Esc).',
+    intro: 'En el ordenador. No funcionan mientras escribes en un campo (pulsa fuera del campo primero). Con una ventana abierta solo valen los de la ventana.',
+    window: 'Con una ventana abierta',
+    save: 'Guardar (o el botón principal de la ventana)',
     screens: 'Ir a',
     calendar: 'Calendario',
     other: 'En cualquier sitio',
@@ -19,7 +21,7 @@ export const es: Dict = {
     next: 'Semana (o mes) siguiente',
     prev: 'Semana (o mes) anterior',
     deleteKey: 'Supr',
-    delete: 'Con una ventana de evento o tarea abierta: borrarlo (pregunta antes)',
+    delete: 'Borrar lo que tienes abierto (pregunta antes)',
     close: 'Cerrar la ventana',
     list: 'Ver esta lista',
     hint: 'Pulsa ? para ver los atajos de teclado',
@@ -595,6 +597,8 @@ export const es: Dict = {
   },
 
   calendar: {
+    notesTitle: 'Notas',
+    notesPlaceholder: 'Escribe aquí lo que quieras tener a mano: ideas, cosas que mover, recordatorios…',
     newButton: 'Nuevo',
     whatKind: '¿Qué es?',
     singleTask: 'Una tarea',

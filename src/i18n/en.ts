@@ -13,7 +13,7 @@ export const en = {
 
   shortcuts: {
     title: 'Keyboard shortcuts',
-    intro: 'On a computer. They do nothing while you type in a field or with a window open (except Delete and Esc).',
+    intro: 'On a computer. They do nothing while you type in a field (click outside it first). With a window open only the window keys work.',
     screens: 'Go to',
     calendar: 'Calendar',
     other: 'Anywhere',
@@ -23,7 +23,9 @@ export const en = {
     next: 'Next week (or month)',
     prev: 'Previous week (or month)',
     deleteKey: 'Delete',
-    delete: 'With an event or task window open: delete it (asks first)',
+    window: 'With a window open',
+    save: 'Save (or the window’s main button)',
+    delete: 'Delete what you have open (asks first)',
     close: 'Close the window',
     list: 'Show this list',
     hint: 'Press ? to see the keyboard shortcuts',
@@ -597,6 +599,8 @@ export const en = {
   },
 
   calendar: {
+    notesTitle: 'Notes',
+    notesPlaceholder: 'Write here anything you want at hand: ideas, things to move, reminders…',
     newButton: 'New',
     whatKind: 'What is it?',
     singleTask: 'One task',

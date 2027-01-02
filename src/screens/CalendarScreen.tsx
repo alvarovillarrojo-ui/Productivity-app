@@ -8,6 +8,7 @@
 // change it. The address remembers the view: #/calendar?view=month&date=…
 import { ignoreKey } from '../components/Shortcuts'
 import { useEffect, useRef, useState } from 'react'
+import { BigNote } from '../components/StudyPhases'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
@@ -252,8 +253,53 @@ export default function CalendarScreen() {
       )}
       {view === 'month' && <Legend goals={goals} categories={categories} events={events} onEdit={editor.openCategories} />}
 
+      <CalendarNotes />
+
       {editor.element}
     </section>
+  )
+}
+
+/** A notepad under the calendar (one note, always the same). Saves by itself. */
+function CalendarNotes() {
+  const { t } = useI18n()
+  const c = t.calendar
+  const saved = useLive(async () => (await repo.getSetting('calendarNotes')) ?? '', [], '')
+  const [text, setText] = useState<string | null>(null)
+  const [big, setBig] = useState(false)
+  const shown = text ?? saved
+  const save = (v: string) => {
+    if (v !== saved) void repo.setSetting('calendarNotes', v)
+  }
+  // Saves while you type too (a second after you stop).
+  useEffect(() => {
+    if (text === null) return
+    const timer = setTimeout(() => save(text), 1000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
+  return (
+    <div className="card stack-tight">
+      <div className="row spread">
+        <h2>{c.notesTitle}</h2>
+        <button className="link small-text" onClick={() => setBig(true)}>
+          {t.students.phases.expand}
+        </button>
+      </div>
+      <textarea
+        className="textarea calendar-notes"
+        aria-label={c.notesTitle}
+        rows={5}
+        placeholder={c.notesPlaceholder}
+        value={shown}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          if (text !== null) save(text)
+          setText(null)
+        }}
+      />
+      {big && <BigNote title={c.notesTitle} value={saved} onSave={(v) => void repo.setSetting('calendarNotes', v)} onClose={() => setBig(false)} />}
+    </div>
   )
 }
 

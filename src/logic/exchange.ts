@@ -807,6 +807,7 @@ const BACKUP_SETTING_TYPES = {
   examPeriod: 'object',
   upcomingFilter: 'object',
   focusBlock: 'object',
+  calendarNotes: 'string',
 } as const satisfies Partial<Record<SettingKey, string>>
 export type BackupSettingKey = keyof typeof BACKUP_SETTING_TYPES
 export const BACKUP_SETTING_KEYS = Object.keys(BACKUP_SETTING_TYPES) as BackupSettingKey[]

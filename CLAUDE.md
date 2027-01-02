@@ -392,8 +392,8 @@ font bundled, indigo accent, CSS variables at the top.
 - **Keyboard shortcuts** (components/Shortcuts.tsx, chosen with the owner):
   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios ·
   G Estudios → Progreso · P Planificar semana · ? the list (also a sidebar button). Calendar: H today,
-  N new, V week ↔ month, Ctrl+←/→. Supr in a window clicks its
-  `data-shortcut="delete"` button (it still asks). Never while typing
+  N new, V week ↔ month, Ctrl+←/→. In a window (not while typing, top window): Supr or D clicks its
+  `data-shortcut="delete"` button (it still asks); S clicks `data-shortcut="save"` or else its first enabled `.btn.primary`. Never while typing
   (`ignoreKey`), nor with a window open.
 - **Exams vs quizzes vs class works** (`deadlineGroup`, logic/study.ts):
   exams (midterm, final, other) 📖 red, quizzes ❓ orange, class works
@@ -401,6 +401,8 @@ font bundled, indigo accent, CSS variables at the top.
   (`deadlineColors` setting, in backups). Used in the calendar (no 🚩 on
   them) and "Lo que se acerca" (coloured edge + kind tag; quizzes have their
   own chip, `savedTypes` adds it to old saved filters).
+- **Calendar notepad** ("Notas", under the calendar): ONE note, always the same (owner's choice), setting
+  `calendarNotes` (in backups), saves a second after typing and on blur, "Ampliar" = BigNote.
 - **Calendar "+ Nuevo"** button: the same create window as tapping a slot,
   on today at the next full hour (or the first day shown at 09:00).
 - **Inbox**, shown as "Notas rápidas" / "Quick notes" (`inbox` table): notes jotted down on Home; dealt with in Day →

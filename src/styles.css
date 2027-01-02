@@ -993,3 +993,4 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .ext-status.ok { background: color-mix(in srgb, var(--good, #16a34a) 14%, transparent); }
 .ext-status p { margin: 0; }
 .ext-status ol { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.calendar-notes { min-height: 6rem; }

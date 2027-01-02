@@ -15,12 +15,27 @@ export default function Modal({ title, onClose, children, wide }: { title: strin
         }
         onClose()
       }
-      // Delete key = the window's "Borrar" button (it still asks first), not while typing.
-      if (e.key === 'Delete' && !ignoreKey(e, true)) {
-        const del = document.querySelector<HTMLButtonElement>('.modal [data-shortcut="delete"]')
-        if (del) {
+      // Not while typing (click outside the box first). The top window if there are two.
+      if (e.repeat || ignoreKey(e, true)) return
+      const top = [...document.querySelectorAll<HTMLElement>('.modal')].at(-1)
+      if (!top) return
+      const key = e.key.toLowerCase()
+      // Supr or D = the window's "Borrar" button (it still asks first).
+      if (e.key === 'Delete' || (key === 'd' && !e.shiftKey)) {
+        const del = top.querySelector<HTMLButtonElement>('[data-shortcut="delete"]')
+        if (del && !del.disabled) {
           e.preventDefault()
           del.click()
+        }
+      }
+      // S = save: the window's "Guardar" button, else its main button.
+      if (key === 's' && !e.shiftKey) {
+        const save =
+          top.querySelector<HTMLButtonElement>('[data-shortcut="save"]:not(:disabled)') ??
+          top.querySelector<HTMLButtonElement>('.btn.primary:not(:disabled)')
+        if (save) {
+          e.preventDefault()
+          save.click()
         }
       }
     }

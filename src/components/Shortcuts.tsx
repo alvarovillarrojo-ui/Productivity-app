@@ -91,6 +91,13 @@ function ShortcutsList({ onClose }: { onClose: () => void }) {
           {row(['V'], k.view)}
           {row(['Ctrl', '→'], k.next)}
           {row(['Ctrl', '←'], k.prev)}
+        </tbody>
+      </table>
+      <h3>{k.window}</h3>
+      <table className="shortcut-table">
+        <tbody>
+          {row(['S'], k.save)}
+          {row(['D'], k.delete)}
           {row([k.deleteKey], k.delete)}
         </tbody>
       </table>

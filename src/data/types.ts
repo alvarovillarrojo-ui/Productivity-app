@@ -583,6 +583,8 @@ export interface SettingValues {
   deadlineColors: Partial<Record<'exam' | 'quiz' | 'work', string>>
   /** Sites blocked or delayed during a focus round (logic/focusBlock.ts, the extension). */
   focusBlock: FocusBlockSettings
+  /** The notepad under the calendar. */
+  calendarNotes: string
 }
 export type SettingKey = keyof SettingValues
 
