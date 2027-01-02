@@ -229,6 +229,18 @@ export const priorityRank = (task: Pick<Task, 'priority'>): number => (task.prio
 /** High priority first; the order is kept within the same priority. */
 export const byPriority = <T extends Pick<Task, 'priority'>>(list: T[]): T[] => [...list].sort((a, b) => priorityRank(a) - priorityRank(b))
 
+/**
+ * By when: day first (no day last), then time (no time last: all day or
+ * "some time that day"), then priority. Used by the Focus picker.
+ */
+export const byWhen = <T extends Pick<Task, 'priority' | 'planned_date' | 'start_time'>>(list: T[]): T[] =>
+  [...list].sort(
+    (a, b) =>
+      (a.planned_date ?? '9999').localeCompare(b.planned_date ?? '9999') ||
+      (a.start_time ?? '99').localeCompare(b.start_time ?? '99') ||
+      priorityRank(a) - priorityRank(b),
+  )
+
 /** The tasks placed inside a block (what you will do in that session), high priority first. */
 export const tasksInBlock = (blockId: string, tasks: Task[]): Task[] => byPriority(tasks.filter((t) => t.block_id === blockId))
 

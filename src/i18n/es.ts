@@ -701,6 +701,8 @@ export const es: Dict = {
     whenLabel: 'Qué día',
     onlyToday: 'Solo hoy',
     wholeWeek: 'Toda la semana',
+    otherDay: 'Otro día…',
+    dayGroup: (d: string) => `Tareas y bloques del ${d}`,
     calendarGroup: 'Hoy en el calendario',
     showLabel: 'Mostrar:',
     showAll: 'Todas las tareas',

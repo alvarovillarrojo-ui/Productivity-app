@@ -56,6 +56,9 @@ const examLabel = (e: Exam, d: Deliverable | null, kind: string) => `${e.title |
 const hasDeliverables = (kind: ExamKind) => kind === 'project' || kind === 'group'
 const fmtGrade = (g: number | null) => (g === null ? '–' : (Math.round(g * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }))
 
+/** No limit: every task, pomodoro and log counts. */
+const ALL_TIME = {}
+
 /** Everything both views need, live. */
 function useStudyData() {
   const subjects = useLive(repo.listSubjects, [], [] as Subject[])
@@ -235,7 +238,7 @@ const studiesTab = (v: string | null): 'subjects' | 'progress' | 'period' => (v 
 function ProgressTab() {
   const { t } = useI18n()
   const m = t.students.map
-  const { subjects, topics, exams, tasks, sessions, logs, today, inRange } = useStudyData()
+  const { subjects, topics, exams, tasks, sessions, logs, today } = useStudyData()
   const period = useLive(async () => (await repo.getSetting('examPeriod')) ?? null, [], null)
   const active = subjects.filter((x) => !x.archived)
   const examOf = new Map(active.map((x) => [x.id, nextStudyExam(exams, x.id, today)]))
@@ -259,7 +262,8 @@ function ProgressTab() {
     const p = subjectProgress(mineTopics, phasesOf(x))
     const exam = examOf.get(x.id) ?? null
     const pc = exam ? pace({ expected: p.hoursExpected, done: p.hoursDone, period, today, ready: readyDate(exam) }) : null
-    const logged = mapLoggedHours(studyBreakdown(x.id, mineTopics, mineExams, tasks, sessions, logs, inRange), mineExams)
+    // Against what was expected, ALL hours count, whatever "Ver horas" says.
+    const logged = mapLoggedHours(studyBreakdown(x.id, mineTopics, mineExams, tasks, sessions, logs, ALL_TIME), mineExams)
     return { subject: x, topics: mineTopics, exams: mineExams, p, exam, pc, logged, color: subjectColor(x, subjects.indexOf(x)) }
   })
   return (
@@ -413,6 +417,8 @@ function SubjectPage({ id }: { id: string }) {
   const hoursWeek = studyHours(id, tasks, sessions, inWeek, logs)
   const hoursRange = studyHours(id, tasks, sessions, inRange, logs)
   const breakdown = studyBreakdown(id, myTopics, mine, tasks, sessions, logs, inRange)
+  // Hours against the estimates (progress map, each topic): always ALL of them.
+  const breakdownAll = studyBreakdown(id, myTopics, mine, tasks, sessions, logs, ALL_TIME)
   const entries = studyEntries(id, myTopics, mine, tasks, sessions, logs, inRange)
   const save = (changes: Partial<Subject>) => repo.updateSubject(id, changes)
 
@@ -478,8 +484,8 @@ function SubjectPage({ id }: { id: string }) {
 
       <ExamsCard subjectId={id} exams={mine} today={today} topics={myTopics} phases={phasesOf(subject)} />
       <PhasesCard subject={subject} subjects={subjects} />
-      <ProgressMap subject={subject} topics={myTopics} exams={mine} period={period} logged={mapLoggedHours(breakdown, mine)} color={color} today={today} />
-      <TopicsCard subjectId={id} topics={myTopics} hours={breakdown.topics} phases={phasesOf(subject)} />
+      <ProgressMap subject={subject} topics={myTopics} exams={mine} period={period} logged={mapLoggedHours(breakdownAll, mine)} color={color} today={today} />
+      <TopicsCard subjectId={id} topics={myTopics} hours={breakdownAll.topics} phases={phasesOf(subject)} />
       <HoursCard
         subjectId={id}
         topics={myTopics}

@@ -704,6 +704,8 @@ export const en = {
     whenLabel: 'Which day',
     onlyToday: 'Today only',
     wholeWeek: 'Whole week',
+    otherDay: 'Another day…',
+    dayGroup: (d: string) => `Tasks and blocks of ${d}`,
     calendarGroup: 'Today in the calendar',
     showLabel: 'Show:',
     showAll: 'All tasks',

@@ -41,11 +41,11 @@ import {
   type FocusSettings,
 } from '../logic/focus'
 import { formatHours } from '../logic/metrics'
-import { byPriority, isBlock, subjectIdsOf, subjectItemsOf, subjectItemsPatch, tasksInBlock } from '../logic/taskActions'
+import { byPriority, byWhen, isBlock, subjectIdsOf, subjectItemsOf, subjectItemsPatch, tasksInBlock } from '../logic/taskActions'
 import { calendarItems, fromMinutes } from '../logic/calendar'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import { reminderIdOfEvent } from '../logic/reminders'
-import { defaultWeek, mondayOf, todayISO } from '../logic/weeks'
+import { addDays, defaultWeek, mondayOf, todayISO } from '../logic/weeks'
 
 export default function FocusScreen() {
   const { t, date } = useI18n()
@@ -64,8 +64,9 @@ export default function FocusScreen() {
   const subjectName = (id: string) => subjects.find((x) => x.id === id)?.name
   // Which tasks to list: 'all', 'study' (with a subject) or 'goal:<id>'.
   const [show, setShow] = useState('all')
-  // By default only today's things (dated today, or a block of several days that covers today).
-  const [onlyToday, setOnlyToday] = useState(true)
+  // Which day's things to list: 'today' (default), 'week', or another day of this week (YYYY-MM-DD).
+  const [when, setWhen] = useState<string>('today')
+  const onlyToday = when === 'today'
   const sessions = useLive(() => repo.listFocusSessions(mondayOf(today)), [today], [] as FocusSession[])
   // undefined = nothing picked in the dropdown; null = free focus.
   const [chosen, setChosen] = useState<string | null | undefined>(params.get('task') ?? undefined)
@@ -88,8 +89,12 @@ export default function FocusScreen() {
   const goalOf = new Map(tactics.map((x) => [x.id, x.goal_id]))
   const matches = (x: (typeof weekTasks)[number]) =>
     show === 'all' || (show === 'study' ? Boolean(x.subject_id) : x.tactic_id !== null && `goal:${goalOf.get(x.tactic_id)}` === show)
-  const isToday = (x: (typeof weekTasks)[number]) => !!x.planned_date && (x.planned_date === today || (x.planned_date < today && !!x.end_date && x.end_date >= today))
-  const choices = byPriority(weekTasks.filter((x) => (x.status === 'todo' && matches(x) && (!onlyToday || isToday(x))) || x.id === taskId))
+  // Dated that day, or a block of several days that covers it.
+  const onDay = (x: (typeof weekTasks)[number], d: string) => !!x.planned_date && (x.planned_date === d || (x.planned_date < d && !!x.end_date && x.end_date >= d))
+  const pickedDay = when === 'week' ? null : when === 'today' ? today : when
+  const choices = byWhen(weekTasks.filter((x) => (x.status === 'todo' && matches(x) && (pickedDay === null || onDay(x, pickedDay))) || x.id === taskId))
+  // The other days of this week, for "Otro día".
+  const otherDays = Array.from({ length: 7 }, (_, i) => addDays(mondayOf(today), i)).filter((d) => d !== today)
   // Reminders (🔔) aren't something to focus on.
   const todayEvents = calendarItems(events, [], today, today).filter((i) => i.kind === 'event' && !reminderIdOfEvent(i.event!.id))
   const eventChoice = pickedEvent ? todayEvents.find((i) => i.event!.id === pickedEvent)?.event : undefined
@@ -208,10 +213,24 @@ export default function FocusScreen() {
       <p className="muted">{f.intro}</p>
 
       <div className="row small-text" role="group" aria-label={f.whenLabel}>
-        <button className={onlyToday ? 'chip on' : 'chip'} aria-pressed={onlyToday} disabled={!between} onClick={() => setOnlyToday(true)}>
+        <button className={onlyToday ? 'chip on' : 'chip'} aria-pressed={onlyToday} disabled={!between} onClick={() => setWhen('today')}>
           {f.onlyToday}
         </button>
-        <button className={!onlyToday ? 'chip on' : 'chip'} aria-pressed={!onlyToday} disabled={!between} onClick={() => setOnlyToday(false)}>
+        <select
+          className={pickedDay && !onlyToday ? 'chip on' : 'chip'}
+          aria-label={f.otherDay}
+          value={pickedDay && !onlyToday ? pickedDay : ''}
+          disabled={!between}
+          onChange={(e) => setWhen(e.target.value || 'today')}
+        >
+          <option value="">{f.otherDay}</option>
+          {otherDays.map((d) => (
+            <option key={d} value={d}>
+              {date(d)}
+            </option>
+          ))}
+        </select>
+        <button className={when === 'week' ? 'chip on' : 'chip'} aria-pressed={when === 'week'} disabled={!between} onClick={() => setWhen('week')}>
           {f.wholeWeek}
         </button>
       </div>
@@ -244,7 +263,7 @@ export default function FocusScreen() {
           }}
         >
           <option value="">{f.freeFocus}</option>
-          <optgroup label={onlyToday ? f.todayGroup : f.tasksGroup}>
+          <optgroup label={onlyToday ? f.todayGroup : pickedDay ? f.dayGroup(date(pickedDay)) : f.tasksGroup}>
             {choices.map((x) => (
               <option key={x.id} value={x.id}>
                 {optionLabel(x)}

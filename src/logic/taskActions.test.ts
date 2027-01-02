@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, byWhen, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -296,5 +296,17 @@ describe('blocks carry no number', () => {
   it('old titles lose their number', () => {
     expect(withoutNumber('Run (2/3)', 'Run')).toBe('Run')
     expect(withoutNumber('Run hills', 'Run')).toBeNull()
+  })
+})
+
+describe('byWhen', () => {
+  it('day, then time, then priority; no day or no time last', () => {
+    const a = task({ title: 'a', planned_date: '2027-01-02', start_time: '16:00' })
+    const b = task({ title: 'b', planned_date: '2027-01-02', start_time: '09:00' })
+    const c = task({ title: 'c', planned_date: '2027-01-02', priority: 'high' })
+    const d = task({ title: 'd', planned_date: '2027-01-02' })
+    const e = task({ title: 'e', planned_date: '2027-01-01', start_time: '20:00' })
+    const f = task({ title: 'f' })
+    expect(byWhen([f, d, c, a, b, e]).map((x) => x.title)).toEqual(['e', 'b', 'a', 'c', 'd', 'f'])
   })
 })

@@ -96,7 +96,8 @@ font bundled, indigo accent, CSS variables at the top.
   week's number (tasks of the tactic don't). Lowering the times per week or switching the tactic off removes the
   extra UNUSED blocks (todo, day not passed, nothing inside, no time/pomodoros, never changed: updated_at =
   created_at; a tactic rename keeps updated_at). This week and next week are always prepared (`weeksToPrepare`).
-- **Focus picker:** "Solo hoy" (default: dated today or a multi-day block covering today) / "Toda la semana".
+- **Focus picker:** "Solo hoy" (default: dated today or a multi-day block covering today) / "Otro día…" (a day of this week) /
+  "Toda la semana"; sorted by day, then time, then priority (`byWhen`).
 - **Blocks vs tasks:**
   - Items created automatically from tactics are **blocks** (`kind: 'block'`).
     They live in the calendar and are marked ✓ ½ ✗ **only in Day → Closing**
@@ -346,7 +347,8 @@ font bundled, indigo accent, CSS variables at the top.
   ordered by exam date (nearest open) with a summary row each. Topics are
   reordered with ↑ ↓ (`repo.moveTopic`). "Registradas en temas y exámenes" counts
   only hours on topics and study exams (`mapLoggedHours`): class works (a case,
-  a project) and loose hours are left out (decided with the owner). Escape in a text box keeps what you
+  a project) and loose hours are left out (decided with the owner). Hours against estimates (the map and each
+  topic's "llevas") ALWAYS count all time; only the KPI and "Horas por tema y examen" follow "Ver horas". Escape in a text box keeps what you
   wrote (TextField blurs; inside a window the first Esc only leaves the box).
 - **Reminders** (`reminders` table, DB v12, logic/reminders.ts, components/Reminders.tsx):
   text + day + optional time + "show it N days before" (0/1/2/3/7) + done.
