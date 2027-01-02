@@ -320,7 +320,30 @@ function TacticRow({ tactic }: { tactic: Tactic }) {
       </label>
     </div>
     <TacticSchedule tactic={tactic} />
+    <ApplyTactic tactic={tactic} />
     </>
+  )
+}
+
+function ApplyTactic({ tactic }: { tactic: Tactic }) {
+  const { t } = useI18n()
+  const g = t.goalsScreen
+  const [done, setDone] = useState<string | null>(null)
+  const apply = async () => {
+    if (!confirm(g.applyConfirm(tactic.name))) return
+    // A field still being typed in saves on blur first.
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await new Promise((r) => setTimeout(r, 50))
+    const r = await repo.applyTacticChanges(tactic.id, todayISO())
+    setDone(g.applyDone(r.moved, r.removed, r.created))
+  }
+  return (
+    <div className="tactic-sched row">
+      <button className="btn small" title={g.applyHint} onClick={apply}>
+        {g.applyChanges}
+      </button>
+      {done && <span className="muted small-text">{done}</span>}
+    </div>
   )
 }
 

@@ -183,6 +183,11 @@ export const es: Dict = {
   },
 
   goalsScreen: {
+    applyChanges: 'Aplicar cambios a sus bloques',
+    applyHint: 'Sus bloques de esta semana y la siguiente que no has empezado (sin marcar, día no pasado, sin nada dentro, sin pomodoros) siguen la táctica tal como está ahora: veces por semana, activa o no y horario. Los demás no se tocan.',
+    applyConfirm: (name: string) => `¿Aplicar los cambios de «${name}» a sus bloques sin empezar de esta semana y la siguiente? Se borran los que sobran, se crean los que faltan y, si tiene horario, se colocan en sus días y a su hora.`,
+    applyDone: (moved: number, removed: number, created: number) =>
+      moved + removed + created === 0 ? 'No había nada que cambiar: los bloques ya siguen la táctica.' : `Hecho: ${moved} movido(s), ${removed} borrado(s), ${created} nuevo(s).`,
     title: 'Objetivos',
     cycleName: 'Nombre del ciclo',
     start: 'Inicio (lunes)',
@@ -1063,6 +1068,21 @@ export const es: Dict = {
     times: (n: number) => (n === 1 ? '1 vez' : `${n} veces`),
     tryIt: 'Probar',
     soundHint: 'Pulsa un tono para oírlo. Si no oyes nada, revisa el volumen del dispositivo. El navegador solo deja sonar después de que hayas pulsado algo en la app.',
+    blockTitle: 'Bloqueo en Enfoque',
+    blockIntro: 'Mientras un pomodoro está en marcha, la extensión MyLife para Chrome/Edge frena las webs de abajo. En el descanso, en pausa o sin reloj, todo se abre como siempre. Nada sale de tu ordenador.',
+    blockList: 'Bloquear (no se abren)',
+    waitList: 'Esperar antes de abrir',
+    siteListHint: 'Una web por línea, por ejemplo youtube.com (incluye sus subdominios).',
+    waitSeconds: 'Segundos de espera',
+    waitHint: 'Tras la espera, esa web queda abierta hasta que acabe el pomodoro.',
+    extOk: 'Extensión conectada: el bloqueo funciona en este navegador.',
+    extMissing: 'La extensión no está instalada en este navegador (o esta pestaña se abrió antes de instalarla: recárgala).',
+    extSteps: [
+      'En Chrome o Edge abre chrome://extensions (en Edge: edge://extensions).',
+      'Activa el «Modo de desarrollador».',
+      'Pulsa «Cargar descomprimida» y elige la carpeta «extension» que está dentro de la carpeta del proyecto de la app.',
+      'Recarga esta pestaña de MyLife.',
+    ],
     otherTitle: 'Otros ajustes',
     calendarHours: 'Horas que se ven en el calendario',
     calendarHoursHint: 'La vista semanal se amplía sola si hay algo antes o después.',

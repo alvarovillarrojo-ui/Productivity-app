@@ -9,7 +9,7 @@ import { sortProjects, stepWeek } from '../logic/projects'
 import { distinctSubjectColors } from '../logic/study'
 import { db } from './db'
 import { BACKUP_SETTING_KEYS, nameKey, type BackupSettingKey, type BackupSettings, type ImportPlan, type PlanTactic } from '../logic/exchange'
-import { isBlock, withoutNumber, passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
+import { applyTacticPlan, recurringKey, isBlock, withoutNumber, passedCopy, planRecurring, renamedBlockTitle, planRoutines, scheduleOf, weeksToPrepare, insideTasks, type InsideItem } from '../logic/taskActions'
 import type { IcsEvent } from '../logic/ics'
 import type { FileExam, FileTopic, SubjectsPlan } from '../logic/subjectsImport'
 import { DEFAULT_FOCUS_SETTINGS, finishPhase, focusMinutesDone, type FocusSettings, type FocusState, switchTask, type FocusTarget } from '../logic/focus'
@@ -1456,6 +1456,40 @@ export async function ensureRecurringTasks(today: ISODate): Promise<number> {
     const start = Date.now()
     await db.tasks.bulkAdd(toCreate.map((t, i) => buildTask(t, new Date(start + i).toISOString())))
     return toCreate.length
+  })
+}
+
+/**
+ * Goals → "Aplicar cambios" on a tactic: its blocks of this week and next week
+ * that have not started follow the tactic as it is now (logic/taskActions.ts
+ * applyTacticPlan). Returns how many were moved, removed and made.
+ */
+export async function applyTacticChanges(tacticId: string, today: ISODate): Promise<{ moved: number; removed: number; created: number }> {
+  return db.transaction('rw', [db.cycles, db.goals, db.tactics, db.tasks, db.focus_sessions], async () => {
+    const out = { moved: 0, removed: 0, created: 0 }
+    const cycle = await getActiveCycle()
+    const tactic = await db.tactics.get(tacticId)
+    if (!cycle || !tactic) return out
+    const tactics = await listTacticsForCycle(cycle.id)
+    let generated = { ...(cycle.recurring_generated ?? {}) }
+    const stamp = Date.now()
+    for (const week of weeksToPrepare(cycle, today)) {
+      const weekTasks = await db.tasks.where('[cycle_id+week_number]').equals([cycle.id, week]).toArray()
+      const worked = new Set(
+        (await db.focus_sessions.where('task_id').anyOf(weekTasks.map((t) => t.id)).toArray()).map((s) => s.task_id),
+      )
+      const plan = applyTacticPlan(cycle.id, week, tactic, tactics, weekTasks, { weekStart: weekStart(cycle, week), today }, (t) => worked.has(t.id))
+      // Moved by the app, not by you: updated_at stays.
+      for (const u of plan.update) await db.tasks.update(u.id, u.patch)
+      if (plan.remove.length) await db.tasks.bulkDelete(plan.remove)
+      await db.tasks.bulkAdd(plan.create.map((t, i) => buildTask(t, new Date(stamp + out.created + i).toISOString())))
+      generated = { ...generated, [recurringKey(week, tactic.id)]: plan.target }
+      out.moved += plan.update.length
+      out.removed += plan.remove.length
+      out.created += plan.create.length
+    }
+    await db.cycles.update(cycle.id, { recurring_generated: generated })
+    return out
   })
 }
 

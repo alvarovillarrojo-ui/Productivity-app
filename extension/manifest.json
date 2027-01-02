@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "MyLife Focus",
+  "version": "1.0.0",
+  "description": "Blocks or delays chosen sites while a MyLife focus round runs. Nothing leaves your computer.",
+  "icons": { "128": "icon.png" },
+  "permissions": ["declarativeNetRequest", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [
+    {
+      "matches": ["http://localhost:5180/*", "https://alvarovillarrojo-ui.github.io/Productivity-app/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [{ "resources": ["blocked.html", "wait.html"], "matches": ["<all_urls>"] }]
+}

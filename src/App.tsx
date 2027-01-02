@@ -30,6 +30,7 @@ import StudentsScreen from './screens/StudentsScreen'
 import ProjectsScreen from './screens/ProjectsScreen'
 import FocusRunner, { FocusBadge } from './components/FocusRunner'
 import { FloatingTimerHost } from './components/FloatingTimer'
+import FocusBlockBridge from './components/FocusBlockBridge'
 import GoalsScreen from './screens/GoalsScreen'
 import TrackingScreen from './screens/TrackingScreen'
 import DataScreen from './screens/DataScreen'
@@ -164,6 +165,7 @@ export default function App() {
 
       <FocusRunner />
       <FloatingTimerHost />
+      <FocusBlockBridge />
       <Shortcuts />
       <AutoBackupHost />
       <AutoRecurring />

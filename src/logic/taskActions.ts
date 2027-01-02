@@ -401,3 +401,59 @@ export function passedCopy(t: Task, week: number): NewTask {
     kind: 'todo',
   }
 }
+
+/**
+ * "Aplicar cambios" on a tactic (Goals), for one week: its blocks that have
+ * NOT STARTED (to do, day not passed, nothing inside, no time logged, no
+ * pomodoros — `busy`) follow the tactic as it is now:
+ *  - as many as its times per week (minus the started ones): extra ones go,
+ *    missing ones are made; a tactic switched off keeps none of them;
+ *  - with a schedule, they go on its days from today on (not on a day a
+ *    started block already takes), at its time and duration.
+ * Started blocks are never touched. Titles are kept.
+ */
+export function applyTacticPlan(
+  cycleId: string,
+  week: number,
+  tactic: Tactic,
+  tactics: Tactic[],
+  weekTasks: Task[],
+  dates: { weekStart: ISODate; today: ISODate },
+  busy: (t: Task) => boolean = () => false,
+): { update: { id: string; patch: Partial<Task> }[]; remove: string[]; create: NewTask[]; target: number } {
+  const blocks = weekTasks.filter((t) => t.tactic_id === tactic.id && !t.block_id && isBlock(t, tactics))
+  const notStarted = (t: Task) =>
+    t.status === 'todo' &&
+    !(t.planned_date && t.planned_date < dates.today) &&
+    !weekTasks.some((x) => x.block_id === t.id) &&
+    !t.actual_hours &&
+    !busy(t)
+  const free = blocks.filter(notStarted).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const fixed = blocks.filter((t) => !notStarted(t))
+  const wanted = !tactic.active ? 0 : tactic.weekly_frequency && tactic.weekly_frequency > 0 ? tactic.weekly_frequency : blocks.length
+  const needed = Math.max(0, wanted - fixed.length)
+  const keep = free.slice(0, needed)
+  const remove = free.slice(needed).map((t) => t.id)
+  const create: NewTask[] = []
+  for (let i = keep.length; i < needed; i++) create.push({ cycle_id: cycleId, week_number: week, title: tactic.name, tactic_id: tactic.id, kind: 'block' })
+  const update: { id: string; patch: Partial<Task> }[] = []
+  const schedule = scheduleOf(tactic)
+  if (schedule) {
+    const taken = new Set(fixed.map((t) => t.planned_date).filter(Boolean))
+    const days = schedule.days.map((d) => addDays(dates.weekStart, d - 1)).filter((d) => d >= dates.today && !taken.has(d))
+    const place = (i: number): Partial<Task> =>
+      days[i]
+        ? { planned_date: days[i], start_time: schedule.time, planned_hours: schedule.hours, end_date: null }
+        : { planned_date: null, start_time: null, planned_hours: schedule.hours, end_date: null }
+    keep.forEach((t, i) => {
+      const patch = place(i)
+      const same = t.planned_date === patch.planned_date && (t.start_time ?? null) === patch.start_time && (t.planned_hours ?? null) === patch.planned_hours && !t.end_date
+      if (!same) update.push({ id: t.id, patch })
+    })
+    create.forEach((task, i) => {
+      const p = place(keep.length + i)
+      Object.assign(task, { planned_date: p.planned_date, start_time: p.start_time, planned_hours: p.planned_hours })
+    })
+  }
+  return { update, remove, create, target: wanted }
+}

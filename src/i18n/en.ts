@@ -185,6 +185,11 @@ export const en = {
   },
 
   goalsScreen: {
+    applyChanges: 'Apply changes to its blocks',
+    applyHint: 'Its blocks of this week and next week that have not started (to do, day not passed, nothing inside, no pomodoros) follow the tactic as it is now: times per week, switched on/off and schedule. The rest are not touched.',
+    applyConfirm: (name: string) => `Apply the changes of “${name}” to its blocks of this week and next week that have not started? Extra ones are deleted, missing ones are made and, with a schedule, they go on its days and time.`,
+    applyDone: (moved: number, removed: number, created: number) =>
+      moved + removed + created === 0 ? 'Nothing to change: the blocks already follow the tactic.' : `Done: ${moved} moved, ${removed} deleted, ${created} new.`,
     title: 'Goals',
     cycleName: 'Cycle name',
     start: 'Start (Monday)',
@@ -1067,6 +1072,21 @@ export const en = {
     times: (n: number) => (n === 1 ? 'once' : `${n} times`),
     tryIt: 'Try it',
     soundHint: 'Tap a tone to hear it. If you hear nothing, check your device’s volume. The browser only plays sound after you have tapped something in the app.',
+    blockTitle: 'Blocking during Focus',
+    blockIntro: 'While a focus round runs, the MyLife extension for Chrome/Edge stops the sites below. In breaks, paused or with no timer, everything opens as usual. Nothing leaves your computer.',
+    blockList: 'Block (they don’t open)',
+    waitList: 'Wait before opening',
+    siteListHint: 'One site per line, e.g. youtube.com (its subdomains are included).',
+    waitSeconds: 'Seconds of waiting',
+    waitHint: 'After the wait, that site stays open until the focus round ends.',
+    extOk: 'Extension connected: blocking works in this browser.',
+    extMissing: 'The extension isn’t installed in this browser (or this tab was opened before installing it: reload it).',
+    extSteps: [
+      'In Chrome or Edge open chrome://extensions (Edge: edge://extensions).',
+      'Turn on “Developer mode”.',
+      'Click “Load unpacked” and choose the “extension” folder inside the app’s project folder.',
+      'Reload this MyLife tab.',
+    ],
     otherTitle: 'Other settings',
     calendarHours: 'Hours shown in the calendar',
     calendarHoursHint: 'The week view always widens to show anything earlier or later.',

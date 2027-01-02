@@ -986,3 +986,10 @@ kbd { display: inline-block; min-width: 1.5em; text-align: center; font: 600 0.7
 .ctx-menu button { text-align: left; background: none; border: 0; padding: 0.45rem 0.7rem; border-radius: 6px; font: inherit; color: inherit; cursor: pointer; }
 .ctx-menu button:hover, .ctx-menu button:focus-visible { background: var(--accent-soft); outline: none; }
 .ctx-menu button.danger { color: var(--bad); }
+
+/* Options → blocking during focus */
+.site-list { font-family: inherit; }
+.ext-status { padding: 0.5rem 0.75rem; border-radius: 8px; background: var(--accent-soft); }
+.ext-status.ok { background: color-mix(in srgb, var(--good, #16a34a) 14%, transparent); }
+.ext-status p { margin: 0; }
+.ext-status ol { margin: 0.35rem 0 0; padding-left: 1.2rem; }

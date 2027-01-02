@@ -1,5 +1,6 @@
 // The shapes of everything the app stores.
 import type { FocusSettings, FocusState } from '../logic/focus'
+import type { FocusBlockSettings } from '../logic/focusBlock'
 //
 // Conventions used everywhere:
 // - `id` values are random text UUIDs (e.g. "3f2b…"). Text ids never clash when
@@ -580,6 +581,8 @@ export interface SettingValues {
   upcomingFilter: { range: number | null; types: ('exam' | 'quiz' | 'work' | 'project' | 'deadline')[]; subjectId: string | null; goalId: string | null; v?: number }
   /** Colours of exams, quizzes and class works (calendar, "what's coming"); missing = defaults. */
   deadlineColors: Partial<Record<'exam' | 'quiz' | 'work', string>>
+  /** Sites blocked or delayed during a focus round (logic/focusBlock.ts, the extension). */
+  focusBlock: FocusBlockSettings
 }
 export type SettingKey = keyof SettingValues
 

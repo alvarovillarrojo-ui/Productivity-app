@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine, Tactic, Task, TaskStatus } from '../data/types'
-import { attachableTasks, blocksForTask, byPriority, byWhen, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch } from './taskActions'
+import { attachableTasks, blocksForTask, byPriority, byWhen, isBlock, planRecurring, planRoutines, routineKey, tasksInBlock, subjectIdsOf, openToPass, passedCopy, weeksToPrepare, routineDateInWeek, renamedBlockTitle, withoutNumber, subjectsPatch, ownSubjects, subjectItemsOf, subjectItemsPatch, applyTacticPlan } from './taskActions'
 
 const tactic = (id: string, name: string, freq: number | null, active = true): Tactic => ({
   id,
@@ -308,5 +308,43 @@ describe('byWhen', () => {
     const e = task({ title: 'e', planned_date: '2027-01-01', start_time: '20:00' })
     const f = task({ title: 'f' })
     expect(byWhen([f, d, c, a, b, e]).map((x) => x.title)).toEqual(['e', 'b', 'a', 'c', 'd', 'f'])
+  })
+})
+
+describe('apply a tactic’s changes to its blocks', () => {
+  const dates = { weekStart: '2027-01-04', today: '2027-01-05' } // Monday, Tuesday
+  const gym = (freq: number, extra: Partial<Tactic> = {}) => ({ ...tactic('gym', 'Gym', freq), ...extra })
+  const block = (o: Partial<Task>) => task({ tactic_id: 'gym', title: 'Gym', kind: 'block', ...o })
+
+  it('moves not-started blocks to the schedule and keeps started ones', () => {
+    const g = gym(2, { schedule_days: [3, 5], schedule_time: '18:00', schedule_hours: 1.5 })
+    const a = block({ planned_date: '2027-01-06', start_time: '09:00', created_at: '1' })
+    const done = block({ planned_date: '2027-01-05', status: 'done', created_at: '2' })
+    const r = applyTacticPlan('c', 1, g, [g], [a, done], dates)
+    // One started block: only one more is needed, on Wednesday (Friday stays free for nothing).
+    expect(r.update).toEqual([{ id: a.id, patch: { planned_date: '2027-01-06', start_time: '18:00', planned_hours: 1.5, end_date: null } }])
+    expect(r.remove).toEqual([])
+    expect(r.create).toEqual([])
+  })
+
+  it('removes extra ones and makes missing ones; a block with something inside stays', () => {
+    const g = gym(1)
+    const a = block({ created_at: '1' })
+    const b = block({ created_at: '2' })
+    const filled = block({ created_at: '3' })
+    const inside = task({ block_id: filled.id })
+    const r = applyTacticPlan('c', 1, g, [g], [a, b, filled, inside], dates)
+    expect(r.remove).toEqual([a.id, b.id])
+    const more = applyTacticPlan('c', 1, gym(3), [gym(3)], [a], dates)
+    expect(more.create).toHaveLength(2)
+    expect(more.create[0]).toMatchObject({ title: 'Gym', kind: 'block', tactic_id: 'gym' })
+  })
+
+  it('a tactic switched off keeps only started blocks; pomodoros count as started', () => {
+    const g = gym(2, { active: false })
+    const a = block({ created_at: '1' })
+    const worked = block({ created_at: '2' })
+    const r = applyTacticPlan('c', 1, g, [g], [a, worked], dates, (t) => t.id === worked.id)
+    expect(r.remove).toEqual([a.id])
   })
 })

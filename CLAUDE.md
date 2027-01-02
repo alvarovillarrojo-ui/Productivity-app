@@ -376,6 +376,19 @@ font bundled, indigo accent, CSS variables at the top.
   **Right click** on an item (Calendar and planner) opens a small menu (`ItemMenu`, `editor.openMenu`): Abrir,
   Duplicar (the copy window opens; `copyTask`) and Borrar (asks first); the app's own events only get Abrir
   (`canCopyOrDelete`).
+- **Blocking sites during Focus** (decided with the owner; logic/focusBlock.ts, components/FocusBlockBridge.tsx,
+  folder `extension/` = a Chrome/Edge MV3 extension loaded unpacked by the owner, not in the store, not deployed):
+  MyLife posts in its own page (`window.postMessage`, type `mylife-focus`) until when a focus round RUNS
+  (not breaks/pause) + the lists of Options → "Bloqueo en Enfoque" (`focusBlock` setting, in backups);
+  the content script (only on localhost:5180 and the github.io site) passes it to the worker, which sets
+  declarativeNetRequest redirects: "Bloquear" → blocked.html (no way in), "Esperar antes de abrir" →
+  wait.html (countdown, default 15 s, only while the tab is in view; then open until the round ends).
+  Rules end by themselves at the round's end (alarm), even with MyLife closed. Nothing is sent anywhere.
+  Extension tests: `extension/*.test.js` (in vitest's include).
+- **Tactic "Aplicar cambios a sus bloques"** (Goals, `repo.applyTacticChanges`, `applyTacticPlan`): on request,
+  the tactic's NOT STARTED blocks of this and next week (todo, day not passed, nothing inside, no time,
+  no pomodoros; even if moved by hand) follow its times per week / on-off / schedule; extra ones go,
+  missing ones are made; started ones are never touched.
 - **Keyboard shortcuts** (components/Shortcuts.tsx, chosen with the owner):
   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios ·
   G Estudios → Progreso · P Planificar semana · ? the list (also a sidebar button). Calendar: H today,

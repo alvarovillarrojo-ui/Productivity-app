@@ -5,7 +5,7 @@
 //     new time, area, type or name, or be deleted, all at once
 //   - pomodoro: sound (tone, volume, repeats, try it) and lengths
 //   - calendar hours, the waking hours used for free time, language
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import * as repo from '../data/repo'
 import { useActiveCycle, useGoals } from '../data/hooks'
@@ -23,6 +23,8 @@ import { FocusSettingsForm } from './FocusScreen'
 import { DEFAULT_FOCUS_SETTINGS } from '../logic/focus'
 import { DEFAULT_CALENDAR_HOURS, groupEventsByTitle, isValidTime, type EventGroup } from '../logic/calendar'
 import { isPickableArea, resolveEventColor } from '../logic/areas'
+import { parseSiteList } from '../logic/focusBlock'
+import { useExtensionConnected, useFocusBlock } from '../components/FocusBlockBridge'
 
 export default function OptionsScreen() {
   const { t } = useI18n()
@@ -68,6 +70,13 @@ export default function OptionsScreen() {
         </summary>
         <SoundSettings />
         <PomodoroLengths />
+      </details>
+
+      <details className="card">
+        <summary>
+          <h2>{o.blockTitle}</h2>
+        </summary>
+        <FocusBlockSettingsCard />
       </details>
 
       <details className="card">
@@ -282,6 +291,75 @@ function SoundSettings() {
 function PomodoroLengths() {
   const settings = useLive(repo.getFocusSettings, [], DEFAULT_FOCUS_SETTINGS)
   return <FocusSettingsForm settings={settings} open />
+}
+
+// ---------- blocking sites during focus ----------
+
+function FocusBlockSettingsCard() {
+  const { t } = useI18n()
+  const o = t.options
+  const settings = useFocusBlock()
+  const connected = useExtensionConnected()
+  const save = (patch: Partial<typeof settings>) => void repo.setSetting('focusBlock', { ...settings, ...patch })
+  return (
+    <div className="stack">
+      <p className="muted small-text">{o.blockIntro}</p>
+      {connected ? (
+        <p className="small-text ext-status ok">{o.extOk}</p>
+      ) : (
+        <div className="small-text ext-status">
+          <p>{o.extMissing}</p>
+          <ol>
+            {o.extSteps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <SiteList label={o.blockList} sites={settings.block} onSave={(block) => save({ block, wait: settings.wait.filter((s) => !block.includes(s)) })} />
+      <SiteList label={o.waitList} sites={settings.wait} onSave={(wait) => save({ wait: wait.filter((s) => !settings.block.includes(s)) })} />
+      <div className="row">
+        <span className="grow">{o.waitSeconds}</span>
+        <NumberField className="num small" min={3} max={300} step={1} ariaLabel={o.waitSeconds} value={settings.waitSeconds} onChange={(v) => v !== null && v >= 3 && v <= 300 && save({ waitSeconds: Math.round(v) })} />
+      </div>
+      <p className="muted small-text">{o.waitHint}</p>
+    </div>
+  )
+}
+
+function SiteList({ label, sites, onSave }: { label: string; sites: string[]; onSave: (sites: string[]) => void }) {
+  const { t } = useI18n()
+  const id = useId()
+  const saved = sites.join('\n')
+  const [text, setText] = useState(saved)
+  const [editing, setEditing] = useState(false)
+  const shown = editing ? text : saved
+  return (
+    <div className="stack-tight">
+      <label htmlFor={id}>{label}</label>
+      <textarea
+        id={id}
+        aria-describedby={id + '-hint'}
+        className="textarea site-list"
+        rows={4}
+        value={shown}
+        placeholder="youtube.com"
+        onFocus={() => {
+          setText(saved)
+          setEditing(true)
+        }}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          setEditing(false)
+          const next = parseSiteList(text)
+          if (next.join('\n') !== saved) onSave(next)
+        }}
+      />
+      <span id={id + '-hint'} className="muted small-text">
+        {t.options.siteListHint}
+      </span>
+    </div>
+  )
 }
 
 // ---------- other settings ----------
