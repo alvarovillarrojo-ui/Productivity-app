@@ -15,6 +15,7 @@ export default function CalendarItemButton({
   item,
   color,
   onClick,
+  onMenu,
   style,
   compact,
   badge,
@@ -31,6 +32,8 @@ export default function CalendarItemButton({
   /** The tasks inside this block, listed under its title. */
   inside?: Task[]
   onClick: () => void
+  /** Right click (or long press): a small menu at the pointer. */
+  onMenu?: (x: number, y: number) => void
   style?: React.CSSProperties
   compact?: boolean
   /** Its box is short (e.g. moved down in a pile): time and title on one line. */
@@ -82,6 +85,15 @@ export default function CalendarItemButton({
       style={{ ...style, background: color, borderColor: color }}
       title={[`${time} ${title}`.trim(), ...subjectLines.map((x) => (x.note ? `${x.name} · ${x.note}` : x.name)), ...inside.map((x) => `${x.status === 'done' ? '☑' : '☐'} ${x.title}`)].join('\n')}
       onPointerDown={onPointerDown}
+      onContextMenu={
+        onMenu
+          ? (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onMenu(e.clientX, e.clientY)
+            }
+          : undefined
+      }
       onClick={(e) => {
         e.stopPropagation()
         onClick()

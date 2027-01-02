@@ -132,6 +132,7 @@ export default function WeekPlanner({ cycle, today }: { cycle: Cycle; today: str
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
             insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
             onItem={openItem}
+            onMenu={(i, x, y) => editor.openMenu(i, x, y, openItem)}
             onSlot={editor.openSlot}
             onMove={editor.moveItem}
             freeOf={(d) => w.dayFree(formatMinutes(free.get(d) ?? 0))}

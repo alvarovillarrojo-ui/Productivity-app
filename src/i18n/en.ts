@@ -611,6 +611,8 @@ export const en = {
     copyTitle: 'Copy of the event',
     copyHint: 'A copy: change the date, time or anything else, then save.',
     duplicate: 'Duplicate',
+    menuOpen: 'Open',
+    menuLabel: (title: string) => `Options for “${title}”`,
     moreDetails: 'More details…',
     title: 'Calendar',
     week: 'Week',

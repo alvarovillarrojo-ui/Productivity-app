@@ -22,6 +22,7 @@ export default function WeekView({
   badgeOf,
   insideOf,
   onItem,
+  onMenu,
   onSlot,
   onMove,
   freeOf,
@@ -33,6 +34,8 @@ export default function WeekView({
   badgeOf: (i: CalendarItem) => string
   insideOf: (i: CalendarItem) => Task[]
   onItem: (i: CalendarItem) => void
+  /** Right click on an item: its menu at the pointer (Abrir, Duplicar, Borrar). */
+  onMenu?: (i: CalendarItem, x: number, y: number) => void
   /** Tap on an empty slot (nothing happens without it). */
   onSlot?: (date: ISODate, time: string) => void
   /**
@@ -166,7 +169,7 @@ export default function WeekView({
             {items
               .filter((i) => i.date === d && i.start === null)
               .map((i) => (
-                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} inside={insideOf(i)} onClick={() => onItem(i)} compact />
+                <CalendarItemButton key={i.key} item={i} color={colorOf(i)} badge={badgeOf(i)} inside={insideOf(i)} onClick={() => onItem(i)} onMenu={onMenu && ((x, y) => onMenu(i, x, y))} compact />
               ))}
           </div>
         ))}
@@ -201,6 +204,7 @@ export default function WeekView({
                     inside={insideOf(i)}
                     short={i.end - lane.top <= 40}
                     onClick={() => !justDragged.current && onItem(i)}
+                    onMenu={onMenu && ((x, y) => onMenu(i, x, y))}
                     onPointerDown={onMove && canDrag(i) ? (e) => startDrag(e, i) : undefined}
                     draggable={!!onMove && canDrag(i)}
                     hint={dragging ? drag.hint : undefined}

@@ -609,6 +609,8 @@ export const es: Dict = {
     copyTitle: 'Copia del evento',
     copyHint: 'Es una copia: cambia la fecha, la hora o lo que quieras y guarda.',
     duplicate: 'Duplicar',
+    menuOpen: 'Abrir',
+    menuLabel: (title: string) => `Opciones de «${title}»`,
     moreDetails: 'Más detalles…',
     title: 'Calendario',
     week: 'Semana',

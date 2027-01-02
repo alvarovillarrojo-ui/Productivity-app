@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent, Task } from '../data/types'
-import { addMonths, calendarItems, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes, resizeTo, lastDayOf } from './calendar'
+import { addMonths, calendarItems, canCopyOrDelete, canDrag, dropStart, eventDates, fromMinutes, groupEventsByTitle, isValidTime, layoutBox, layoutDay, monthGrid, toMinutes, resizeTo, lastDayOf } from './calendar'
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id: 'e', title: 'Class', date: '2026-11-10', start_time: '09:00', end_time: '10:30',
@@ -137,6 +137,12 @@ describe('dragging in the week view', () => {
       [task({ start_time: null })],
     )
     expect(list.map(canDrag)).toEqual(list.map(() => false))
+  })
+  it('right-click menu: tasks and own events (even repeating or all day) can be copied or deleted; the app\'s own events cannot', () => {
+    const own = items([event({ repeat_weekly: true }), event({ id: 'f', start_time: null, end_time: null })], [task({ start_time: null })])
+    expect(own.map(canCopyOrDelete)).toEqual([true, true, true])
+    const app = items([event({ id: 'exam:1' }), event({ id: 'project:p' }), event({ id: 'reminder:r' })])
+    expect(app.map(canCopyOrDelete)).toEqual([false, false, false])
   })
   it('the drop snaps to 15 minutes and stays inside the day', () => {
     expect(dropStart(9 * 60 + 7, 60)).toBe(9 * 60 + 15 - 15)

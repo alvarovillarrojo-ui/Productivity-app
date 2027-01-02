@@ -226,6 +226,16 @@ export function canDrag(item: CalendarItem): boolean {
   return !!e && !isDerivedEventId(e.id) && !e.repeat_weekly
 }
 
+/**
+ * Right-click menu: can this item be duplicated or deleted from the calendar?
+ * Tasks, blocks and the user's own events; not the app's own events (exams,
+ * project deadlines, reminders), which are changed where they come from.
+ */
+export function canCopyOrDelete(item: CalendarItem): boolean {
+  if (item.kind === 'task') return !!item.task
+  return !!item.event && !isDerivedEventId(item.event.id)
+}
+
 /** Where a dragged item starts: snapped to `step` minutes and kept inside the day. */
 export function dropStart(rawMinutes: number, duration: number, step = 15): number {
   const snapped = Math.round(rawMinutes / step) * step

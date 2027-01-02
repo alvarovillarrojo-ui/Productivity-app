@@ -373,6 +373,9 @@ font bundled, indigo accent, CSS variables at the top.
   window open. Pulling the **top or bottom edge** of a draggable item
   (`.cal-resize`, `resizeTo`, 15-min steps) changes its start or end
   (tasks: `planned_hours`); `onMove` then gets an `end`.
+  **Right click** on an item (Calendar and planner) opens a small menu (`ItemMenu`, `editor.openMenu`): Abrir,
+  Duplicar (the copy window opens; `copyTask`) and Borrar (asks first); the app's own events only get Abrir
+  (`canCopyOrDelete`).
 - **Keyboard shortcuts** (components/Shortcuts.tsx, chosen with the owner):
   I Inicio · D Día · C Calendario · T Tareas · E Enfoque · S Estudios ·
   G Estudios → Progreso · P Planificar semana · ? the list (also a sidebar button). Calendar: H today,

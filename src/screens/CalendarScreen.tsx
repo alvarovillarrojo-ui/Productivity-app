@@ -7,7 +7,7 @@
 // Click an empty slot to add an event or place a task there; click a block to
 // change it. The address remembers the view: #/calendar?view=month&date=…
 import { ignoreKey } from '../components/Shortcuts'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCalendarEvents } from '../components/useCalendarEvents'
 import * as repo from '../data/repo'
@@ -38,6 +38,7 @@ import AreasEditor from '../components/AreasEditor'
 import {
   addMonths,
   calendarItems,
+  canCopyOrDelete,
   DEFAULT_BLOCK_MINUTES,
   fromMinutes,
   isValidTime,
@@ -203,6 +204,7 @@ export default function CalendarScreen() {
             badgeOf={(i) => (i.task ? blockBadge(i.task.id, tasks) : '')}
             insideOf={(i) => (i.task ? tasksInBlock(i.task.id, tasks) : [])}
             onItem={editor.openItem}
+            onMenu={editor.openMenu}
             onSlot={editor.openSlot}
             onMove={editor.moveItem}
           />
@@ -277,7 +279,10 @@ export function useCalendarEditor({
   subjectOfEvent: (eventId: string) => string | null
 }) {
   const navigate = useNavigate()
+  const { t } = useI18n()
   const [dialog, setDialog] = useState<Dialog | null>(null)
+  // Right-click menu on an item: where it opens and what "Abrir" does there.
+  const [menu, setMenu] = useState<{ item: CalendarItem; x: number; y: number; open: (i: CalendarItem) => void } | null>(null)
   const reminders = useReminderOpener()
   // Tasks inside a block are shown by the block, not on their own.
   const ids = new Set(tasks.map((x) => x.id))
@@ -297,6 +302,26 @@ export function useCalendarEditor({
   const openSlot = (date: ISODate, time: string) => setDialog({ kind: 'event', event: null, date, time, isNew: true })
   const openTask = (task: Task, date: ISODate, time: string) => setDialog({ kind: 'task', task, date, time })
   const openCategories = () => setDialog({ kind: 'categories' })
+  /** Right click on an item. `open` is what a tap does there (the planner opens a block its own way). */
+  const openMenu = (item: CalendarItem, x: number, y: number, open: (i: CalendarItem) => void = openItem) => setMenu({ item, x, y, open })
+  const duplicateItem = async (item: CalendarItem) => {
+    if (item.task) {
+      const copy = await copyTask(item.task, tactics)
+      setDialog({ kind: 'task', task: copy, date: copy.planned_date ?? item.date, time: copy.start_time ?? '09:00' })
+      return
+    }
+    // The event as it is, without its own id, on the day clicked: the copy window opens to change it.
+    const { id: _id, created_at: _c, updated_at: _u, ...rest } = item.event!
+    const copy: repo.NewEvent = { ...rest, ics_uid: null, date: item.date }
+    setDialog({ kind: 'event', event: null, date: copy.date, time: copy.start_time, initial: copy })
+  }
+  const deleteItem = async (item: CalendarItem) => {
+    if (item.task) {
+      if (confirm(t.tasks.confirmDelete(item.task.title))) await repo.deleteTask(item.task.id)
+      return
+    }
+    if (confirm(t.calendar.confirmDeleteEvent(item.event!.title))) await repo.deleteEvent(item.event!.id)
+  }
 
   /** Dropped with the mouse on another day/time: same length, new place. */
   // Moved (same length) or stretched by an edge (`end` given: new length).
@@ -321,6 +346,18 @@ export function useCalendarEditor({
   const element = (
     <>
       {reminders.dialog}
+      {menu && (
+        <ItemMenu
+          x={menu.x}
+          y={menu.y}
+          title={menu.item.event?.title ?? menu.item.task?.title ?? ''}
+          canChange={canCopyOrDelete(menu.item)}
+          onOpen={() => menu.open(menu.item)}
+          onDuplicate={() => void duplicateItem(menu.item)}
+          onDelete={() => void deleteItem(menu.item)}
+          onClose={() => setMenu(null)}
+        />
+      )}
         {dialog?.kind === 'event' && (
           <EventDialog
             key={`${dialog.event?.id ?? 'new'}-${dialog.initial ? 'copy' : ''}-${dialog.date}`}
@@ -373,7 +410,113 @@ export function useCalendarEditor({
         )}
     </>
   )
-  return { openItem, openSlot, openTask, openCategories, moveItem, element }
+  return { openItem, openSlot, openTask, openCategories, openMenu, moveItem, element }
+}
+
+/** The small menu of a calendar item (right click): Abrir, Duplicar, Borrar. Closes on a click elsewhere, Esc or scroll. */
+function ItemMenu({
+  x,
+  y,
+  title,
+  canChange,
+  onOpen,
+  onDuplicate,
+  onDelete,
+  onClose,
+}: {
+  x: number
+  y: number
+  title: string
+  canChange: boolean
+  onOpen: () => void
+  onDuplicate: () => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const { t } = useI18n()
+  const c = t.calendar
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState({ left: x, top: y })
+  useEffect(() => {
+    // Kept inside the screen.
+    const el = ref.current
+    if (el) {
+      const r = el.getBoundingClientRect()
+      setPos({ left: Math.max(4, Math.min(x, window.innerWidth - r.width - 4)), top: Math.max(4, Math.min(y, window.innerHeight - r.height - 4)) })
+      el.querySelector('button')?.focus()
+    }
+    const away = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) onClose()
+    }
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('contextmenu', away, true)
+    document.addEventListener('keydown', key, true)
+    window.addEventListener('scroll', onClose, true)
+    window.addEventListener('resize', onClose)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('contextmenu', away, true)
+      document.removeEventListener('keydown', key, true)
+      window.removeEventListener('scroll', onClose, true)
+      window.removeEventListener('resize', onClose)
+    }
+  }, [x, y, onClose])
+  const run = (fn: () => void) => () => {
+    onClose()
+    fn()
+  }
+  return (
+    <div ref={ref} className="ctx-menu" role="menu" aria-label={c.menuLabel(title)} style={pos} onContextMenu={(e) => e.preventDefault()}>
+      <button role="menuitem" onClick={run(onOpen)}>
+        {c.menuOpen}
+      </button>
+      {canChange && (
+        <>
+          <button role="menuitem" onClick={run(onDuplicate)}>
+            {c.duplicate}
+          </button>
+          <button role="menuitem" className="danger" onClick={run(onDelete)}>
+            {t.common.delete}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
+
+// ---------- duplicating ----------
+
+/** A fresh copy of a task or block: same week, details and time, not yet done (a block's copy is a block, without the tasks inside). */
+export async function copyTask(task: Task, tactics: Tactic[]): Promise<Task> {
+  return repo.createTask({
+    cycle_id: task.cycle_id,
+    week_number: task.week_number,
+    title: task.title,
+    tactic_id: task.tactic_id,
+    planned_date: task.planned_date,
+    start_time: task.start_time ?? null,
+    planned_hours: task.planned_hours,
+    notes: task.notes,
+    subject_id: task.subject_id ?? null,
+    subject_ids: task.subject_ids ?? null,
+    subject_items: task.subject_items ?? null,
+    end_date: task.end_date ?? null,
+    topic_id: task.topic_id ?? null,
+    exam_id: task.exam_id ?? null,
+    priority: task.priority ?? null,
+    project_id: task.project_id ?? null,
+    category_id: task.category_id ?? null,
+    color: task.color ?? null,
+    // A block's copy is a block too (without the tasks inside).
+    kind: isBlock(task, tactics) ? 'block' : 'todo',
+  })
 }
 
 // ---------- creating: event or task of the cycle ----------
@@ -1141,32 +1284,7 @@ export function TaskDialog({
   const c = t.calendar
   const [details, setDetails] = useState(false)
   const colors = useTaskColors(goals, tactics)
-  const duplicate = async () => {
-    // A fresh copy: same week, details and time, not yet done; then it opens.
-    const copy = await repo.createTask({
-      cycle_id: task.cycle_id,
-      week_number: task.week_number,
-      title: task.title,
-      tactic_id: task.tactic_id,
-      planned_date: task.planned_date,
-      start_time: task.start_time ?? null,
-      planned_hours: task.planned_hours,
-      notes: task.notes,
-      subject_id: task.subject_id ?? null,
-      subject_ids: task.subject_ids ?? null,
-      subject_items: task.subject_items ?? null,
-      end_date: task.end_date ?? null,
-      topic_id: task.topic_id ?? null,
-      exam_id: task.exam_id ?? null,
-      priority: task.priority ?? null,
-      project_id: task.project_id ?? null,
-      category_id: task.category_id ?? null,
-      color: task.color ?? null,
-      // A block's copy is a block too (without the tasks inside).
-      kind: isBlock(task, tactics) ? 'block' : 'todo',
-    })
-    onDuplicate(copy)
-  }
+  const duplicate = async () => onDuplicate(await copyTask(task, tactics))
   // A task must stay inside its own cycle week.
   const weekDays = weekDates(weekStart(cycle, task.week_number))
   const [day, setDay] = useState(weekDays.includes(date) ? date : weekDays[0])
